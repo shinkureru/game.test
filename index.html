@@ -45,8 +45,18 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#080d0a}
 #empty{flex:1;min-height:0}
 #particleCanvas{width:432px;height:960px}
 #app.ultimate-active #sceneHolder{border-radius:8px}
+
+#resonanceLegend{display:flex;align-items:center;justify-content:space-between;gap:4px;height:24px;padding:2px 6px;margin-bottom:4px;border:1px solid #385568;border-radius:5px;background:#1b2a31;color:#a6d5e9;font-size:10px;white-space:nowrap}
+#resonanceLegend.active{border-color:#78c6eb;box-shadow:inset 0 0 9px #559ed533}
+#resonanceLegend strong{color:#b7edff}#resonanceLegend .res-detail{overflow:hidden;text-overflow:ellipsis;text-align:right}
+#formula .res-note{display:block;color:#a1e5ff;font-size:10px;margin-top:2px}
+#formula .res-damage{color:#a1e5ff;font-weight:800}
+#board #wires .res-ring{animation:resOrbit 1.5s linear infinite;transform-box:fill-box;transform-origin:center}
+#board #wires .res-core{animation:resPulse 1.35s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes resOrbit{to{transform:rotate(360deg)}}@keyframes resPulse{50%{opacity:.55;transform:scale(.72)}}
+@media(prefers-reduced-motion:reduce){#board #wires .res-ring,#board #wires .res-core{animation:none}}
 </style></head>
-<body><div id="viewport"><main id="app"><header><div><b>GAME.TEST</b><small style="display:block;margin-top:2px">玩法實驗室 / v0.11</small></div><div id="audioControls"><button id="soundToggle" aria-pressed="true" aria-label="切換音效">音效 ON</button><button id="musicToggle" aria-pressed="true" aria-label="切換背景音樂">音樂 ON</button><button id="motionToggle" aria-pressed="true" aria-label="切換畫面震動">震動 ON</button></div></header><nav aria-label="玩法分頁"><button class="active" data-tab="1">01 連線戰鬥</button><button data-tab="2">02 待開發</button></nav><section id="game">
+<body><div id="viewport"><main id="app"><header><div><b>GAME.TEST</b><small style="display:block;margin-top:2px">玩法實驗室 / v0.12</small></div><div id="audioControls"><button id="soundToggle" aria-pressed="true" aria-label="切換音效">音效 ON</button><button id="musicToggle" aria-pressed="true" aria-label="切換背景音樂">音樂 ON</button><button id="motionToggle" aria-pressed="true" aria-label="切換畫面震動">震動 ON</button></div></header><nav aria-label="玩法分頁"><button class="active" data-tab="1">01 連線戰鬥</button><button data-tab="2">02 待開發</button></nav><section id="game">
 <div id="sceneHolder"><div id="chaosBanner" aria-hidden="true"><span id="ultimateName">混沌解放</span><small id="ultimateStage"></small></div><svg id="scene" viewBox="0 0 400 255" role="img" aria-label="森林道路，近處玩家與遠處怪物">
 <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#9cb4a0"/><stop offset="1" stop-color="#3b6550"/></linearGradient><linearGradient id="ground" x2="0" y2="1"><stop stop-color="#52664b"/><stop offset="1" stop-color="#192f26"/></linearGradient><linearGradient id="road" x2="0" y2="1"><stop stop-color="#a0a084"/><stop offset="1" stop-color="#645c45"/></linearGradient><radialGradient id="ultGold"><stop stop-color="#fff9d9"/><stop offset=".35" stop-color="#ffbc42" stop-opacity=".8"/><stop offset="1" stop-color="#ff6918" stop-opacity="0"/></radialGradient><radialGradient id="ultStar"><stop stop-color="#fff"/><stop offset=".35" stop-color="#92e5ff"/><stop offset=".72" stop-color="#9a7cff" stop-opacity=".75"/><stop offset="1" stop-color="#5425c8" stop-opacity="0"/></radialGradient><radialGradient id="ultBloom"><stop stop-color="#fff9e8"/><stop offset=".45" stop-color="#ffa4d6" stop-opacity=".8"/><stop offset="1" stop-color="#e64bad" stop-opacity="0"/></radialGradient><filter id="glow"><feGaussianBlur stdDeviation="3"/></filter></defs>
 <rect width="400" height="255" fill="url(#sky)"/><path d="M0 104Q63 60 110 91T220 83T400 93V255H0Z" fill="#41644e"/><path d="M0 128Q150 91 400 119V255H0Z" fill="url(#ground)"/><path d="M147 103Q118 144 166 172L80 255H400L255 182Q154 145 161 103Z" fill="url(#road)"/><path d="M148 105Q115 145 166 172L80 255M161 105Q154 145 255 182L400 255" fill="none" stroke="#9d9670" stroke-opacity=".5" stroke-width="2"/><g id="trees"></g><g fill="#b3b6a0" opacity=".25"><ellipse cx="188" cy="195" rx="10" ry="2"/><ellipse cx="253" cy="239" rx="15" ry="3"/><ellipse cx="139" cy="150" rx="5" ry="1.4"/></g>
@@ -54,7 +64,7 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#080d0a}
 <g font-size="10" fill="#fff"><text id="enemyName" x="72" y="18">森林哥布林</text><rect x="71" y="24" width="85" height="5" rx="2" fill="#18251e"/><rect id="enemyBar" x="71" y="24" width="85" height="5" rx="2" fill="#e66659"/><rect x="71" y="32" width="85" height="3" rx="1.5" fill="#69afce"/><text id="enemyLabel" x="72" y="47">1000 / 1000</text><text id="jobLabel" x="257" y="61">戰士</text><rect x="257" y="67" width="85" height="5" rx="2" fill="#18251e"/><rect id="playerBar" x="257" y="67" width="85" height="5" rx="2" fill="#e66659"/><rect x="257" y="75" width="85" height="3" rx="1.5" fill="#69afce"/><text id="playerLabel" x="257" y="90">100 / 100</text></g>
 <g id="slash" fill="none" stroke-linecap="round"><path d="M58 127Q116 66 166 110" stroke="#fff5ba" stroke-width="12" filter="url(#glow)"/><path d="M58 127Q116 66 166 110" stroke="#fff9d8" stroke-width="3"/><path d="M75 139Q113 102 149 93" stroke="#ffc46b" stroke-width="2"/></g><text id="damageText" x="112" y="68" fill="#fff0a0" font-size="27" font-weight="900" stroke="#432d20" stroke-width="1" paint-order="stroke" text-anchor="middle">0</text><text id="hurtText" x="283" y="122" fill="#ff8176" font-size="26" font-weight="900" stroke="#402022" stroke-width="1.5" paint-order="stroke" text-anchor="middle">0</text></svg></div>
 <div id="encounter"><span id="enemyProgress">敵人 01 / 10</span><span id="enemyIntent"></span><span id="cycleLabel">第 1 輪</span></div><div id="jobs" aria-label="選擇職業"></div><div class="hud"><span id="round">回合 01</span><strong id="status" aria-live="polite">選擇屬性進行連線</strong><button id="restart">重開</button></div>
-<div id="mvpInfo" aria-live="polite"></div><div id="board"><svg id="wires" aria-hidden="true"></svg><div id="attrs"></div><div id="targets"></div></div><section id="chaosPanel" aria-label="混沌能量"><div class="chaos-head"><strong>混沌能量 <span id="chaosDelta"></span></strong><span id="chaosReadout">0 / 100</span></div><div id="chaosTrack" role="progressbar" aria-label="混沌能量" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="chaosFill"></div><div class="chaos-ticks"><i></i><i></i><i></i><i></i></div></div><div id="chaosHint" aria-live="polite">普通攻擊累積混沌能量</div></section><div id="formula" aria-live="polite">尚未連線</div><div class="actions"><button id="clear">清除連線</button></div><p id="hint">拖曳或點選連線，六個屬性連滿即出招。未連滿前可修改連線。MVP 強化限一次攻擊，使用後重新統計兩回合；拖曳放開的位置會保留。</p></section><section id="empty" hidden><h2>02 / 下一個實驗</h2><p>保留給下一個遊戲玩法。</p></section><canvas id="particleCanvas" aria-hidden="true"></canvas></main></div>
+<div id="mvpInfo" aria-live="polite"></div><div id="resonanceLegend"><strong>交叉共鳴 0/2</strong><span class="res-detail">線條交叉產生能量</span></div><div id="board"><svg id="wires" aria-hidden="true"></svg><div id="attrs"></div><div id="targets"></div></div><section id="chaosPanel" aria-label="混沌能量"><div class="chaos-head"><strong>混沌能量 <span id="chaosDelta"></span></strong><span id="chaosReadout">0 / 100</span></div><div id="chaosTrack" role="progressbar" aria-label="混沌能量" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="chaosFill"></div><div class="chaos-ticks"><i></i><i></i><i></i><i></i></div></div><div id="chaosHint" aria-live="polite">普通攻擊累積混沌能量</div></section><div id="formula" aria-live="polite">尚未連線</div><div class="actions"><button id="clear">清除連線</button></div><p id="hint">拖曳或點選連線，六個屬性連滿即出招。未連滿前可修改連線。MVP 強化限一次攻擊，使用後重新統計兩回合；拖曳放開的位置會保留。每回合最多兩次共鳴。</p></section><section id="empty" hidden><h2>02 / 下一個實驗</h2><p>保留給下一個遊戲玩法。</p></section><canvas id="particleCanvas" aria-hidden="true"></canvas></main></div>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),JOBS={
@@ -65,6 +75,7 @@ dancer:{name:'舞孃',tag:'雙扇連舞',stats:['舞步','節拍','柔軀','韌�
 const PLAYER_MAX=100;
 let playerHp=PLAYER_MAX,enemyIndex=0,cycle=1,phase='player',hp=MAX,round=1,values=[],links=new Map(),linkEnds=new Map(),selected=null,drag=null,busy=false,epoch=0,job='warrior',frame=0;
 let mvp=-1,mvpCount=0,mvpTotals=Array(6).fill(0),mvpWinningTotal=0,attackReport=null,lastMvpSpark=0;
+let resonanceShield=0;
 const CHAOS_MAX=100;let chaos=0,chaosGain=0,lastChaosSpark=0;
 const board=$('board'),attrs=$('attrs'),targets=$('targets'),wires=$('wires');
 const GAME_W=432,GAME_H=960;
@@ -175,6 +186,46 @@ function axisInterval(c,lo,hi){if(c[0]>c[3]){c=c.map(v=>-v);[lo,hi]=[-hi,-lo]}co
  return [root(lo),root(hi)]
 }
 function touchesCurve(a,b,r,pad=2){const c=curveData(a,b),x=axisInterval(c.x,r.left-pad,r.right+pad),y=axisInterval(c.y,r.top-pad,r.bottom+pad);return !!(x&&y&&Math.max(x[0],y[0])<=Math.min(x[1],y[1])+1e-7)}
+
+const RES_CAP=2;
+const RES_SPECIAL={
+ warrior:{'0:5':{name:'兵刃共鳴',damage:24},'2:3':{name:'鋼軀共鳴',shield:5}},
+ mage:{'0:5':{name:'法力共鳴',damage:24},'3:4':{name:'秘法充能',energy:6}},
+ dancer:{'0:1':{name:'節奏連擊',damage:24},'3:5':{name:'幻舞護體',shield:5}}
+};
+function curveXAtY(c,y){const r=axisInterval(c.y,y,y);if(!r)return NaN;return cubic(...c.x,(r[0]+r[1])/2)}
+// Actual cubic crossings: intersect monotonic y ranges; count transversal crossings only.
+// Ignore intersections inside tiles and near endpoints, where the line is visually occluded.
+function crossingPoints(a,b,c,d,tiles=[]){
+ const A=curveData(a,b),B=curveData(c,d),lo=Math.max(Math.min(a[1],b[1]),Math.min(c[1],d[1]))+5,hi=Math.min(Math.max(a[1],b[1]),Math.max(c[1],d[1]))-5;
+ if(hi<=lo)return [];
+ const diff=y=>curveXAtY(A,y)-curveXAtY(B,y);
+ let last=null,out=[];
+ for(let i=0;i<=48;i++){const y=lo+(hi-lo)*i/48,v=diff(y);if(!Number.isFinite(v)||Math.abs(v)<1e-6)continue;
+ if(last&&last.v*v<0){let l=last.y,r=y,sign=Math.sign(last.v);for(let j=0;j<22;j++){const m=(l+r)/2;if(Math.sign(diff(m))===sign)l=m;else r=m}
+ const yy=(l+r)/2,xx=curveXAtY(A,yy);
+ if(!tiles.some(z=>xx>=z.left-2&&xx<=z.right+2&&yy>=z.top-2&&yy<=z.bottom+2)&&![a,b,c,d].some(p=>Math.hypot(xx-p[0],yy-p[1])<7)&&!out.some(p=>Math.hypot(xx-p.x,yy-p.y)<3))out.push({x:xx,y:yy});
+ }
+ last={y,v}
+ }
+ return out
+}
+function resonanceFor(paths,tiles,jobKey){
+ const candidates=[],sorted=[...paths].sort((a,b)=>a.i-b.i);
+ for(let i=0;i<sorted.length;i++)for(let j=i+1;j<sorted.length;j++){const a=sorted[i],b=sorted[j],p=crossingPoints(a.start,a.end,b.start,b.end,tiles)[0];if(!p)continue;const special=RES_SPECIAL[jobKey]?.[a.i+':'+b.i],effect=special||{name:'交叉共鳴',damage:10};candidates.push({...p,a:a.i,b:b.i,...effect,special:!!special})}
+ candidates.sort((a,b)=>Number(b.special)-Number(a.special)||a.a-b.a||a.b-b.b);
+ const active=candidates.slice(0,RES_CAP),damage=active.reduce((s,p)=>s+(p.damage||0),0),shield=active.reduce((s,p)=>s+(p.shield||0),0),energy=active.reduce((s,p)=>s+(p.energy||0),0);
+ return {active,all:candidates,damage,shield,energy}
+}
+function resonancePaths(linkMap,ends,g){return [...linkMap].filter(([a,b])=>g.src[a]&&g.tgt[b]).map(([a,b])=>({i:a,start:g.src[a],end:linkEndpoint(a,b,g.tgt,ends)}))}
+function resonancePreview(g){if(!drag||!drag.moved||!g.src[drag.i])return null;const b=targetAt(drag.point,g.tgt),paths=resonancePaths(links,linkEnds,g).filter(p=>p.i!==drag.i&&(b<0||links.get(p.i)!==b));paths.push({i:drag.i,start:g.src[drag.i],end:drag.point});return resonanceFor(paths,g.tgt,job)}
+function resonanceLabel(p){return p.damage?'+'+p.damage+' 傷害':p.shield?'護盾 +'+p.shield:'混沌 +'+p.energy}
+function drawResonance(r,preview=false){
+ for(const p of r.all){const on=r.active.includes(p),g=document.createElementNS(NS,'g');g.setAttribute('transform','translate('+p.x+' '+p.y+')');g.setAttribute('opacity',on?(preview?'.78':'1'):'.22');const c=p.shield?'#a2ffce':p.energy?'#d8b7ff':'#a8ebff';
+ g.innerHTML='<circle r="13" fill="'+c+'" opacity=".12"/><circle class="res-ring" r="10" fill="none" stroke="'+c+'" stroke-width="1.5" stroke-dasharray="3 4"/><circle class="res-core" r="5" fill="'+c+'" stroke="#fff" stroke-width="1.5"/><path d="M-13 0H-8M8 0H13M0 -13V-8M0 8V13" stroke="'+c+'" stroke-width="1.2"/>'+(on?'<text x="0" y="-15" text-anchor="middle" font-size="9" font-weight="800" fill="'+c+'" stroke="#101b24" stroke-width="2" paint-order="stroke">'+(p.damage?'+'+p.damage:p.shield?'盾+'+p.shield:'能+'+p.energy)+'</text>':'');wires.append(g)}
+}
+function applyResonance(r){resonanceShield=r.shield;if(r.energy){const old=chaos;chaos=Math.min(CHAOS_MAX,chaos+r.energy);chaosGain+=chaos-old;if(old<CHAOS_MAX&&chaos===CHAOS_MAX){sfx('ready');const p=point($('chaosButton'));emit(p[0],p[1],'#d8b7ff',20,75)}}}
+
 function reportFor(linkMap,nums,active,src,tgt,ends=new Map()){const entries=[],totals=Array(6).fill(0),hits=new Set();let base=0,extra=0;
  for(const [a,b] of linkMap){const v=a+1,normal=v*nums[b],bonus=[];if(a===active&&src[a]&&tgt[b]){for(let j=0;j<tgt.length;j++){if(j!==b&&tgt[j]&&touchesCurve(src[a],linkEndpoint(a,b,tgt,ends),tgt[j])){bonus.push(j);hits.add(j)}}}
  const add=bonus.reduce((s,j)=>s+v*nums[j],0);totals[a]=normal+add;base+=normal;extra+=add;entries.push({a,b,normal,bonus,add})}
@@ -187,7 +238,7 @@ function layoutGeometry(){const p=board.getBoundingClientRect(),scale=gameScale;
 function anchorFor(p,r){return [(p[0]-r.left)/(r.right-r.left),(p[1]-r.top)/(r.bottom-r.top)]}
 function linkEndpoint(a,b,tgt,ends){const r=tgt[b],p=ends.get(a);return p?[r.left+p[0]*(r.right-r.left),r.top+p[1]*(r.bottom-r.top)]:r.center}
 function targetAt(p,tgt){return tgt.findIndex(r=>p[0]>=r.left&&p[0]<=r.right&&p[1]>=r.top&&p[1]<=r.bottom)}
-function currentReport(g=layoutGeometry()){return reportFor(links,values,mvp,g.src,g.tgt,linkEnds)}
+function currentReport(g=layoutGeometry()){const r=reportFor(links,values,mvp,g.src,g.tgt,linkEnds);r.res=resonanceFor(resonancePaths(links,linkEnds,g),g.tgt,job);r.total+=r.res.damage;return r}
 function removeLink(a){links.delete(a);linkEnds.delete(a)}
 function clearLinks(){links.clear();linkEnds.clear()}
 function pointerPoint(e){return screenToLocal(e.clientX,e.clientY,board.getBoundingClientRect(),gameScale,board.clientLeft,board.clientTop)}
@@ -279,16 +330,18 @@ function activateChaos(){
 
 function render(){
  const g=layoutGeometry(),report=attackReport||currentReport(g),used=new Set(links.values());let previewHits=new Set(),previewExtra=0;
- const activeDrag=drag&&drag.moved&&mvp>=0&&drag.i===mvp&&g.src[mvp];
+ const activeDrag=drag&&drag.moved&&mvp>=0&&drag.i===mvp&&g.src[mvp],resPreview=resonancePreview(g);
  if(activeDrag){const hover=targetAt(drag.point,g.tgt),end=drag.point;g.tgt.forEach((r,i)=>{if(i!==hover&&touchesCurve(g.src[mvp],end,r)){previewHits.add(i);previewExtra+=(mvp+1)*values[i]}})}
  [...attrs.children].forEach((e,i)=>{e.classList.toggle('selected',selected===i);e.classList.toggle('used',links.has(i));e.classList.toggle('mvp',i===mvp);if(i<6)e.setAttribute('aria-label',JOBS[job].stats[i]+' '+(i+1)+(i===mvp?' MVP 路徑加成':''))});
  [...targets.children].forEach((e,i)=>{e.classList.toggle('used',used.has(i));e.classList.toggle('bonus',report.hits.has(i));e.classList.toggle('preview-bonus',!report.hits.has(i)&&previewHits.has(i));if(report.hits.has(i)||previewHits.has(i))e.dataset.bonus='+'+(mvp+1)*values[i];else delete e.dataset.bonus});
- wires.replaceChildren();if(board.clientWidth){for(const [a,b] of links)line(g.src[a],linkEndpoint(a,b,g.tgt,linkEnds),false,a===mvp);if(drag&&drag.moved)line(g.src[drag.i],drag.point,true,drag.i===mvp)}
- $('formula').innerHTML=report.entries.length?report.entries.map(e=>{const main=(e.a+1)+'×'+values[e.b];return e.bonus.length?'<span class="boost">('+main+e.bonus.map(j=>' + '+(e.a+1)+'×'+values[j]).join('')+')</span>':main}).join(' + ')+' = <span class="sum">'+report.total+'</span>':'預計傷害：0';
+ wires.replaceChildren();if(board.clientWidth){for(const [a,b] of links)line(g.src[a],linkEndpoint(a,b,g.tgt,linkEnds),false,a===mvp);if(drag&&drag.moved)line(g.src[drag.i],drag.point,true,drag.i===mvp);drawResonance(resPreview||report.res,!!resPreview)}
+ $('formula').innerHTML=report.entries.length?report.entries.map(e=>{const main=(e.a+1)+'×'+values[e.b];return e.bonus.length?'<span class="boost">('+main+e.bonus.map(j=>' + '+(e.a+1)+'×'+values[j]).join('')+')</span>':main}).join(' + ')+(report.res.damage?' <span class="res-damage">+ '+report.res.damage+'</span>':'')+' = <span class="sum">'+report.total+'</span>':'預計傷害：0';
  if(report.extra)$('formula').insertAdjacentHTML('beforeend','<span class="bonus-note">MVP 穿越 '+report.hits.size+' 格 · 額外 +'+report.extra+' 傷害</span>');
  if(activeDrag&&previewExtra)$('formula').insertAdjacentHTML('beforeend','<span class="bonus-note">拖曳預覽 · 路徑額外 +'+previewExtra+'（尚未結算）</span>');
+ const resonance=resPreview||report.res,legend=$('resonanceLegend');legend.classList.toggle('active',resonance.active.length>0);legend.innerHTML='<strong>交叉共鳴 '+resonance.active.length+'/'+RES_CAP+'</strong><span class="res-detail">'+(resPreview?'預覽 · ':'')+(resonance.active.length?resonance.active.map(resonanceLabel).join(' / '):'線條交叉產生能量')+'</span>';
+ if(report.res.active.length)$('formula').insertAdjacentHTML('beforeend','<span class="res-note">'+report.res.active.map(p=>p.name+' '+resonanceLabel(p)).join(' · ')+(report.res.all.length>RES_CAP?'（上限 2 次）':'')+'</span>');
  updateChaosUI();const info=$('mvpInfo');info.classList.toggle('active',mvp>=0);info.innerHTML=mvp>=0?'<strong>MVP · '+JOBS[job].stats[mvp]+' ('+(mvp+1)+')</strong><span class="mvp-detail">上次 '+mvpWinningTotal+' 傷害 · '+(busy&&attackReport?'本次攻擊消耗':'剩餘 1 次')+'</span>':'<span>屬性 MVP · 累積傷害</span><span class="mvp-detail">'+mvpCount+' / 2 回合</span>';
- [...$('jobs').children].forEach(b=>b.disabled=busy);$('clear').disabled=busy||!links.size;$('round').textContent='回合 '+String(round).padStart(2,'0');$('enemyBar').setAttribute('width',85*hp/MAX);$('enemyLabel').textContent=hp+' / '+MAX;$('playerBar').setAttribute('width',85*playerHp/PLAYER_MAX);$('playerLabel').textContent=playerHp+' / '+PLAYER_MAX;$('status').textContent=playerHp<=0?'戰鬥失敗，請重開':phase==='spawn'?'敵人擊倒！下一個登場':phase==='enemy'?'敵方攻擊 · '+enemy().attack:phase==='chaos'?ULTIMATES[job].name+' · 演出中':busy?'玩家攻擊中…':selected!==null?'選擇黃色數值':links.size?'已連線 '+links.size+' / 6':'選擇屬性進行連線'
+ [...$('jobs').children].forEach(b=>b.disabled=busy);$('clear').disabled=busy||!links.size;$('round').textContent='回合 '+String(round).padStart(2,'0');$('enemyBar').setAttribute('width',85*hp/MAX);$('enemyLabel').textContent=hp+' / '+MAX;$('playerBar').setAttribute('width',85*playerHp/PLAYER_MAX);$('playerLabel').textContent=playerHp+' / '+PLAYER_MAX+(resonanceShield?' +盾'+resonanceShield:'');$('status').textContent=playerHp<=0?'戰鬥失敗，請重開':phase==='spawn'?'敵人擊倒！下一個登場':phase==='enemy'?'敵方攻擊 · '+enemy().attack:phase==='chaos'?ULTIMATES[job].name+' · 演出中':busy?'玩家攻擊中…':selected!==null?'選擇黃色數值':links.size?'已連線 '+links.size+' / 6':'選擇屬性進行連線'
 }
 let layoutW=0,layoutH=0,layoutNonce=0;
 function scatterLayout(numbers,w,h,random=Math.random){
@@ -331,7 +384,7 @@ function roll(){
  values.forEach((v,i)=>{const b=document.createElement('button');b.className='target';b.dataset.i=i;b.textContent=v;b.style.setProperty('--s',(23+v*3.2)+'px');b.setAttribute('aria-label','隨機數值 '+v);targets.append(b)});
  arrangeTargets(true);render()
 }
-function connect(a,b,end=null){if(!Number.isInteger(a)||a<0||a>=6||!Number.isInteger(b)||b<0||b>=values.length||busy||hp<=0||playerHp<=0)return;const g=layoutGeometry();if(!g.tgt[b])return;for(const [k,v] of links)if(v===b)removeLink(k);links.set(a,b);linkEnds.set(a,end?anchorFor(end,g.tgt[b]):[.5,.5]);selected=null;render();if(a===mvp){const g=layoutGeometry(),report=currentReport(g);for(const j of report.hits)linkFx(targets.children[j],'#ffd978');if(report.extra)sfx('ready')}sfx('link',links.size);linkFx(targets.children[b],JOBS[job].color);if(links.size===6){sfx('ready');attack()}}
+function connect(a,b,end=null){if(!Number.isInteger(a)||a<0||a>=6||!Number.isInteger(b)||b<0||b>=values.length||busy||hp<=0||playerHp<=0)return;const g=layoutGeometry();if(!g.tgt[b])return;for(const [k,v] of links)if(v===b)removeLink(k);links.set(a,b);linkEnds.set(a,end?anchorFor(end,g.tgt[b]):[.5,.5]);selected=null;render();const res=currentReport(g).res;for(const p of res.active.filter(p=>p.a===a||p.b===a)){const br=board.getBoundingClientRect(),ar=app.getBoundingClientRect(),q=screenToLocal(br.left,br.top,ar);emit(q[0]+board.clientLeft+p.x,q[1]+board.clientTop+p.y,'#a8ebff',12,65);ring(q[0]+board.clientLeft+p.x,q[1]+board.clientTop+p.y,'#a8ebff',22)}if(a===mvp){const g=layoutGeometry(),report=currentReport(g);for(const j of report.hits)linkFx(targets.children[j],'#ffd978');if(report.extra)sfx('ready')}sfx('link',links.size);linkFx(targets.children[b],JOBS[job].color);if(links.size===6){sfx('ready');attack()}}
 function targetClick(b){if(selected!==null)connect(selected,b);else{for(const [a,v] of links)if(v===b){removeLink(a);sfx('unlink')}render()}}
 board.addEventListener('pointerdown',e=>{if(busy||hp<=0||playerHp<=0||!e.isPrimary||e.button!==0)return;const s=e.target.closest('.source:not(:disabled)');if(!s||+s.dataset.i===6)return;e.preventDefault();let i=+s.dataset.i;sfx('pick',i);drag={i,id:e.pointerId,x:e.clientX,y:e.clientY,moved:false,prior:selected};selected=i;board.setPointerCapture(e.pointerId);render()});
 board.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)/gameScale>5)drag.moved=true;drag.point=pointerPoint(e);render()});
@@ -358,13 +411,13 @@ function attack(){
  else if(k==='mage'){cue('release',.29,()=>{sfx('mageRelease');const p=tip(x,y,a,299,149,54),q=sceneXY(...p);emit(q[0],q[1],col,18,78)})}
  else{cue('step',.12,()=>{sfx('step');dust(283+x,231+y)});cue('swing',.23,()=>sfx('dancerSwing'));cue('second',.54,()=>sfx('dancerSwing'))}
  cue('return',.83,()=>{if(k!=='mage'){sfx('return');dust(283+x,231+y)}})
- if(!hit&&t>=hitAt){hit=true;hitTime=now;recordMvp(report);chargeChaos(dmg);hp=Math.max(0,hp-dmg);sfx('hit',k);impactFx(k,dmg);if(hp===0)sfx('win');$('damageText').textContent='−'+dmg;$('foe').classList.add('hit');$('damageText').classList.add('flash');render()}
+ if(!hit&&t>=hitAt){hit=true;hitTime=now;recordMvp(report);chargeChaos(dmg);applyResonance(report.res);hp=Math.max(0,hp-dmg);sfx('hit',k);impactFx(k,dmg);if(hp===0)sfx('win');$('damageText').textContent='−'+dmg;$('foe').classList.add('hit');$('damageText').classList.add('flash');render()}
  if(hit){const f=Math.min(1,(now-hitTime)/430);let s='';for(let i=0;i<14;i++){const a=i*2.39996,r=6+f*(20+i%5*7),px=112+Math.cos(a)*r,py=100+Math.sin(a)*r;s+='<circle cx="'+px+'" cy="'+py+'" r="'+(1.5+2*(1-f))+'" fill="'+col+'" opacity="'+(1-f)+'"/>'}s+='<circle cx="112" cy="100" r="'+(7+f*34)+'" stroke="'+col+'" stroke-width="'+(4*(1-f))+'" fill="none" opacity="'+(1-f)+'"/>';$('burst').innerHTML=s}
  if(t<1)frame=requestAnimationFrame(tick);else{stopFx();if(hp>0)enemyAttack(token);else nextEnemy(token)}
  }frame=requestAnimationFrame(tick)
 }
 
-function finishRound(){stopFx();busy=false;phase='player';attackReport=null;advanceMvp();if(playerHp>0){round++;roll();sfx('roll')}else{clearLinks();selected=null;render()}}
+function finishRound(){resonanceShield=0;stopFx();busy=false;phase='player';attackReport=null;advanceMvp();if(playerHp>0){round++;roll();sfx('roll')}else{clearLinks();selected=null;render()}}
 function nextEnemy(token,chaosBonus=false){
  phase='spawn';$('foe').classList.add('defeated');render();const start=performance.now();let swapped=false;
  function tick(now){if(token!==epoch)return;const dt=now-start;if(dt>=480&&!swapped){swapped=true;enemyIndex=(enemyIndex+1)%ENEMIES.length;if(enemyIndex===0)cycle++;hp=MAX;playerHp=PLAYER_MAX;showEnemy();$('foe').classList.remove('defeated');$('foe').classList.add('spawn');const p=sceneXY(112,100);emit(p[0],p[1],enemy().color,22,85);ring(p[0],p[1],enemy().color,50);render()}
@@ -377,13 +430,13 @@ function enemyAttack(token){
  function tick(now){if(token!==epoch)return;const t=Math.min(1,(now-start)/duration),col=e.color;let x=0,y=0;
  if(e.kind==='ranged'){x=curve(t,[[0,0],[.25,-7],[.5,2],[1,0]]);$('foe').setAttribute('transform','translate('+x+' 0)');if(t<.28){const q=smooth(t/.28);$('projectile').innerHTML='<circle cx="132" cy="101" r="'+(4+q*12)+'" fill="'+col+'" opacity=".65"/>'}else if(t<hitAt){if(!released){released=true;playClip('mageRelease',.75,.85)}const u=smooth((t-.28)/(hitAt-.28)),p=[132+151*u,101+68*u-24*Math.sin(Math.PI*u)];$('projectile').innerHTML='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="11" fill="'+col+'"/><circle cx="'+p[0]+'" cy="'+p[1]+'" r="5" fill="#fff"/>';$('trail').innerHTML=trace(hist,p,col)}else{$('projectile').replaceChildren();$('trail').replaceChildren()}}
  else{x=curve(t,[[0,0],[.18,-9],[.48,145],[.62,144],[1,0]]);y=x*.48-(e.kind==='leap'?32*Math.sin(Math.PI*Math.min(1,t/.65)):0);$('foe').setAttribute('transform','translate('+x+' '+y+')');if(t>.18&&!stepped){stepped=true;dust(112+x,147+y);playClip('warriorSwing',.7,e.kind==='leap'?1.3:.78)}if(t>.28&&t<.65)$('trail').innerHTML=trace(hist,[112+x,109+y],col);else $('trail').replaceChildren()}
- if(!hit&&t>=hitAt){hit=true;hitTime=now;playerHp=Math.max(0,playerHp-e.damage);$('hurtText').textContent='−'+e.damage;$('hurtText').classList.add('flash');$('hero').classList.add('playerHit');const p=sceneXY(283,165);emit(p[0],p[1],col,24,125);ring(p[0],p[1],col,55);flash=.13;shake(8,300);playClip('impact',.85,.77);render()}
+ if(!hit&&t>=hitAt){hit=true;hitTime=now;const absorbed=Math.min(resonanceShield,e.damage),taken=e.damage-absorbed;resonanceShield-=absorbed;playerHp=Math.max(0,playerHp-taken);$('hurtText').textContent=absorbed?(taken?'−'+taken+'  盾'+absorbed:'格擋 '+absorbed):'−'+taken;$('hurtText').classList.add('flash');$('hero').classList.add('playerHit');const p=sceneXY(283,165);emit(p[0],p[1],col,24,125);ring(p[0],p[1],col,55);flash=.13;shake(8,300);playClip('impact',.85,.77);render()}
  if(hit&&now-hitTime<250){const u=(now-hitTime)/250;$('burst').innerHTML='<circle cx="283" cy="165" r="'+(8+u*35)+'" stroke="'+col+'" stroke-width="3" fill="none" opacity="'+(1-u)+'"/>'}else $('burst').replaceChildren();
  if(t<1)frame=requestAnimationFrame(tick);else finishRound()
  }frame=requestAnimationFrame(tick)
 }
 
-$('restart').onclick=()=>{sfx('button');epoch++;busy=false;stopFx();particles=[];rings=[];shakePower=0;flash=0;sceneEl.style.transform='';hp=MAX;playerHp=PLAYER_MAX;enemyIndex=0;cycle=1;phase='player';round=1;chaos=0;chaosGain=0;resetMvp();showEnemy();roll();sfx('roll')};
+$('restart').onclick=()=>{sfx('button');epoch++;busy=false;stopFx();particles=[];rings=[];shakePower=0;flash=0;sceneEl.style.transform='';hp=MAX;playerHp=PLAYER_MAX;enemyIndex=0;cycle=1;phase='player';round=1;chaos=0;chaosGain=0;resonanceShield=0;resetMvp();showEnemy();roll();sfx('roll')};
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{sfx('button');document.querySelectorAll('[data-tab]').forEach(t=>t.classList.toggle('active',t===b));$('game').hidden=b.dataset.tab!=='1';$('empty').hidden=b.dataset.tab==='1';if($('game').hidden)bgm.pause();else startMusic();if(!$('game').hidden)requestAnimationFrame(()=>{arrangeTargets();render();measureFx()})});
 new ResizeObserver(()=>{arrangeTargets();render()}).observe(board);new ResizeObserver(()=>{fitGame();measureFx();render()}).observe($('viewport'));showEnemy();roll();
 </script></body></html>
