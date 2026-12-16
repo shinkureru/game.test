@@ -10,7 +10,7 @@
 
 #app{position:relative;isolation:isolate}#particleCanvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:8;border-radius:inherit}#scene{will-change:transform;transform-origin:50% 50%}#audioControls{display:flex;gap:5px;align-items:center;justify-content:flex-end}#audioControls button{font-size:10px;line-height:1.1;background:#23352a;border:1px solid #4c6251;border-radius:5px;padding:6px 7px}#audioControls button[aria-pressed=false]{color:#9aa79b;background:#18221c}#board.shake{animation:boardTap .18s ease-out}@keyframes boardTap{25%{transform:translateX(2px)}65%{transform:translateX(-1px)}}@media(prefers-reduced-motion:reduce){#board.shake{animation:none}}
 </style></head>
-<body><main id="app"><header><div><b>GAME.TEST</b><small style="display:block;margin-top:2px">玩法實驗室 / v0.4</small></div><div id="audioControls"><button id="soundToggle" aria-pressed="true" aria-label="切換音效">音效 ON</button><button id="motionToggle" aria-pressed="true" aria-label="切換畫面震動">震動 ON</button></div></header><nav aria-label="玩法分頁"><button class="active" data-tab="1">01 連線戰鬥</button><button data-tab="2">02 待開發</button></nav><section id="game">
+<body><main id="app"><header><div><b>GAME.TEST</b><small style="display:block;margin-top:2px">玩法實驗室 / v0.5</small></div><div id="audioControls"><button id="soundToggle" aria-pressed="true" aria-label="切換音效">音效 ON</button><button id="musicToggle" aria-pressed="true" aria-label="切換背景音樂">音樂 ON</button><button id="motionToggle" aria-pressed="true" aria-label="切換畫面震動">震動 ON</button></div></header><nav aria-label="玩法分頁"><button class="active" data-tab="1">01 連線戰鬥</button><button data-tab="2">02 待開發</button></nav><section id="game">
 <svg id="scene" viewBox="0 0 400 255" role="img" aria-label="森林道路，近處玩家與遠處怪物">
 <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#9cb4a0"/><stop offset="1" stop-color="#3b6550"/></linearGradient><linearGradient id="ground" x2="0" y2="1"><stop stop-color="#52664b"/><stop offset="1" stop-color="#192f26"/></linearGradient><linearGradient id="road" x2="0" y2="1"><stop stop-color="#a0a084"/><stop offset="1" stop-color="#645c45"/></linearGradient><filter id="glow"><feGaussianBlur stdDeviation="3"/></filter></defs>
 <rect width="400" height="255" fill="url(#sky)"/><path d="M0 104Q63 60 110 91T220 83T400 93V255H0Z" fill="#41644e"/><path d="M0 128Q150 91 400 119V255H0Z" fill="url(#ground)"/><path d="M147 103Q118 144 166 172L80 255H400L255 182Q154 145 161 103Z" fill="url(#road)"/><path d="M148 105Q115 145 166 172L80 255M161 105Q154 145 255 182L400 255" fill="none" stroke="#9d9670" stroke-opacity=".5" stroke-width="2"/><g id="trees"></g><g fill="#b3b6a0" opacity=".25"><ellipse cx="188" cy="195" rx="10" ry="2"/><ellipse cx="253" cy="239" rx="15" ry="3"/><ellipse cx="139" cy="150" rx="5" ry="1.4"/></g>
@@ -29,37 +29,44 @@ dancer:{name:'舞孃',tag:'雙扇連舞',stats:['舞步','節拍','柔軀','韌�
 },NS='http://www.w3.org/2000/svg',MAX=500;
 let hp=MAX,round=1,values=[],links=new Map(),selected=null,drag=null,busy=false,epoch=0,job='warrior',frame=0;
 const board=$('board'),attrs=$('attrs'),targets=$('targets'),wires=$('wires');
-// Procedural audio: one shared context, reusable noise buffer and bounded voices.
+// Licensed CC0 samples — see AUDIO_CREDITS.md. No synthesized effects.
 function saved(key,defaultValue){try{const v=localStorage.getItem(key);return v===null?defaultValue:v==='1'}catch{return defaultValue}}
 function save(key,value){try{localStorage.setItem(key,value?'1':'0')}catch{}}
-let soundOn=saved('gt-sound',true),motionOn=saved('gt-motion',!matchMedia('(prefers-reduced-motion: reduce)').matches),audio=null,master=null,noiseBuffer=null,voices=new Set();
-function unlockAudio(){if(!soundOn)return;try{if(!audio){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;audio=new AC();master=audio.createGain();master.gain.value=.34;const limiter=audio.createDynamicsCompressor();limiter.threshold.value=-16;limiter.ratio.value=8;master.connect(limiter);limiter.connect(audio.destination);noiseBuffer=audio.createBuffer(1,audio.sampleRate,audio.sampleRate);const d=noiseBuffer.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}if(audio.state==='suspended')audio.resume().catch(()=>{})}catch{}}
-function voice(src,nodes,when,life){if(voices.size>=40){const old=voices.values().next().value;try{old.stop()}catch{}voices.delete(old)}voices.add(src);src.onended=()=>{voices.delete(src);for(const n of nodes)try{n.disconnect()}catch{}};src.start(when);src.stop(when+life+.025)}
-function tone(f1,f2,d=.1,g=.12,type='sine',delay=0){if(!soundOn||!audio||audio.state==='closed')return;try{const t=audio.currentTime+delay,o=audio.createOscillator(),a=audio.createGain();o.type=type;o.frequency.setValueAtTime(Math.max(20,f1),t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f2),t+d);a.gain.setValueAtTime(.0001,t);a.gain.linearRampToValueAtTime(g,t+Math.min(.012,d*.25));a.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(a);a.connect(master);voice(o,[o,a],t,d)}catch{}}
-function noise(f1,f2,d=.14,g=.14,delay=0,type='bandpass'){if(!soundOn||!audio||!noiseBuffer)return;try{const t=audio.currentTime+delay,s=audio.createBufferSource(),f=audio.createBiquadFilter(),a=audio.createGain();s.buffer=noiseBuffer;s.loop=true;f.type=type;f.Q.value=.7;f.frequency.setValueAtTime(f1,t);f.frequency.exponentialRampToValueAtTime(f2,t+d);a.gain.setValueAtTime(.0001,t);a.gain.linearRampToValueAtTime(g,t+Math.min(.018,d*.3));a.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(f);f.connect(a);a.connect(master);voice(s,[s,f,a],t,d)}catch{}}
-function sfx(kind,arg=0){if(!soundOn)return;switch(kind){
-case 'pick':tone(430+arg*35,640+arg*40,.07,.11,'triangle');break;
-case 'link':tone(390+arg*65,580+arg*90,.09,.14,'triangle');tone(780+arg*90,880+arg*90,.13,.065,'sine',.035);break;
-case 'unlink':tone(460,190,.09,.1,'triangle');break;
-case 'button':tone(520,350,.065,.09,'triangle');break;
-case 'job':tone(330,440,.12,.11,'triangle');tone(495,660,.18,.09,'sine',.07);break;
-case 'roll':noise(1600,450,.12,.09);tone(280,560,.1,.065,'triangle');break;
-case 'ready':tone(440,660,.12,.09,'triangle');tone(660,990,.16,.1,'sine',.06);break;
-case 'step':noise(520,160,.11,.23,0,'lowpass');tone(95,48,.08,.14,'sine');break;
-case 'warriorStart':noise(800,260,.24,.23);tone(150,70,.21,.13,'triangle');break;
-case 'warriorSwing':noise(480,3400,.19,.32);noise(4200,900,.16,.14,.045);tone(740,340,.12,.09,'triangle',.04);break;
-case 'mageStart':tone(190,420,.36,.14,'sine');tone(380,840,.36,.08,'triangle');tone(580,1160,.3,.04,'sine',.06);break;
-case 'mageRelease':noise(3500,700,.25,.23);tone(1200,240,.3,.16,'sine');break;
-case 'dancerStart':noise(1000,2600,.17,.16);tone(660,990,.18,.09,'sine');break;
-case 'dancerSwing':noise(850,4600,.17,.22);tone(988,660,.18,.09,'triangle');tone(1320,990,.22,.06,'sine',.07);break;
-case 'hit':{const k=arg;tone(k==='mage'?110:85,36,.25,.32,'sine');noise(1500,180,.2,.38,0,'lowpass');noise(k==='warrior'?3800:2500,700,.16,.24);if(k==='warrior')tone(1650,740,.24,.11,'triangle');if(k==='mage'){tone(660,200,.24,.15,'sine');tone(990,330,.3,.1,'triangle')}if(k==='dancer'){tone(880,550,.18,.1,'triangle');tone(1320,880,.22,.08,'sine',.04)}break}
-case 'return':noise(460,140,.1,.12,0,'lowpass');break;
-case 'win':[523,659,784,1047].forEach((n,i)=>tone(n,n,.31,.12,'triangle',i*.095));break;
+let soundOn=saved('gt-sound',true),musicOn=saved('gt-music',true),motionOn=saved('gt-motion',!matchMedia('(prefers-reduced-motion: reduce)').matches);
+const AUDIO_FILES={"pick":"https://raw.githubusercontent.com/7etsuo/anvil/699f0f6a07c4d2c649c5a44f97a9a578db5677db/anvil/assets/audio/sfx/ui/select_001.ogg","link":"https://raw.githubusercontent.com/7etsuo/anvil/699f0f6a07c4d2c649c5a44f97a9a578db5677db/anvil/assets/audio/sfx/ui/pluck_001.ogg","unlink":"https://raw.githubusercontent.com/7etsuo/anvil/699f0f6a07c4d2c649c5a44f97a9a578db5677db/anvil/assets/audio/sfx/ui/back_001.ogg","button":"https://raw.githubusercontent.com/7etsuo/anvil/699f0f6a07c4d2c649c5a44f97a9a578db5677db/anvil/assets/audio/sfx/ui/click_001.ogg","job":"https://raw.githubusercontent.com/7etsuo/anvil/699f0f6a07c4d2c649c5a44f97a9a578db5677db/anvil/assets/audio/sfx/ui/switch_001.ogg","roll":"https://raw.githubusercontent.com/7etsuo/anvil/699f0f6a07c4d2c649c5a44f97a9a578db5677db/anvil/assets/audio/sfx/ui/drop_001.ogg","ready":"https://raw.githubusercontent.com/7etsuo/anvil/699f0f6a07c4d2c649c5a44f97a9a578db5677db/anvil/assets/audio/sfx/ui/confirmation_001.ogg","step":"https://raw.githubusercontent.com/Mcamento8/open-game-sfx-index/34bbe8b525b5ceff3804915ea745532af11f6055/audio/impact-sounds/footstep_grass_000.ogg","step2":"https://raw.githubusercontent.com/Mcamento8/open-game-sfx-index/34bbe8b525b5ceff3804915ea745532af11f6055/audio/impact-sounds/footstep_grass_002.ogg","warriorStart":"https://raw.githubusercontent.com/7etsuo/anvil/699f0f6a07c4d2c649c5a44f97a9a578db5677db/anvil/assets/audio/sfx/combat/rpg_battle_sword-unsheathe.wav","warriorSwing":"https://raw.githubusercontent.com/7etsuo/anvil/699f0f6a07c4d2c649c5a44f97a9a578db5677db/anvil/assets/audio/sfx/combat/rpg_battle_swing.wav","warriorHit":"https://raw.githubusercontent.com/7etsuo/anvil/699f0f6a07c4d2c649c5a44f97a9a578db5677db/anvil/assets/audio/sfx/combat/rpg_battle_sword-unsheathe3.wav","impact":"https://raw.githubusercontent.com/Mcamento8/open-game-sfx-index/34bbe8b525b5ceff3804915ea745532af11f6055/audio/impact-sounds/impactGeneric_light_000.ogg","mageStart":"https://raw.githubusercontent.com/7etsuo/anvil/699f0f6a07c4d2c649c5a44f97a9a578db5677db/anvil/assets/audio/sfx/combat/rpg_battle_spell.wav","mageRelease":"https://raw.githubusercontent.com/7etsuo/anvil/699f0f6a07c4d2c649c5a44f97a9a578db5677db/anvil/assets/audio/sfx/combat/rpg_battle_magic1.wav","mageHit":"https://raw.githubusercontent.com/Mcamento8/open-game-sfx-index/34bbe8b525b5ceff3804915ea745532af11f6055/audio/impact-sounds/impactGlass_heavy_000.ogg","dancerStart":"https://raw.githubusercontent.com/7etsuo/anvil/699f0f6a07c4d2c649c5a44f97a9a578db5677db/anvil/assets/audio/sfx/combat/rpg_battle_swing2.wav","dancerSwing":"https://raw.githubusercontent.com/7etsuo/anvil/699f0f6a07c4d2c649c5a44f97a9a578db5677db/anvil/assets/audio/sfx/combat/rpg_battle_swing3.wav","dancerHit":"https://raw.githubusercontent.com/Mcamento8/open-game-sfx-index/34bbe8b525b5ceff3804915ea745532af11f6055/audio/impact-sounds/impactBell_heavy_000.ogg","win":"https://raw.githubusercontent.com/Mcamento8/open-game-sfx-index/34bbe8b525b5ceff3804915ea745532af11f6055/audio/music-jingles/jingles_PIZZI00.ogg"};
+const BGM_FILE="https://raw.githubusercontent.com/7etsuo/anvil/699f0f6a07c4d2c649c5a44f97a9a578db5677db/anvil/assets/audio/music/battle_theme_a.mp3";
+let audio=null,master=null,buffers=new Map(),loading=new Map(),voices=new Set(),unlocked=false;
+const bgm=new Audio(BGM_FILE);bgm.loop=true;bgm.preload='none';bgm.volume=.23;
+function startMusic(){if(!unlocked||!musicOn||document.hidden||$('game').hidden)return;bgm.play().catch(()=>{})}
+function loadClip(key){if(buffers.has(key))return Promise.resolve(buffers.get(key));if(loading.has(key))return loading.get(key);if(!audio||!AUDIO_FILES[key])return Promise.resolve(null);
+const task=fetch(AUDIO_FILES[key],{mode:'cors'}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.arrayBuffer()}).then(v=>audio.decodeAudioData(v)).then(buf=>{buffers.set(key,buf);return buf}).catch(()=>null).finally(()=>loading.delete(key));loading.set(key,task);return task}
+function preloadClips(){const keys=Object.keys(AUDIO_FILES);let i=0;async function worker(){while(i<keys.length){const k=keys[i++];await loadClip(k)}}for(let n=0;n<4;n++)worker()}
+function unlockAudio(){unlocked=true;startMusic();if(!soundOn)return;try{if(!audio){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;audio=new AC();master=audio.createGain();master.gain.value=.63;const limiter=audio.createDynamicsCompressor();limiter.threshold.value=-14;limiter.ratio.value=6;master.connect(limiter);limiter.connect(audio.destination);preloadClips()}if(audio.state==='suspended')audio.resume().catch(()=>{})}catch{}}
+function playClip(key,volume=1,rate=1){if(!soundOn||!AUDIO_FILES[key]||!unlocked)return;
+function fallback(){if(!soundOn||document.hidden)return;try{const a=new Audio(AUDIO_FILES[key]);a.volume=Math.min(1,volume*.7);a.playbackRate=rate;voices.add(a);a.addEventListener('ended',()=>voices.delete(a),{once:true});a.play().catch(()=>voices.delete(a));setTimeout(()=>voices.delete(a),6000)}catch{}}
+if(!audio){fallback();return}
+const t=performance.now();const play=buf=>{if(!soundOn||!buf||document.hidden||performance.now()-t>250)return;try{if(voices.size>=24){const old=voices.values().next().value;try{old.stop?old.stop():old.pause()}catch{}voices.delete(old)}const s=audio.createBufferSource(),g=audio.createGain();s.buffer=buf;s.playbackRate.value=rate;g.gain.value=volume;s.connect(g);g.connect(master);voices.add(s);s.onended=()=>{voices.delete(s);s.disconnect();g.disconnect()};s.start()}catch{}};
+if(buffers.has(key))play(buffers.get(key));else loadClip(key).then(buf=>{if(buf)play(buf);else if(performance.now()-t<250)fallback()})}
+function sfx(kind,arg=0){switch(kind){
+case 'pick':playClip('pick',.46,1+arg*.035);break;
+case 'link':playClip('link',.72,.90+arg*.07);break;
+case 'unlink':playClip('unlink',.55);break;
+case 'button':playClip('button',.55);break;
+case 'job':playClip('job',.65);break;
+case 'roll':playClip('roll',.48);break;
+case 'ready':playClip('ready',.7);break;
+case 'step':playClip(Math.random()<.5?'step':'step2',.72,.94+Math.random()*.12);break;
+case 'return':playClip('step2',.42);break;
+case 'hit':playClip(arg+'Hit',.9);playClip('impact',.55,arg==='warrior'?.8:1.1);break;
+case 'win':playClip('win',.9);break;
+default:playClip(kind,kind.endsWith('Start')?.64:.88,kind==='dancerSwing'?1.22:1);
 }}
-function syncControls(){$('soundToggle').textContent='音效 '+(soundOn?'ON':'OFF');$('soundToggle').setAttribute('aria-pressed',String(soundOn));$('motionToggle').textContent='震動 '+(motionOn?'ON':'OFF');$('motionToggle').setAttribute('aria-pressed',String(motionOn))}
+function syncControls(){$('soundToggle').textContent='音效 '+(soundOn?'ON':'OFF');$('soundToggle').setAttribute('aria-pressed',String(soundOn));$('musicToggle').textContent='音樂 '+(musicOn?'ON':'OFF');$('musicToggle').setAttribute('aria-pressed',String(musicOn));$('motionToggle').textContent='震動 '+(motionOn?'ON':'OFF');$('motionToggle').setAttribute('aria-pressed',String(motionOn))}
 document.addEventListener('pointerdown',unlockAudio,{capture:true,passive:true});document.addEventListener('keydown',unlockAudio,{capture:true});
-$('soundToggle').onclick=()=>{soundOn=!soundOn;save('gt-sound',soundOn);if(!soundOn){for(const v of voices)try{v.stop()}catch{}voices.clear()}else{unlockAudio();sfx('button')}syncControls()};
+$('soundToggle').onclick=()=>{soundOn=!soundOn;save('gt-sound',soundOn);if(!soundOn){for(const v of voices)try{v.stop?v.stop():v.pause()}catch{}voices.clear()}else{unlockAudio();sfx('button')}syncControls()};
+$('musicToggle').onclick=()=>{musicOn=!musicOn;save('gt-music',musicOn);if(musicOn){unlocked=true;startMusic()}else bgm.pause();sfx('button');syncControls()};
 $('motionToggle').onclick=()=>{motionOn=!motionOn;save('gt-motion',motionOn);if(!motionOn){shakePower=0;$('scene').style.transform=''}sfx('button');syncControls()};syncControls();
+document.addEventListener('visibilitychange',()=>{if(document.hidden)bgm.pause();else startMusic()});
 // Canvas particle layer uses CSS pixel coordinates at capped DPR, independent of battle SVG.
 const canvas=$('particleCanvas'),ctx=canvas.getContext('2d'),app=$('app'),sceneEl=$('scene'),gameEl=$('game');
 let W=1,H=1,dpr=1,sceneBox={x:0,y:0,w:1,h:1},ambient=[],particles=[],rings=[],shakePower=0,shakeStart=0,shakeTime=0,flash=0,lastFx=0,fxFrame=0;
@@ -176,6 +183,6 @@ function attack(){
  }frame=requestAnimationFrame(tick)
 }
 $('restart').onclick=()=>{sfx('button');epoch++;busy=false;stopFx();particles=[];rings=[];shakePower=0;flash=0;sceneEl.style.transform='';hp=MAX;round=1;roll();sfx('roll')};
-document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{sfx('button');document.querySelectorAll('[data-tab]').forEach(t=>t.classList.toggle('active',t===b));$('game').hidden=b.dataset.tab!=='1';$('empty').hidden=b.dataset.tab==='1';if(!$('game').hidden)requestAnimationFrame(()=>{arrangeTargets();render();measureFx()})});
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{sfx('button');document.querySelectorAll('[data-tab]').forEach(t=>t.classList.toggle('active',t===b));$('game').hidden=b.dataset.tab!=='1';$('empty').hidden=b.dataset.tab==='1';if($('game').hidden)bgm.pause();else startMusic();if(!$('game').hidden)requestAnimationFrame(()=>{arrangeTargets();render();measureFx()})});
 new ResizeObserver(()=>{arrangeTargets();render()}).observe(board);roll();
 </script></body></html>
