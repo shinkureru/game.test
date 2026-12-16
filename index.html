@@ -126,7 +126,7 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#080d0a}
 #shotLabel{font-weight:700;letter-spacing:1px}
 @media(prefers-reduced-motion:reduce){#treesFar,#treesMid,#treesNear{transition:none}}
 </style></head>
-<body><div id="viewport"><main id="app"><header><div><b>GAME.TEST</b><small id="versionInfo" hidden>玩法實驗室 / v0.17</small></div><div id="audioControls"><button id="soundToggle" aria-pressed="true" aria-label="切換音效">音效 ON</button><button id="musicToggle" aria-pressed="true" aria-label="切換背景音樂">音樂 ON</button><button id="motionToggle" aria-pressed="true" aria-label="切換戰鬥運鏡與震動">震動 ON</button></div></header><nav aria-label="玩法分頁"><button class="active" data-tab="1">01 連線戰鬥</button><button data-tab="2">02 待開發</button></nav><section id="game">
+<body><div id="viewport"><main id="app"><header><div><b>GAME.TEST</b><small id="versionInfo" hidden>玩法實驗室 / v0.17.1</small></div><div id="audioControls"><button id="soundToggle" aria-pressed="true" aria-label="切換音效">音效 ON</button><button id="musicToggle" aria-pressed="true" aria-label="切換背景音樂">音樂 ON</button><button id="motionToggle" aria-pressed="true" aria-label="切換戰鬥運鏡與震動">震動 ON</button></div></header><nav aria-label="玩法分頁"><button class="active" data-tab="1">01 連線戰鬥</button><button data-tab="2">02 待開發</button></nav><section id="game">
 <div id="sceneHolder"><div id="chaosBanner" aria-hidden="true"><span id="ultimateName">混沌解放</span><small id="ultimateStage"></small></div><svg id="scene" viewBox="0 0 400 255" role="img" aria-label="森林道路，近處玩家與遠處怪物">
 <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#9cb4a0"/><stop offset="1" stop-color="#3b6550"/></linearGradient><linearGradient id="ground" x2="0" y2="1"><stop stop-color="#52664b"/><stop offset="1" stop-color="#192f26"/></linearGradient><linearGradient id="road" x2="0" y2="1"><stop stop-color="#a0a084"/><stop offset="1" stop-color="#645c45"/></linearGradient><radialGradient id="ultGold"><stop stop-color="#fff9d9"/><stop offset=".35" stop-color="#ffbc42" stop-opacity=".8"/><stop offset="1" stop-color="#ff6918" stop-opacity="0"/></radialGradient><radialGradient id="ultStar"><stop stop-color="#fff"/><stop offset=".35" stop-color="#92e5ff"/><stop offset=".72" stop-color="#9a7cff" stop-opacity=".75"/><stop offset="1" stop-color="#5425c8" stop-opacity="0"/></radialGradient><radialGradient id="ultBloom"><stop stop-color="#fff9e8"/><stop offset=".45" stop-color="#ffa4d6" stop-opacity=".8"/><stop offset="1" stop-color="#e64bad" stop-opacity="0"/></radialGradient><filter id="glow"><feGaussianBlur stdDeviation="3"/></filter><radialGradient id="shotVignette"><stop offset=".55" stop-color="#0b141b" stop-opacity="0"/><stop offset="1" stop-color="#0b141b" stop-opacity=".7"/></radialGradient></defs>
 <rect width="400" height="255" fill="url(#sky)"/><g id="cameraWorld"><rect width="400" height="255" fill="url(#sky)"/><path d="M0 104Q63 60 110 91T220 83T400 93V255H0Z" fill="#41644e"/><path d="M0 128Q150 91 400 119V255H0Z" fill="url(#ground)"/><path d="M147 103Q118 144 166 172L80 255H400L255 182Q154 145 161 103Z" fill="url(#road)"/><path d="M148 105Q115 145 166 172L80 255M161 105Q154 145 255 182L400 255" fill="none" stroke="#9d9670" stroke-opacity=".5" stroke-width="2"/><g id="trees"><g id="treesFar"></g><g id="treesMid"></g><g id="treesNear"></g></g><g fill="#b3b6a0" opacity=".25"><ellipse cx="188" cy="195" rx="10" ry="2"/><ellipse cx="253" cy="239" rx="15" ry="3"/><ellipse cx="139" cy="150" rx="5" ry="1.4"/></g>
@@ -291,12 +291,22 @@ function legPair(body,o){
  const lf=[Math.min(252+(o.footL||0),lh[0]-5),Math.max(lh[1]+24,232-(o.liftL||0))],rf=[Math.max(308+(o.footR||0),rh[0]+5),Math.max(rh[1]+24,232-(o.liftR||0))];
  return [ikLeg(lh,lf,1),ikLeg(rh,rf,-1)]
 }
+function warriorArm(shoulder,angle,o){
+ const clamp=(n,l,h)=>Math.max(l,Math.min(h,n));
+ // Keep the elbow on the forward side; the wrist follows the forearm.
+ // Positive elbow flexion is limited and the blade never turns back through the hand.
+ const upper=clamp(o.upper??angle-20,95,205),fore=clamp(o.fore??angle+10,upper+8,Math.min(265,upper+95)),a=clamp(angle,Math.max(95,fore-42),Math.min(270,fore+42));
+ const elbow=xyRig(shoulder,upper,15),wrist=xyRig(elbow,fore,14);
+ return {shoulder,elbow,wrist,angle:a,tip:xyRig(wrist,a,59),base:xyRig(wrist,a,9),upper,fore}
+}
 function calcRig(x,y,a,b=150,o={},k='warrior'){
  const lean=o.lean||0,crouch=o.crouch||0,hip=[280,194],body=p=>{const q=rotRig(p,hip,lean);return [q[0],q[1]+crouch]};
  const makeArm=(p,angle,upper,fore)=>{const shoulder=body(p),elbow=xyRig(shoulder,upper,15),wrist=xyRig(elbow,fore,14);return {shoulder,elbow,wrist,angle,tip:xyRig(wrist,angle,(k==='warrior'?84:k==='mage'?54:60)-25),base:xyRig(wrist,angle,k==='warrior'?9:1)}};
- const near=makeArm([299,149],a,o.upper??a+18,o.fore??a-18);
+ // Warrior faces screen-left: the visible sword arm attaches to the forward
+ // shoulder. The off-hand remains on the opposite side of the torso.
+ const near=k==='warrior'?warriorArm(body([260,151]),a,o):makeArm([299,149],a,o.upper??a+18,o.fore??a-18);
  const farAngle=k==='dancer'?b:(o.free??136);
- const far=makeArm([260,151],farAngle,o.upper2??farAngle-18,o.fore2??farAngle+20);
+ const far=k==='warrior'?makeArm([299,149],65,55,79):makeArm([260,151],farAngle,o.upper2??farAngle-18,o.fore2??farAngle+20);
  const [left,right]=legPair(body,o);
  return {x,y,lean,crouch,near,far,left,right,head:o.head||0,cloth:o.cloth||0,shadowY:o.shadowY??y};
 }
@@ -312,7 +322,7 @@ function pose(x,y,a,b=150,o=null){
  drawLegRig('legFar',q.left);drawLegRig('legNear',q.right);drawArmRig('arm2',q.far);drawArmRig('arm',q.near);
  rigSet('shadow','cx',283+x);rigSet('shadow','cy',231+q.shadowY);rigSet('shadow','rx',44+Math.min(6,Math.abs(q.lean)*.3));return q
 }
-function idlePose(now=0){const w=now?Math.sin(now*.003):0;pose(0,0,job==='mage'?-65:job==='dancer'?35:60,150,{crouch:w*.9,lean:w*.65,head:-w*.8,cloth:w*3,free:136+w*3,footL:0,footR:0,liftL:0,liftR:0,shadowY:0})}
+function idlePose(now=0){const w=now?Math.sin(now*.003):0;pose(0,0,job==='mage'?-65:job==='dancer'?35:120,150,{crouch:w*.9,lean:w*.65,head:-w*.8,cloth:w*3,free:136+w*3,footL:0,footR:0,liftL:0,liftR:0,shadowY:0})}
 function rigIdleTick(now){if(!busy&&!gameEl.hidden&&playerHp>0)idlePose(motionOn?now:0)}
 // Shape-preserving cubic Hermite interpolation: nonzero velocity through intermediate keys,
 // no overshoot beyond authored key values.
@@ -324,16 +334,16 @@ function motionCurve(t,p){if(t<=p[0][0])return p[0][1];for(let i=1;i<p.length;i+
 // upper arm, forearm, far upper, far fore, L/R foot offset, L/R lift, head, cloth, free arm.
 const MOTION_KEYS={
  warrior:[
- [0,0,0,0,0,60,150,78,42,118,156,0,0,0,0,0,0],
- [.14,8,4,10,7,-48,150,-15,-85,125,170,-5,2,0,0,-7,-5],
- [.25,-12,-5,5,4,-105,150,-70,-140,150,190,-4,9,10,0,-5,-10],
- [.34,-65,-31,-15,1,-151,150,-125,-169,155,194,-12,17,9,0,6,10],
- [.42,-96,-46,-22,3,-182,150,-167,-188,135,183,-12,15,0,3,9,18],
- [.53,-98,-47,-16,5,-243,150,-215,-258,112,151,-9,8,0,0,6,17],
- [.65,-87,-42,-8,2,-262,150,-239,-279,121,159,-4,2,3,0,2,8],
- [.77,-49,-23,3,0,-284,150,-260,-304,120,157,9,-8,5,0,-3,-10],
- [.88,-12,-6,4,2,-300,150,-281,-318,118,156,3,-6,0,4,-2,-6],
- [1,0,0,0,0,-300,150,-282,-318,118,156,0,0,0,0,0,0]],
+ [0,0,0,0,0,120,150,105,125,55,79,0,0,0,0,0,0],
+ [.14,5,2,6,4,245,150,155,235,55,79,-3,2,0,0,-4,-5],
+ [.25,-8,-4,-3,3,258,150,180,250,55,79,-4,9,7,0,0,-8],
+ [.34,-43,-21,-10,1,235,150,174,230,55,79,-9,13,5,0,4,10],
+ [.42,-68,-33,-17,2,207,150,170,209,55,79,-10,13,0,0,5,15],
+ [.53,-79,-38,-14,4,145,150,125,158,55,79,-8,8,0,0,3,12],
+ [.65,-74,-35,-8,2,120,150,105,133,55,79,-4,2,3,0,2,7],
+ [.77,-43,-20,2,0,115,150,105,128,55,79,8,-6,5,0,-2,-8],
+ [.88,-10,-5,2,1,120,150,105,125,55,79,3,-5,0,3,-1,-4],
+ [1,0,0,0,0,120,150,105,125,55,79,0,0,0,0,0,0]],
  mage:[
  [0,0,0,0,0,-65,150,-47,-83,118,156,0,0,0,0,0,0],
  [.19,5,2,8,5,-92,150,-49,-125,145,197,-2,3,0,0,-6,-7],
@@ -573,9 +583,9 @@ function ultimateWarrior(t,hist){
  back+=orbU(279,200,92*q,'ultGold',rise*.85);
  for(let i=0;i<8;i++){const a=i*.785+0.28,rr=22+q*145,x=283+Math.cos(a)*rr,y=224+Math.sin(a)*rr*.45;back+=pathU('M283 224L'+(283+Math.cos(a+.2)*rr*.45)+' '+(224+Math.sin(a+.2)*rr*.21)+'L'+x+' '+y,gold,1.8,rise*.85)}
  back+=circU(283,224,28+q*40,gold,rise,2);
- let x=curve(t/6.2,[[0,0],[.22,0],[.34,-115],[.43,-85],[.50,-123],[.58,-93],[.68,-77],[.75,-135],[.85,-118],[1,0]]),y=x*.48-22*envU(t,3.6,4.15,4.45,4.8),a=curve(t/6.2,[[0,60],[.23,-65],[.34,-195],[.40,-245],[.50,-70],[.54,-220],[.61,-260],[.68,-90],[.75,-245],[.87,-300],[1,-300]]);
- pose(x,y,a);
- if(t>=1.4&&t<5.2)front+=trace(hist,tip(x,y,a),gold);
+ let x=curve(t/6.2,[[0,0],[.22,0],[.34,-68],[.43,-45],[.50,-72],[.58,-49],[.68,-38],[.75,-77],[.85,-65],[1,0]]),y=x*.48-10*envU(t,3.6,4.15,4.45,4.8),a=motionCurve(t,[[0,120],[1.35,258],[1.95,245],[2.15,207],[2.46,135],[2.82,250],[3.08,207],[3.42,130],[4.15,258],[4.48,244],[4.65,205],[5.05,120],[6.2,120]]);
+ const qRig=pose(x,y,a,150,{lean:Math.max(-17,x*.20),crouch:2,upper:Math.max(105,Math.min(180,a-35)),fore:Math.min(255,a+8),footL:Math.min(8,-x*.08),footR:Math.max(-8,x*.08),cloth:Math.max(-12,x*.12)});
+ if(t>=1.4&&t<5.2)front+=trace(hist,[qRig.near.tip[0]+x,qRig.near.tip[1]+y],gold);
  if(t>=1.65&&t<3.65){for(let j=0;j<2;j++){const p=envU(t,1.75+j*.93,2.1+j*.93,2.25+j*.93,2.65+j*.93);if(p>0){const d=j?'M20 72Q180 235 386 95':'M18 195Q180 -10 395 52';front+=pathU(d,gold,38*p,p*.45)+pathU(d,white,8*p,p)}}}
  const giant=envU(t,3.55,4.15,4.62,5.15);
  if(giant>0){const a2=-1.12+easeU((t-4.15)/.5)*1.9,ox=112,oy=100,ex=ox+Math.cos(a2)*195,ey=oy+Math.sin(a2)*195;front+=pathU('M'+(ox-Math.cos(a2)*190)+' '+(oy-Math.sin(a2)*190)+'L'+ex+' '+ey,gold,47*giant,giant*.5)+pathU('M'+(ox-Math.cos(a2)*190)+' '+(oy-Math.sin(a2)*190)+'L'+ex+' '+ey,white,15*giant,giant);front+=polyU([[ex,ey],[ox-Math.sin(a2)*13,oy+Math.cos(a2)*13],[ox+Math.sin(a2)*13,oy-Math.cos(a2)*13]],'#fff7c2',giant*.9)}
@@ -700,7 +710,7 @@ $('clear').onclick=()=>{if(busy)return;sfx('unlink');clearLinks();selected=null;
 function stopFx(){shakePower=0;resetCamera();$('chaosBanner').classList.remove('active');$('app').classList.remove('ultimate-active');$('app').style.removeProperty('--ult');$('foe').classList.remove('ult-fallen');$('ultimateBack').replaceChildren();$('ultimateFront').replaceChildren();bgm.volume=.23;cancelAnimationFrame(frame);frame=0;$('foe').removeAttribute('transform');$('foe').classList.remove('attacking','defeated','spawn');$('hero').classList.remove('playerHit');$('hurtText').classList.remove('flash');$('hero').classList.remove('animating');['foe','slash','damageText'].forEach(id=>$(id).classList.remove('hit','flash'));['trail','projectile','burst'].forEach(id=>$(id).replaceChildren());idlePose()}
 function smooth(t){t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
 function curve(t,points){for(let i=1;i<points.length;i++)if(t<=points[i][0]){let a=points[i-1],b=points[i],u=smooth((t-a[0])/(b[0]-a[0]));return a[1]+(b[1]-a[1])*u}return points[points.length-1][1]}
-function tip(x,y,a,baseX=299,baseY=149,len=84){const arm=lastRig&&(baseX===260?lastRig.far:lastRig.near);if(arm&&lastRig.x===x&&lastRig.y===y&&arm.angle===a){const p=xyRig(arm.wrist,a,len-25);return [x+p[0],y+p[1]]}return xyRig([x+baseX,y+baseY],a,len)}
+function tip(x,y,a,baseX=299,baseY=149,len=84){const arm=lastRig&&(baseX===260?lastRig.far:lastRig.near);if(arm&&lastRig.x===x&&lastRig.y===y&&(arm.angle===a||job==='warrior')){const p=xyRig(arm.wrist,arm.angle,len-25);return [x+p[0],y+p[1]]}return xyRig([x+baseX,y+baseY],a,len)}
 function trace(history,p,col){history.push(p);if(history.length>13)history.shift();let s='';for(let i=1;i<history.length;i++){const u=i/history.length,A=history[i-1],B=history[i];s+='<path d="M'+A.join(' ')+'L'+B.join(' ')+'" stroke="'+col+'" opacity="'+(u*.62)+'" stroke-width="'+(2+u*12)+'" stroke-linecap="round"/><path d="M'+A.join(' ')+'L'+B.join(' ')+'" stroke="#fff9e8" opacity="'+(u*.85)+'" stroke-width="'+(1+u*2)+'" stroke-linecap="round"/>'}return s}
 
 function attack(){
@@ -746,7 +756,7 @@ function enemyAttack(token){
  if(e.kind==='ranged'){x=curve(t,[[0,0],[.25,-7],[.5,2],[1,0]]);$('foe').setAttribute('transform','translate('+x+' 0)');if(t<.28){const q=smooth(t/.28);$('projectile').innerHTML='<circle cx="132" cy="101" r="'+(4+q*12)+'" fill="'+col+'" opacity=".65"/>'}else if(t<hitAt){if(!released){released=true;playClip('mageRelease',.75,.85)}const u=smooth((t-.28)/(hitAt-.28)),p=[132+151*u,101+68*u-24*Math.sin(Math.PI*u)];$('projectile').innerHTML='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="11" fill="'+col+'"/><circle cx="'+p[0]+'" cy="'+p[1]+'" r="5" fill="#fff"/>';$('trail').innerHTML=trace(hist,p,col)}else{$('projectile').replaceChildren();$('trail').replaceChildren()}}
  else{x=curve(t,[[0,0],[.18,-9],[.48,145],[.62,144],[1,0]]);y=x*.48-(e.kind==='leap'?32*Math.sin(Math.PI*Math.min(1,t/.65)):0);$('foe').setAttribute('transform','translate('+x+' '+y+')');if(t>.18&&!stepped){stepped=true;dust(112+x,147+y);playClip('warriorSwing',.7,e.kind==='leap'?1.3:.78)}if(t>.28&&t<.65)$('trail').innerHTML=trace(hist,[112+x,109+y],col);else $('trail').replaceChildren()}
  if(!hit&&t>=hitAt){hit=true;hitTime=now;pendingInterference=enemyIndex;const incoming=enemyDamage(e),absorbed=Math.min(resonanceShield,incoming),taken=incoming-absorbed;resonanceShield-=absorbed;playerHp=Math.max(0,playerHp-taken);$('hurtText').textContent=absorbed?(taken?'−'+taken+'  盾'+absorbed:'格擋 '+absorbed):'−'+taken;$('hurtText').classList.add('flash');$('hero').classList.add('playerHit');const p=sceneXY(283,165);emit(p[0],p[1],col,24,125);ring(p[0],p[1],col,55);flash=.13;shake(8,300);playClip('impact',.85,.77);render()}
- if(hit){const f=Math.min(1,(now-hitTime)/420),kick=Math.sin(Math.PI*f)*(1-f);pose(7*kick,0,job==='mage'?-65:job==='dancer'?35:60,150,{lean:12*kick,crouch:5*kick,head:-8*kick,cloth:15*kick,footL:-7*kick,footR:-7*kick})}if(hit&&now-hitTime<250){const u=(now-hitTime)/250;$('burst').innerHTML='<circle cx="283" cy="165" r="'+(8+u*35)+'" stroke="'+col+'" stroke-width="3" fill="none" opacity="'+(1-u)+'"/>'}else $('burst').replaceChildren();
+ if(hit){const f=Math.min(1,(now-hitTime)/420),kick=Math.sin(Math.PI*f)*(1-f);pose(7*kick,0,job==='mage'?-65:job==='dancer'?35:120,150,{lean:12*kick,crouch:5*kick,head:-8*kick,cloth:15*kick,footL:-7*kick,footR:-7*kick})}if(hit&&now-hitTime<250){const u=(now-hitTime)/250;$('burst').innerHTML='<circle cx="283" cy="165" r="'+(8+u*35)+'" stroke="'+col+'" stroke-width="3" fill="none" opacity="'+(1-u)+'"/>'}else $('burst').replaceChildren();
  if(t<1)frame=requestAnimationFrame(tick);else finishRound()
  }frame=requestAnimationFrame(tick)
 }
