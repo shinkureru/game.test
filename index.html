@@ -654,7 +654,7 @@ function trace(history,p,col){history.push(p);if(history.length>13)history.shift
 
 function attack(){
  if(busy||links.size!==6||hp<=0||playerHp<=0)return;const report=currentReport();attackReport=report;
- const token=++epoch,dmg=report.total,k=job,col=JOBS[k].color,duration=k==='mage'?1420:k==='dancer'?1390:1260,hitAt=k==='mage'?.60:k==='dancer'?.48:.42,holdMs=k==='warrior'?75:k==='dancer'?48:42;
+ const token=++epoch,dmg=report.total,k=job,col=JOBS[k].color,duration=k==='mage'?1420:k==='dancer'?1390:1260,hitAt=k==='mage'?.60:k==='dancer'?.39:.42,holdMs=k==='warrior'?75:k==='dancer'?48:42;
  let hit=false,hitTime=0,elapsed=0,last=performance.now(),hold=0,history=[],history2=[],orbHistory=[],orbStart=null,cues=new Set();
  busy=true;phase='playerAttack';selected=null;drag=null;stopFx();$('hero').classList.add('animating');sfx(k+'Start');render();
  function tick(now){
@@ -669,7 +669,7 @@ function attack(){
  function cue(id,at,fn){if(t>=at&&!cues.has(id)){cues.add(id);fn()}}
  if(k==='warrior'){cue('step',.25,()=>{sfx('step');dust(q.left.foot[0]+x,q.left.foot[1]+y)});cue('swing',.30,()=>sfx('warriorSwing'))}
  else if(k==='mage'){cue('release',.42,()=>{sfx('mageRelease');const p=tip(x,y,q.near.angle,299,149,54),v=sceneXY(...p);emit(v[0],v[1],col,18,78)})}
- else{cue('step',.19,()=>{sfx('step');dust(q.left.foot[0]+x,q.left.foot[1]+y)});cue('swing',.30,()=>sfx('dancerSwing'));cue('second',.46,()=>sfx('dancerSwing'))}
+ else{cue('step',.19,()=>{sfx('step');dust(q.left.foot[0]+x,q.left.foot[1]+y)});cue('swing',.30,()=>sfx('dancerSwing'));cue('second',.54,()=>sfx('dancerSwing'))}
  cue('return',.84,()=>{if(k!=='mage'){sfx('return');dust(q.right.foot[0]+x,q.right.foot[1]+y)}})
  if(!hit&&t>=hitAt-1e-8){hit=true;hitTime=now;hold=motionOn?holdMs:0;recordMvp(report);chargeChaos(dmg);applyResonance(report.res);applyTactics(report.tactics);hp=Math.max(0,hp-dmg);sfx('hit',k);impactFx(k,dmg);if(hp===0)sfx('win');$('damageText').textContent='−'+dmg;$('foe').classList.add('hit');$('damageText').classList.add('flash');render()}
  if(hit){const f=Math.min(1,(now-hitTime)/430);let s='';for(let i=0;i<14;i++){const a=i*2.39996,r=6+f*(20+i%5*7),px=112+Math.cos(a)*r,py=100+Math.sin(a)*r;s+='<circle cx="'+px+'" cy="'+py+'" r="'+(1.5+2*(1-f))+'" fill="'+col+'" opacity="'+(1-f)+'"/>'}s+='<circle cx="112" cy="100" r="'+(7+f*34)+'" stroke="'+col+'" stroke-width="'+(4*(1-f))+'" fill="none" opacity="'+(1-f)+'"/>';$('burst').innerHTML=s}
