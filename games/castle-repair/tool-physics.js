@@ -1,0 +1,121 @@
+import {WIDTH,HEIGHT,ROOM_LAYOUT,TRAY,TOOLS} from './layout.js';
+
+// World units are 1/2 the logical screen pixels. Time is measured in seconds.
+// Tray physics has a fixed step; flight uses a swept segment to prevent tunnelling.
+export const PHYSICS=Object.freeze({maxTools:6,spawnInterval:.8,step:1/120,maxFrame:.10,
+  minSwipe:6,minFlightSpeed:375,maxFlightSpeed:550,speedForMax:850,
+  radius:11,pickRadius:15,flightRadius:2,flightLife:1.6,entrySpeed:110,
+  damping:7.5,restitution:.18,wallRestitution:.14});
+const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+export function trayBounds(radius=PHYSICS.radius){return {left:TRAY.x+4+radius,right:TRAY.x+TRAY.w-4-radius,top:TRAY.y+22+radius,bottom:TRAY.y+TRAY.h-4-radius};}
+
+export function segmentRect(x0,y0,x1,y1,rect,padding=0){
+  let enter=0,exit=1;const dx=x1-x0,dy=y1-y0;
+  for(const [p,d,min,max] of [[x0,dx,rect.x-padding,rect.x+rect.w+padding],[y0,dy,rect.y-padding,rect.y+rect.h+padding]]){
+    if(Math.abs(d)<1e-9){if(p<min||p>max)return null;continue;}
+    const a=(min-p)/d,b=(max-p)/d;enter=Math.max(enter,Math.min(a,b));exit=Math.min(exit,Math.max(a,b));
+    if(enter>exit)return null;
+  }return enter;
+}
+export function firstRoomHit(x0,y0,x1,y1,rooms=ROOM_LAYOUT,radius=PHYSICS.flightRadius){
+  let nearest=null;for(const room of rooms){const t=segmentRect(x0,y0,x1,y1,room,radius);if(t!==null&&(!nearest||t<nearest.t))nearest={room,t,x:lerp(x0,x1,t),y:lerp(y0,y1,t)};}
+  return nearest;
+}
+export function flightVelocity(dx,dy,speed){
+  const len=Math.hypot(dx,dy);if(!Number.isFinite(len)||len<PHYSICS.minSwipe)return null;
+  const k=clamp((Math.max(0,Number.isFinite(speed)?speed:0)-80)/(PHYSICS.speedForMax-80),0,1),v=lerp(PHYSICS.minFlightSpeed,PHYSICS.maxFlightSpeed,k);
+  return {vx:dx/len*v,vy:dy/len*v,speed:v};
+}
+function constrain(body){
+  if(body.state!=='tray')return;const b=trayBounds(body.r);
+  if(body.x<b.left){body.x=b.left;body.vx=Math.abs(body.vx)*PHYSICS.wallRestitution;}
+  if(body.x>b.right){body.x=b.right;body.vx=-Math.abs(body.vx)*PHYSICS.wallRestitution;}
+  if(body.y<b.top){body.y=b.top;body.vy=Math.abs(body.vy)*PHYSICS.wallRestitution;}
+  if(body.y>b.bottom){body.y=b.bottom;body.vy=-Math.abs(body.vy)*PHYSICS.wallRestitution;}
+}
+function collide(a,b){
+  const invA=a.state==='tray'?1:0,invB=b.state==='tray'?1:0,sum=invA+invB;if(!sum)return;
+  let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);const penetration=a.r+b.r-d;if(penetration<=0)return;
+  if(d<1e-6){dx=0;dy=1;d=1;}
+  const nx=dx/d,ny=dy/d,correction=Math.max(0,penetration-.05)*.83/sum;
+  a.x-=nx*correction*invA;a.y-=ny*correction*invA;b.x+=nx*correction*invB;b.y+=ny*correction*invB;
+  const rvx=b.vx-a.vx,rvy=b.vy-a.vy,normal=rvx*nx+rvy*ny;
+  if(normal>=0)return;
+  const j=-(1+PHYSICS.restitution)*normal/sum;
+  a.vx-=j*nx*invA;a.vy-=j*ny*invA;b.vx+=j*nx*invB;b.vy+=j*ny*invB;
+  const spin=clamp((rvx*ny-rvy*nx)*.025,-2,2);
+  a.spin=clamp(a.spin+spin*invA,-2.5,2.5);b.spin=clamp(b.spin-spin*invB,-2.5,2.5);
+}
+
+export class ToolPhysics{
+  constructor({random=Math.random,onResult=()=>{},rooms=ROOM_LAYOUT}={}){
+    this.random=random;this.onResult=onResult;this.rooms=rooms;
+    this.bodies=[];this.flights=[];this.nextId=1;this.spawnClock=0;this.accumulator=0;this.bag=[];this.held=null;
+    this.reset();
+  }
+  reset(){
+    this.bodies=[];this.flights=[];this.held=null;this.spawnClock=0;this.accumulator=0;this.bag=[];
+    const slots=[[134,357,-.6],[172,357,.55],[134,389,.55],[172,389,-.6]];
+    TOOLS.forEach((type,i)=>{const [x,y,angle]=slots[i];this.bodies.push(this.makeBody(type,x,y,angle,'tray'));});
+  }
+  makeBody(type,x,y,angle,state){return {id:this.nextId++,type,x,y,vx:0,vy:0,r:PHYSICS.radius,angle,spin:0,state};}
+  nextType(){
+    // Four-tool shuffle bag; v0.04 can supply an order-aware chooser without changing physics.
+    if(!this.bag.length){this.bag=[...TOOLS];for(let i=this.bag.length-1;i>0;i--){const j=Math.floor(this.random()*(i+1));[this.bag[i],this.bag[j]]=[this.bag[j],this.bag[i]];}}
+    return this.bag.pop();
+  }
+  spawn(){
+    const b=trayBounds();const y=lerp(b.top+2,b.bottom-2,this.random());
+    const tool=this.makeBody(this.nextType(),WIDTH+PHYSICS.radius+2,y,(this.random()-.5)*1.5,'entering');
+    tool.vx=-PHYSICS.entrySpeed;tool.spin=(this.random()-.5)*2;this.bodies.push(tool);
+  }
+  holdAt(x,y){
+    if(this.held)return null;let best=null,d=Infinity;
+    for(const b of this.bodies){if(b.state!=='tray')continue;const dist=Math.hypot(b.x-x,b.y-y);if(dist<=PHYSICS.pickRadius&&dist<d){best=b;d=dist;}}
+    if(!best)return null;best.state='held';best.vx=best.vy=best.spin=0;this.held=best;return best;
+  }
+  release(dx,dy,speed){
+    const b=this.held;if(!b)return null;this.held=null;const v=flightVelocity(dx,dy,speed);
+    if(!v){b.state='tray';return null;}
+    const i=this.bodies.indexOf(b);if(i<0)return null;this.bodies.splice(i,1);
+    const f={id:b.id,type:b.type,x:b.x,y:b.y,vx:v.vx,vy:v.vy,angle:b.angle,spin:v.vx<0?-10:10,age:0,trail:[{x:b.x,y:b.y}]};
+    this.flights.push(f);return f;
+  }
+  cancel(){if(this.held){this.held.state='tray';this.held.vx=this.held.vy=0;this.held=null;}}
+  advance(dt){
+    if(!Number.isFinite(dt)||dt<=0)return;
+    this.accumulator+=Math.min(dt,PHYSICS.maxFrame);
+    while(this.accumulator+1e-10>=PHYSICS.step){this.accumulator-=PHYSICS.step;this.step(PHYSICS.step);}
+  }
+  step(dt){
+    // Refill is independent of input and capped; at most one tool is entering.
+    this.spawnClock=Math.min(PHYSICS.spawnInterval,this.spawnClock+dt);
+    if(this.spawnClock>=PHYSICS.spawnInterval-1e-9&&this.bodies.length<PHYSICS.maxTools&&!this.bodies.some(b=>b.state==='entering')){this.spawnClock=0;this.spawn();}
+    const damp=Math.exp(-PHYSICS.damping*dt);
+    for(const b of this.bodies){
+      if(b.state==='held')continue;
+      if(b.state==='entering'){
+        b.x+=b.vx*dt;b.angle+=b.spin*dt;
+        if(b.x<=trayBounds(b.r).right){b.state='tray';b.x=trayBounds(b.r).right;}
+      }else{
+        b.vx*=damp;b.vy*=damp;b.spin*=Math.exp(-5*dt);
+        b.x+=b.vx*dt;b.y+=b.vy*dt;b.angle+=b.spin*dt;constrain(b);
+      }
+    }
+    // A few iterations are enough for 6 circles; held/entering bodies push but are not displaced.
+    for(let k=0;k<6;k++){
+      for(let i=0;i<this.bodies.length;i++)for(let j=i+1;j<this.bodies.length;j++)collide(this.bodies[i],this.bodies[j]);
+      for(const b of this.bodies)constrain(b);
+    }
+    for(let i=this.flights.length-1;i>=0;i--){
+      const f=this.flights[i],x=f.x+f.vx*dt,y=f.y+f.vy*dt,hit=firstRoomHit(f.x,f.y,x,y,this.rooms);
+      if(hit){this.flights.splice(i,1);this.onResult({kind:'hit',id:f.id,type:f.type,roomId:hit.room.id,x:hit.x,y:hit.y,vx:f.vx,vy:f.vy});continue;}
+      f.x=x;f.y=y;f.angle+=f.spin*dt;f.age+=dt;
+      f.trail.push({x,y});if(f.trail.length>9)f.trail.shift();
+      if(x<-PHYSICS.flightRadius||x>WIDTH+PHYSICS.flightRadius||y<74||y>HEIGHT+PHYSICS.flightRadius||f.age>=PHYSICS.flightLife){
+        this.flights.splice(i,1);this.onResult({kind:'miss',id:f.id,type:f.type,x:clamp(x,0,WIDTH),y:clamp(y,74,HEIGHT),vx:f.vx,vy:f.vy});
+      }
+    }
+  }
+}

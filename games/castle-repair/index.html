@@ -7,8 +7,8 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<main id="surface" aria-label="王城修補匠 場景原型">
-  <canvas id="world" width="204" height="430" aria-label="俯視城堡三間維修室及工具區"></canvas>
+<main id="surface" aria-label="王城修補匠 工具物理試玩">
+  <canvas id="world" width="204" height="430" aria-label="俯視城堡三間維修室及工具區。按住工具往房間方向滑動投出。"></canvas>
   <header class="stage">
     <canvas id="portrait" width="44" height="44" aria-hidden="true"></canvas>
     <div class="stage-copy"><div class="stage-kicker"><span>王城修補匠</span><span class="cycle">Ⅰ / Ⅴ</span></div><h1>王城晨間整備</h1><div class="stage-index" aria-label="第一關，共五關"><i class="current"></i><i></i><i></i><i></i><i></i></div></div>
@@ -18,13 +18,10 @@
   <div class="room-label room-a">01 <b>兵器修繕室</b></div>
   <div class="room-label room-b">02 <b>織物修補室</b></div>
   <div class="room-label room-c">03 <b>工匠維修室</b></div>
-  <aside class="combo" aria-label="連擊"><span>COMBO</span><strong>0</strong></aside>
-  <div class="tray-label">工具投擲區 <span>滑動方向投出</span></div>
-  <footer><span>場景預覽 · 未開始計時</span><span>v0.01</span></footer>
-  <button class="room-hit" data-room="forge" aria-label="預覽兵器修繕室" title="試看修補動畫"></button>
-  <button class="room-hit" data-room="cloth" aria-label="預覽織物修補室" title="試看修補動畫"></button>
-  <button class="room-hit" data-room="wood" aria-label="預覽工匠維修室" title="試看修補動畫"></button>
-  <p class="status" id="status" aria-live="polite">點擊任一房間，試看修補動作</p>
+  <aside class="combo" aria-label="物理命中測試"><span>HITS · 命中測試</span><strong id="hitCount">0</strong><small>未命中 <b id="missCount">0</b></small></aside>
+  <div class="tray-label">工具投擲區 <small><b id="toolCount">4</b>/6</small><span>按住工具 · 往房間方向滑</span></div>
+  <footer><span>物理試玩 · 不計時</span><span>v0.02</span></footer>
+  <p class="status" id="status" aria-live="polite">按住工具，朝房間快速滑開</p>
 </main>
 <script type="module" src="main.js"></script>
 </body>
