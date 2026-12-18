@@ -1,0 +1,7 @@
+# Castle Repair Rush / 王城修補匠
+- This is game 02, independent of game 01 in root index.html. Do not edit game 01 combat, balance, artwork or audio when working here. Parent navigation and iframe lifecycle are the only allowed integration surface.
+- Outer GAME.TEST frame is 432×960 (9:20), fit contain; iframe gameplay content is 408×860 logical px, fit contain; the art world is 204×430 pixels. Keep pointer conversion based on canvas bounding rect, never raw screen coords. No horizontal scroll, crop or aspect stretch.
+- Use native ES modules and Canvas 2D for the static GitHub Pages prototype. No runtime CDN, generated audio or unlicensed assets. If adopting a physics library later, bundle locally and document its license.
+- Read only affected files and GAME_DESIGN.md; keep files modular. `layout.js` owns room/tray coordinates; `art.js` owns pixel drawing; `lighting.js` owns light compositing; `main.js` owns preview runtime and visibility. Gameplay systems must be separate from the renderer.
+- Always test parent tab 01/02, resizing/portrait/landscape, visual screenshot, room occupancy, and pause/resume when relevant. No synthetic audio for game 02; later use explicitly licensed GitHub assets, with AUDIO_CREDITS.md.
+- Do not inflate batch scope. Current batch v0.01 is only scene preview. Next is v0.02 swipe/physics; no scoring or timers until their batch. Record unverified areas honestly.
