@@ -1,7 +1,7 @@
 import {drawOrderItem} from './item-render.js?v=0.12.7';
 import {rect,poly,worker} from './art.js?v=0.11.3';
 import {ROOM_LAYOUT} from './layout.js?v=0.10.2';
-import {VISITOR,itemPose,visitorSpeech} from './visitors.js?v=0.12.4';
+import {VISITOR,itemPose,visitorSpeech} from './visitors.js?v=0.14.1';
 
 import {drawRepairAction} from './repair-effects.js?v=0.11.4';
 const PALETTES={
@@ -47,6 +47,7 @@ function npc(c,v,t,reduced,reaction=0){
     const lift=reduced?0:Math.round(Math.sin(t*5+v.id)*1);
     poly(c,[[x,y-35+lift],[x+4,y-31+lift],[x,y-27+lift],[x-4,y-31+lift]],'#ffcf67');
     rect(c,x,y-32+lift,1,2,'#fff9d9');
+    if(v.commission){rect(c,x-5,y-36+lift,11,2,'#a87532');for(let i=0;i<3;i++)rect(c,x-4+i*4,y-39+lift,2,4,'#ffe5a0');}
   }
 }
 
@@ -60,7 +61,7 @@ function dust(c,v,reduced){
 export function renderVisitors(c,flow,t,reduced,progress=()=>0,fx=null){
   const visitors=flow.visitors,points=v=>v.abandoned?0:v.state==='leaving'?3:flow.get(v.room.id)?.id===v.id?progress(v.room.id):0;
   // Static tabletop objects sit above the furniture but below nearby actors.
-  for(const v of visitors){const p=itemPose(v);if(p?.mode==='table'){rect(c,p.x-7,p.y+3,14,3,'#241e23aa');drawOrderItem(c,v.item.id,p,points(v));}dust(c,v,reduced);}
+  for(const v of visitors){const p=itemPose(v);if(p?.mode==='table'){rect(c,p.x-7,p.y+3,14,3,'#241e23aa');if(v.commission){c.save();c.globalAlpha=reduced?.65:.55+.2*Math.sin(t*4);rect(c,p.x-9,p.y-2,18,7,'#d6a64c66');c.restore();}drawOrderItem(c,v.item.id,p,points(v));}dust(c,v,reduced);}
   // Feet are the depth key, including the fixed repairers; NPCs cannot stand in front of a sprite and render behind it.
   const actors=[...ROOM_LAYOUT.map(r=>({y:r.worker.y,r})),...visitors.map(v=>({y:v.y,v}))].sort((a,b)=>a.y-b.y);
   for(const actor of actors){if(actor.r){worker(c,actor.r,reduced?0:t,false);if(!reduced)drawRepairAction(c,actor.r,fx?.pose(actor.r,t));}else{const v=actor.v;npc(c,v,t,reduced,reduced?0:fx?.reaction(v,t)??0);const p=itemPose(v);if(p?.mode==='carried')drawOrderItem(c,v.item.id,p,points(v));}}
