@@ -33,3 +33,6 @@ Read-only stage event title and settled achievement summary integrated. Royal th
 
 ## v0.16.2
 Schema-2 collection transaction implemented; 20/20 targeted workshop/event tests pass. Legacy strict read, lazy migration, atomic ownership and reward, quota/retry and stale-run fences covered. Next v0.16.3 collection presentation. No production release.
+
+## v0.16.3
+Collection tab and receipt-only result notice integrated. Targeted 25/25 workshop/events/presentation tests passed. Event label moved out of stage title, rank reveal preserved. Next actual browser migration, repair, collection/reload and layout verification.

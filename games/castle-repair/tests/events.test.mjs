@@ -16,9 +16,14 @@ test('achievement candidates use genuine bounded settlement fields',()=>{
  assert.equal(new Set(ACHIEVEMENTS.map(a=>a.id)).size,ACHIEVEMENTS.length);
 });
 
-import {stageEventLabel,achievementSummary} from '../event-presentation.js';
-test('read-only labels distinguish royal from special and never claim ownership',()=>{
+import {stageEventLabel,stageEventKicker,achievementSummary} from '../event-presentation.js';
+test('event header and achievement summary do not leak rank or claim uncommitted ownership',()=>{
  assert.equal(stageEventLabel(2),'');assert.match(stageEventLabel(3),/王城巡禮/);
- assert.equal(achievementSummary({completed:0,specialCompleted:0,royalCompleted:0}),'');
- assert.equal(achievementSummary({completed:1,specialCompleted:1,royalCompleted:0}),'本關達標（未收藏）：初試身手');
+ assert.equal(stageEventKicker(2),'王城修補匠');assert.equal(stageEventKicker(3),'王城巡禮');
+ assert.equal(achievementSummary(null),'');
+ assert.equal(achievementSummary({status:'storage-error',newAchievementIds:['first-repair']}),'');
+ assert.equal(achievementSummary({status:'untracked'}),'');
+ assert.equal(achievementSummary({status:'ok',newAchievementIds:['first-repair'],snapshot:{achievementIds:[]}}),'');
+ assert.equal(achievementSummary({status:'ok',newAchievementIds:['first-repair'],snapshot:{achievementIds:['first-repair']}}),'新成就 · 初試身手');
+ assert.equal(achievementSummary({status:'already-settled',newAchievementIds:[]}),'');
 });

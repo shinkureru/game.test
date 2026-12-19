@@ -1,7 +1,7 @@
-import {stageEventLabel,achievementSummary} from './event-presentation.js?v=0.16.1';
-import {WORKSHOP_KEY,WorkshopStore} from './workshop-store.js?v=0.15.1';
+import {stageEventLabel,stageEventKicker,achievementSummary} from './event-presentation.js?v=0.16.3';
+import {WORKSHOP_KEY,WorkshopStore} from './workshop-store.js?v=0.16.2';
 import {WorkshopRun} from './workshop-run.js?v=0.15.2';
-import {createWorkshopUI,workshopMessage} from './workshop-ui.js?v=0.15.3';
+import {createWorkshopUI,workshopMessage} from './workshop-ui.js?v=0.16.3';
 import {drawWorkshopBanner} from './workshop-art.js?v=0.15.3';
 import {SPECIAL_TOOLS,ROYAL_SEAL_SCORE} from './special-tools.js?v=0.14.6';
 import {ROOM_LAYOUT,fitScale} from './layout.js?v=0.10.2';
@@ -68,7 +68,7 @@ surface.addEventListener('click',e=>{if(e.target.closest('button:not(:disabled)'
 const isVisible=()=>tabActive&&!document.hidden;
 const workshopStore=new WorkshopStore();
 const workshopRun=new WorkshopRun(workshopStore,()=>syncWorkshopActions());
-const readyHint=document.querySelector('#workshopReadyHint'),entryButton=document.querySelector('#workshopEntry'),paymentLabel=document.querySelector('#workshopPayment'),retryButton=document.querySelector('#workshopRetry'),returnButton=document.querySelector('#returnWorkshop'),stageAction=document.querySelector('#stageAction');
+const readyHint=document.querySelector('#workshopReadyHint'),entryButton=document.querySelector('#workshopEntry'),paymentLabel=document.querySelector('#workshopPayment'),achievementLabel=document.querySelector('#achievementSummary'),retryButton=document.querySelector('#workshopRetry'),returnButton=document.querySelector('#returnWorkshop'),stageAction=document.querySelector('#stageAction');
 let untrackedFallback=false,readyError='',closeFallback=false,returnToWorkshop=location.hash==='#workshop';
 const workshopUI=createWorkshopUI(surface,workshopStore,{canInteract:()=>isVisible()&&stage.state===STAGE_STATE.ready&&!workshopRun.busy,
  onClose:()=>{stageUI.ready();syncWorkshopActions();if(loop)render(0);},
@@ -85,12 +85,14 @@ function syncWorkshopActions(){
  }
  if(results){
   const pay=workshopRun.payment;
-  paymentLabel.hidden=false;
+  const summary=shown?achievementSummary(pay):'';
+  achievementLabel.textContent=summary;achievementLabel.hidden=!summary;
+  paymentLabel.hidden=!shown;
   paymentLabel.textContent=workshopRun.busy&&!pay?'工坊代幣結算中…':pay?.status==='ok'?'工坊代幣 +'+pay.credited+' · 餘額 '+pay.snapshot.balance:pay?workshopMessage(pay.status):'等待結算…';
   retryButton.hidden=!(shown&&workshopRun.retryable);returnButton.hidden=!shown;
   retryButton.disabled=workshopRun.busy;returnButton.disabled=workshopRun.busy;
   if(shown)stageAction.disabled=workshopRun.busy;
- }else{paymentLabel.hidden=true;retryButton.hidden=true;returnButton.hidden=true;}
+ }else{achievementLabel.hidden=true;achievementLabel.textContent='';paymentLabel.hidden=true;retryButton.hidden=true;returnButton.hidden=true;}
 }
 entryButton.addEventListener('click',()=>{if(!workshopRun.active&&isVisible()&&stage.state===STAGE_STATE.ready)workshopUI.open();});
 retryButton.addEventListener('click',()=>{if(isVisible()&&stage.state===STAGE_STATE.results&&scoreUI.complete&&!blessingUI.active&&workshopRun.retryable)void workshopRun.retry();});
@@ -163,7 +165,7 @@ function prepareStage(){
   }});
   ({visitors,repairs,physics}=loop);
   for(const label of orderLabels.values())delete label.dataset.visitor;
-  updateStats();toolCount.textContent=String(physics.bodies.length);say(IDLE);stageUI.reset();stageUI.update(0);document.querySelector('#stageName').textContent=stage.name+stageEventLabel(token);render(0);
+  updateStats();toolCount.textContent=String(physics.bodies.length);say(IDLE);stageUI.reset();stageUI.update(0);document.querySelector('#stageEventKicker').textContent=stageEventKicker(token);render(0);
 }
 function enableInput(){
   if(input)return;
@@ -225,8 +227,8 @@ function finishStage(){
   const result=combo.endStage(stageToken),score=scores.record(stage.lastResult,result);
   if(!score)throw new Error('Score stage lifecycle mismatch');
   const offer=blessings.open(stageToken);
-  stageUI.update(elapsed);stageUI.results();document.querySelector('#modalDescription').textContent=score.rank+' · '+stage.name+stageEventLabel(stageToken);document.querySelector('#achievementSummary').textContent=achievementSummary(score);document.querySelector('#achievementSummary').hidden=!document.querySelector('#achievementSummary').textContent;if(offer)document.querySelector('#stageAction').textContent='選擇祝福 · 下一關';surface.dataset.running='false';audio.setState(tabActive&&!document.hidden,false);
-  audio.beginResults(tabActive&&!document.hidden);scoreUI.show(score);void workshopRun.settle(score);
+  stageUI.update(elapsed);stageUI.results();document.querySelector('#modalDescription').textContent=stage.name+' · 本關修繕紀錄'+stageEventLabel(stageToken);if(offer)document.querySelector('#stageAction').textContent='選擇祝福 · 下一關';surface.dataset.running='false';audio.setState(tabActive&&!document.hidden,false);
+  audio.beginResults(tabActive&&!document.hidden);void workshopRun.settle(score);scoreUI.show(score);
 }
 function tick(now){
   frame=0;if(!tabActive||document.hidden||stage.state!==STAGE_STATE.running)return;

@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>王城修補匠 · Castle Repair Rush</title>
-<link rel="stylesheet" href="style.css?v=0.15.3">
+<link rel="stylesheet" href="style.css?v=0.16.3">
 </head>
 <body>
 <main id="surface" aria-label="王城修補匠 維修玩法試玩">
   <canvas id="world" width="204" height="430" aria-label="俯視城堡三間維修室及工具區。將工具滑向待修中的房間。"></canvas>
   <header class="stage">
     <canvas id="portrait" width="44" height="44" aria-hidden="true"></canvas>
-    <div class="stage-copy"><div class="stage-kicker"><span>王城修補匠</span><span class="cycle" id="cycleValue">輪 1 · 1/5</span></div><h1 id="stageName">王城晨間整備</h1><div class="stage-index" aria-label="第一關，共五關"><i class="current"></i><i></i><i></i><i></i><i></i></div></div>
+    <div class="stage-copy"><div class="stage-kicker"><span id="stageEventKicker">王城修補匠</span><span class="cycle" id="cycleValue">輪 1 · 1/5</span></div><h1 id="stageName">王城晨間整備</h1><div class="stage-index" aria-label="第一關，共五關"><i class="current"></i><i></i><i></i><i></i><i></i></div></div>
     <div class="clock"><span>關卡時間</span><strong id="clockValue">00:30</strong><em id="timeBonus" hidden>+2s</em></div>
     <div class="timebar"><i id="timeFill"></i></div>
   </header>
@@ -59,7 +59,7 @@
           <div><span>祝福加分</span><strong id="scoreBlessingBonus">0</strong></div>
         </div>
         <p id="scoreSpecialSummary" hidden></p>
-        <p id="achievementSummary" hidden style="font-size:11px;color:#e0bd78;margin:4px 0"></p>
+        <p id="achievementSummary" hidden role="status"></p>
         <p id="workshopPayment" role="status" hidden></p>
         <div class="score-totals">
           <div><span>本輪總分</span><strong id="scoreRoundTotal">0</strong></div>
@@ -95,6 +95,6 @@
     </div>
   </section>
 </main>
-<script type="module" src="main.js?v=0.16.1"></script>
+<script type="module" src="main.js?v=0.16.3"></script>
 </body>
 </html>
