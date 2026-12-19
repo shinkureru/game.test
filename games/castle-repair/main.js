@@ -6,13 +6,15 @@ import {bindSwipe} from './tool-input.js?v=0.07.0';
 import {renderTools} from './tool-render.js?v=0.07.0';
 import {TOOL_NAMES} from './items.js?v=0.07.0';
 import {RepairSystem,chooseSupply,OUTCOME} from './repair-system.js?v=0.07.0';
-import {VisitorFlow,ROOM_STATES} from './visitors.js?v=0.07.0';
+import {VisitorFlow,ROOM_STATES} from './visitors.js?v=0.09.0';
 import {renderVisitors,createVisitorBubbles} from './visitor-render.js?v=0.07.0';
 import {RepairEffects,renderRepairEffects} from './repair-effects.js?v=0.07.0';
 import {StageSession,STAGE_STATE} from './stage-system.js?v=0.07.0';
 import {createStageUI} from './stage-render.js?v=0.07.0';
 import {ComboTracker} from './combo-system.js?v=0.07.0';
 import {createComboUI} from './combo-render.js?v=0.07.0';
+import {CastleAudio} from './audio-system.js?v=0.09.0';
+const audio=new CastleAudio();
 const stage=new StageSession(),combo=new ComboTracker();
 const surface=document.querySelector('#surface');
 const canvas=document.querySelector('#world'),ctx=canvas.getContext('2d',{alpha:false});
@@ -30,11 +32,15 @@ let repairs,visitors,physics,input,repairFx;
 const IDLE='看準物品，滑出對應工具';
 const orderLabels=new Map(ROOM_LAYOUT.map(r=>[r.id,document.querySelector('[data-order-room="'+r.id+'"]')]));
 function say(message,seconds=0){if(status.textContent!==message)status.textContent=message;statusUntil=seconds?elapsed+seconds:0;}
+const audioButtons={music:document.querySelector('#musicToggle'),effects:document.querySelector('#effectsToggle')};
+function updateAudioButtons(){for(const [channel,button] of Object.entries(audioButtons)){button.setAttribute('aria-pressed',String(audio[channel]));button.textContent=(channel==='music'?'音樂':'音效')+' '+(audio[channel]?'開':'關');}}
+for(const [channel,button] of Object.entries(audioButtons))button.addEventListener('click',()=>{audio.toggle(channel);audio.unlock();updateAudioButtons();audio.play('pickup');});
+updateAudioButtons();
 const stageUI=createStageUI(surface,stage,()=>{
   if(stage.state===STAGE_STATE.results){if(!stage.next())return;prepareStage();}
   if(!stage.start())return;
   if(!combo.beginStage(stageToken))throw new Error('Combo stage lifecycle mismatch');
-  stageUI.hide();stageUI.update(elapsed);sync();
+  stageUI.hide();stageUI.update(elapsed);audio.unlock();sync();audio.stageStart();
 });
 function updateStats(){
   const stats=repairs.stats;
@@ -44,10 +50,10 @@ function prepareStage(){
   input?.dispose();input=null;elapsed=0;last=0;aim=null;effects=[];statusUntil=0;repairFx=new RepairEffects();
   const difficulty=stage.difficulty;
   const token=++stageToken;comboUI.clearTransient();
-  visitors=new VisitorFlow({arrivalSpeed:difficulty.arrivalSpeed,respawnScale:difficulty.respawnScale,onEvent:event=>repairs?.onVisitorEvent(event)});
+  visitors=new VisitorFlow({arrivalSpeed:difficulty.arrivalSpeed,respawnScale:difficulty.respawnScale,onEvent:event=>{repairs?.onVisitorEvent(event);audio.visitor(event);}});
   repairs=new RepairSystem(visitors,{onEvent:event=>{
     effects.push({...event,time:elapsed});repairFx.add(event,elapsed);updateStats();
-    comboUI.onEvent(combo.record(token,event),comboTime);
+    const comboEvent=combo.record(token,event);comboUI.onEvent(comboEvent,comboTime);audio.repair(event,comboEvent);
     if(event.outcome===OUTCOME.complete){
       if(stage.award(event.visitorId))stageUI.flash(elapsed);
       say('完工！ · '+event.item.name,1.8);
@@ -64,8 +70,8 @@ function prepareStage(){
 function enableInput(){
   if(input)return;
   input=bindSwipe(canvas,physics,{onAim:next=>{
-    aim=next;if(next)say(TOOL_NAMES[next.tool.type]+' · 朝目標滑開');else if(!statusUntil)say(IDLE);
-  },onLaunch:()=>say('工具飛行中…',.8),onCancel:()=>say(IDLE)});
+    if(next&&!aim)audio.play('pickup');aim=next;if(next)say(TOOL_NAMES[next.tool.type]+' · 朝目標滑開');else if(!statusUntil)say(IDLE);
+  },onLaunch:()=>{audio.play('throw');say('工具飛行中…',.8);},onCancel:()=>say(IDLE)});
 }
 function fit(){input?.cancel();surface.style.setProperty('--fit',String(fitScale(innerWidth,innerHeight)));}
 function render(t){
@@ -97,7 +103,7 @@ function finishStage(){
   // or carried into the next round.
   input?.dispose();input=null;physics.flights.length=0;aim=null;
   const result=combo.endStage(stageToken);
-  stageUI.update(elapsed);stageUI.results(result);surface.dataset.running='false';
+  stageUI.update(elapsed);stageUI.results(result);surface.dataset.running='false';audio.setState(tabActive&&!document.hidden,false);audio.play('end');
 }
 function tick(now){
   frame=0;if(!tabActive||document.hidden||stage.state!==STAGE_STATE.running)return;
@@ -111,11 +117,13 @@ function tick(now){
   }
   effects=effects.filter(e=>elapsed-e.time<.42);repairFx.advance(elapsed);
   if(statusUntil&&elapsed>=statusUntil&&!aim)say(IDLE);
+  audio.urgency(stage.remaining);
   const count=String(physics.bodies.length);if(toolCount.textContent!==count)toolCount.textContent=count;
   stageUI.update(elapsed);render(elapsed);surface.dataset.frames=String((Number(surface.dataset.frames)||0)+1);
   if(stage.state===STAGE_STATE.running)frame=requestAnimationFrame(tick);
 }
 function sync(){
+  audio.setState(tabActive&&!document.hidden,stage.state===STAGE_STATE.running);
   if(tabActive&&!document.hidden&&stage.state===STAGE_STATE.running){enableInput();if(!frame){last=0;frame=requestAnimationFrame(tick);}}
   else{input?.dispose();input=null;if(frame)cancelAnimationFrame(frame);frame=0;last=0;}
   surface.dataset.running=String(!!frame);

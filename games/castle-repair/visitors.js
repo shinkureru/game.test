@@ -66,7 +66,7 @@ export class VisitorFlow{
       v.age+=dt;
       switch(v.state){
         case 'approaching':if(move(v,dt)){v.state='tossing';v.age=0;faceWork(v);this.emit('arrived',v);}break;
-        case 'tossing':if(v.age>=VISITOR.tossTime-1e-8){v.state='waiting';v.age=0;this.emit('waiting',v);}break;
+        case 'tossing':if(v.age>=VISITOR.tossLand-1e-8&&v.age-dt<VISITOR.tossLand-1e-8)this.emit('landed',v);if(v.age>=VISITOR.tossTime-1e-8){v.state='waiting';v.age=0;this.emit('waiting',v);}break;
         case 'waiting':break;
         case 'collecting':if(v.age>=VISITOR.collectTime-1e-8){v.state='leaving';v.age=0;v.path=visitorRoute(v.room).reverse();v.waypoint=1;this.emit('collected',v);}break;
         case 'leaving':if(move(v,dt)){slot.visitor=null;slot.delay=(VISITOR.respawnDelay+this.random()*.5)*this.respawnScale;this.emit('released',v);}break;
