@@ -1,5 +1,5 @@
 # 王城修補匠 / Castle Repair Rush
-Prototype v0.06 — timed stage loop. Each room has a fixed repairer; the layout follows the three-room sketch with a top and a middle corridor, and a lower-right tool tray. Swipe a matching tool toward a waiting room. First crossed room wall determines the target; the third correct hit completes that order. Incorrect tools, misses, and non-waiting rooms count as errors but retain existing repair progress. Material-specific worker motion and the stage clock are implemented; score and Combo are deferred. Original hand-drawn canvas pixel art; all sound deferred to licensed GitHub sources in v0.09.
+Prototype v0.07 — timed stage loop and persistent Combo. Each room has a fixed repairer; the layout follows the three-room sketch with a top and a middle corridor, and a lower-right tool tray. Swipe a matching tool toward a waiting room. First crossed room wall determines the target; the third correct hit completes that order. Incorrect tools, misses, and non-waiting rooms count as errors but retain existing repair progress. Material-specific worker motion and the stage clock are implemented; Combo is implemented; score and animated rank are deferred. Original hand-drawn canvas pixel art; all sound deferred to licensed GitHub sources in v0.09.
 
 ## Core contract
 - 5 stages, 30 s each; each loop increases difficulty. Names are in layout.js. A completed item adds 2 seconds (no per-stage bonus cap; replenishment bounds keep the round finite). Max one resident/guard and one worker at a time in any room. Visitors walk, toss item to a table with bounce/dust, wait for repair, then leave.
@@ -13,8 +13,8 @@ Prototype v0.06 — timed stage loop. Each room has a fixed repairer; the layout
 3. v0.03 visitor movement and room reservation, enter/throw/wait/leave (done)
 4. v0.04 tool/item match, repairs 3 hits, result events (done)
 5. v0.05 repair and visitor animation / feedback (done)
-6. v0.06 timer, stages, increasing difficulty; time bonus (current)
-7. v0.07 combo thresholds and persistent tier effects
+6. v0.06 timer, stages, increasing difficulty; time bonus (done)
+7. v0.07 combo thresholds and persistent tier effects (current)
 8. v0.08 visual lighting and pixel-art refinement
 9. v0.09 licensed sound/BGM and audio settings
 10. v0.10 results, score/rank tally, mobile performance/playtest
@@ -47,3 +47,11 @@ Prototype v0.06 — timed stage loop. Each room has a fixed repairer; the layout
 - Stages advance through the five names then return to stage 1 of the next round. Difficulty level increases across rounds. NPC walk speed rises up to 1.4× and respawn delays shrink to at least 58%; refill interval rises from 0.8 to 1.22 s and demand preference declines from 3 to 0.35. Bounds keep tool availability and rounds finite (sustained refill <=1.25 tools/s, three correct hits per +2s). All four types remain represented when the tray is full; room geometry, swipe and waiting rules are unchanged. Numbers are prototype tuning; no customer patience or hitbox shrink.
 - stage-render.js owns five pixel portraits, clock, urgency below 8 seconds, +2s feedback, ready and interim results panels. A time-out freezes the stage; held tools and unresolved flights are discarded without penalty. Press next stage to create fresh orders, supplies, effects and per-stage stats. The fifth summary button starts the next round. Interim results show correct, errors, completion and added time; final animated score/rank will be v0.10. No Combo until v0.07.
 - 33 automated Node tests passed, including ten complete simulated stages with real flight collisions and resets, 50-stage cycle/index checks, bonus deduplication and deadline ordering. Local Chromium binary unavailable; browser/mobile playability must be checked separately.
+
+
+## v0.07 Combo
+- combo-system.js: one tracker per run; each correct/complete projectile adds exactly one combo regardless of item progress. Wrong tool, unavailable room and missed wall reset the streak; a canceled/held swipe, stage expiry and discarded flight do not. The highest streak, count, break count and reached tier carry across all five stages and round cycles. Reload starts a new run (no leaderboard or persistence yet).
+- Stage tokens and projectile-ID deduplication reject stale/duplicate outcomes. Stage result snapshots preserve start, end, stage peak, run best, correct/error counts, stage/run break counts and milestone crossings. Results UI adds current carried streak and run best; stage repair counters remain independent.
+- Three exact threshold transitions: 30 gold motes, 50 violet/cyan electricity and 100 crimson/gold multi-layer charge. Values above 100 retain tier 3 until an actual error. Each transition emits one immutable tier-up event for later open-source sound integration. Reaching a threshold again after resetting emits it again. No generated audio or score/rank changes in this batch.
+- combo-render.js uses a separate fixed 88×48 pixel HUD canvas and active-game time. Impact/ripple/ray effects expire; the number glow and tier-specific orbit/edge lighting persist. Effects are suspended with game pause, do not intercept input or obstruct repair rooms/tools, and reduced-motion renders static tiers with no moving pulse/particles. Clear transient effects, not streak/tier, at a new stage.
+- 42 Node tests (including 9 new Combo tests); integration crosses all three tiers across five real-flight stages. Actual Canvas/mocked DOM smoke tested; deployed browser and real phone acceptance checked separately. Asset/iframe query version 0.07.0 ensures a new client does not reuse v0.06 JavaScript/CSS.

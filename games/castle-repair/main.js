@@ -1,17 +1,19 @@
-import {ROOM_LAYOUT,fitScale} from './layout.js?v=0.06.1';
-import {makeBackdrop,torch,banner,rect} from './art.js?v=0.06.1';
-import {createLighting,TORCHES} from './lighting.js?v=0.06.1';
-import {ToolPhysics,PHYSICS} from './tool-physics.js?v=0.06.1';
-import {bindSwipe} from './tool-input.js?v=0.06.1';
-import {renderTools} from './tool-render.js?v=0.06.1';
-import {TOOL_NAMES} from './items.js?v=0.06.1';
-import {RepairSystem,chooseSupply,OUTCOME} from './repair-system.js?v=0.06.1';
-import {VisitorFlow,ROOM_STATES} from './visitors.js?v=0.06.1';
-import {renderVisitors,createVisitorBubbles} from './visitor-render.js?v=0.06.1';
-import {RepairEffects,renderRepairEffects} from './repair-effects.js?v=0.06.1';
-import {StageSession,STAGE_STATE} from './stage-system.js?v=0.06.1';
-import {createStageUI} from './stage-render.js?v=0.06.1';
-const stage=new StageSession();
+import {ROOM_LAYOUT,fitScale} from './layout.js?v=0.07.0';
+import {makeBackdrop,torch,banner,rect} from './art.js?v=0.07.0';
+import {createLighting,TORCHES} from './lighting.js?v=0.07.0';
+import {ToolPhysics,PHYSICS} from './tool-physics.js?v=0.07.0';
+import {bindSwipe} from './tool-input.js?v=0.07.0';
+import {renderTools} from './tool-render.js?v=0.07.0';
+import {TOOL_NAMES} from './items.js?v=0.07.0';
+import {RepairSystem,chooseSupply,OUTCOME} from './repair-system.js?v=0.07.0';
+import {VisitorFlow,ROOM_STATES} from './visitors.js?v=0.07.0';
+import {renderVisitors,createVisitorBubbles} from './visitor-render.js?v=0.07.0';
+import {RepairEffects,renderRepairEffects} from './repair-effects.js?v=0.07.0';
+import {StageSession,STAGE_STATE} from './stage-system.js?v=0.07.0';
+import {createStageUI} from './stage-render.js?v=0.07.0';
+import {ComboTracker} from './combo-system.js?v=0.07.0';
+import {createComboUI} from './combo-render.js?v=0.07.0';
+const stage=new StageSession(),combo=new ComboTracker();
 const surface=document.querySelector('#surface');
 const canvas=document.querySelector('#world'),ctx=canvas.getContext('2d',{alpha:false});
 ctx.imageSmoothingEnabled=false;
@@ -19,6 +21,8 @@ const backdrop=makeBackdrop(),light=createLighting();
 const embedded=window.parent!==window;
 let tabActive=!embedded,frame=0,last=0,elapsed=0,aim=null,effects=[],statusUntil=0;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+const comboUI=createComboUI(surface,combo,()=>reduce.matches);
+let comboTime=0,stageToken=0;
 const status=document.querySelector('#status'),hitCount=document.querySelector('#hitCount'),missCount=document.querySelector('#missCount'),toolCount=document.querySelector('#toolCount'),deliveryCount=document.querySelector('#deliveryCount');
 const roomLabels=new Map(ROOM_LAYOUT.map(r=>[r.id,document.querySelector('[data-room-state="'+r.id+'"]')]));
 const showBubbles=createVisitorBubbles(document.querySelector('#visitorBubbles'));
@@ -29,6 +33,7 @@ function say(message,seconds=0){if(status.textContent!==message)status.textConte
 const stageUI=createStageUI(surface,stage,()=>{
   if(stage.state===STAGE_STATE.results){if(!stage.next())return;prepareStage();}
   if(!stage.start())return;
+  if(!combo.beginStage(stageToken))throw new Error('Combo stage lifecycle mismatch');
   stageUI.hide();stageUI.update(elapsed);sync();
 });
 function updateStats(){
@@ -38,9 +43,11 @@ function updateStats(){
 function prepareStage(){
   input?.dispose();input=null;elapsed=0;last=0;aim=null;effects=[];statusUntil=0;repairFx=new RepairEffects();
   const difficulty=stage.difficulty;
+  const token=++stageToken;comboUI.clearTransient();
   visitors=new VisitorFlow({arrivalSpeed:difficulty.arrivalSpeed,respawnScale:difficulty.respawnScale,onEvent:event=>repairs?.onVisitorEvent(event)});
   repairs=new RepairSystem(visitors,{onEvent:event=>{
     effects.push({...event,time:elapsed});repairFx.add(event,elapsed);updateStats();
+    comboUI.onEvent(combo.record(token,event),comboTime);
     if(event.outcome===OUTCOME.complete){
       if(stage.award(event.visitorId))stageUI.flash(elapsed);
       say('完工！ · '+event.item.name,1.8);
@@ -70,6 +77,7 @@ function render(t){
   renderTools(ctx,physics,aim,effects,t,reduce.matches,(roomId,type)=>repairs.preview(roomId,type));
   renderRepairEffects(ctx,repairFx,t,reduce.matches);
   showBubbles(visitors);
+  comboUI.render(comboTime);
   for(const r of ROOM_LAYOUT){
     const v=visitors.get(r.id),state=v?.state??'empty',el=roomLabels.get(r.id),label=orderLabels.get(r.id);
     if(el.dataset.state!==state){el.dataset.state=state;el.textContent=ROOM_STATES[state];}
@@ -87,7 +95,8 @@ function finishStage(){
   // Unresolved flights and held tools are abandoned, never counted as errors
   // or carried into the next round.
   input?.dispose();input=null;physics.flights.length=0;aim=null;
-  stageUI.update(elapsed);stageUI.results();surface.dataset.running='false';
+  const result=combo.endStage(stageToken);
+  stageUI.update(elapsed);stageUI.results(result);surface.dataset.running='false';
 }
 function tick(now){
   frame=0;if(!tabActive||document.hidden||stage.state!==STAGE_STATE.running)return;
@@ -96,7 +105,7 @@ function tick(now){
   // deadline can produce a repair bonus; a last-moment completion extends it.
   while(dt>1e-9&&stage.state===STAGE_STATE.running){
     const step=stage.slice(Math.min(dt,PHYSICS.step));if(step<=0)break;
-    elapsed+=step;visitors.advance(step);physics.advance(step);dt-=step;
+    elapsed+=step;comboTime+=step;visitors.advance(step);physics.advance(step);dt-=step;
     if(stage.advance(step,repairs.stats)){finishStage();break;}
   }
   effects=effects.filter(e=>elapsed-e.time<.42);repairFx.advance(elapsed);
