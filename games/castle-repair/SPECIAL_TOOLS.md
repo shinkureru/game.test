@@ -1,10 +1,10 @@
-# Special tools — proposed core contract (v0.14.3)
-Not implemented. High review required before runtime changes.
-- Precision: one correct impact may grant one additional repair pip, capped at remaining demand. Never complete twice.
-- Royal seal: bonus 150 points only on a completed royal commission, no additional time.
-- Supply token: request one matching replacement through existing supply director; never evict held or flying tools.
-- Candidate spawn chance 5%, at most one special tool in tray or flight; preserve base material identity and six-tool cap.
-- No new collision shapes, no automatic aiming, no extra stage time beyond existing +2s.
-- Effects consumed on valid launch, cancellation retains tool. Stage transition invalidates old effects.
-- Tests: duplicate impact, stale stage token, wrong room, cancellation, FEVER and blessing interactions, supply liveness, seeded stress, browser touch.
-- Numbers are proposals, not approved balance. Do not deploy until inherited audio and device gates are satisfied.
+# v0.14 special tools — implementation contract
+- Rare modifier on an existing material tool, not a fifth tool family. Scheduled refill only: 5% chance, maximum four issued per stage and one in tray/held/flight. Initial stock and emergency exchanges remain ordinary.
+- Precision (+): on correct impact add one extra repair pip only if one remains after the ordinary pip. No extra combo/hit/FEVER hit award. Completion still once, +2 seconds.
+- Royal seal (crown): offered instead of the other modifiers when the refill material matches an approaching/tossing/waiting royal commission. Save for its completing projectile; correct non-finishing hits, ordinary targets and misses consume it without bonus. +150 flat on royal completion only; not multiplied by FEVER or blessings.
+- Supply (arrow): on correct impact request next scheduled refill to prioritize live missing waiting/approaching supply. No extra tool, no accelerated timer, no evicting held/flying/special stock, no automatic repair.
+- Cancellation and short swipes preserve the effect. Correct/wrong/missed launch consumes the projectile; stage close invalidates old flight callbacks. Existing six-tool/twelve-customer caps, collision geometry and basic tool silhouettes unchanged.
+- Royal commissions are four catalog items eligible when a special NPC receives one; 8% is the special visitor roll, NOT royal commission probability. Ordinary special orders remain unchanged; royal bonus already includes existing +250 special completion. Royal label and tabletop gold marker distinguish the subset.
+- Stage score caps total effective modifiers at four; completed <= floor((correct+precisionPips)/3), royalSeals <= royalCompleted <= specialCompleted <= completed. Combo operates on actual hit counts. Separate local best namespace preserves previous records.
+- Finite-round argument: initial four tools, one-for-one exchange, refill floor .70s, at most four extra pips. Over active time T, repairs <= (4+T/.70+4)/3. Time reward slope 2/(3*.70) < 1. Even worst-consecutive special rolls cannot sustain indefinitely. Skillful simulated rounds may be long; human balance tuning remains pending.
+- Proposed tuning values implemented on isolated candidate, not final balance. Audio/device gates remain.

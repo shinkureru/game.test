@@ -63,7 +63,7 @@ export class VisitorFlow{
   get(roomId){return this.slots.get(roomId)?.visitor??null;}
   queueCount(roomId){return this.slots.get(roomId)?.queue.length??0;}
   state(roomId){return this.get(roomId)?.state??'empty';}
-  waitingOrder(roomId){const v=this.get(roomId);return v?.state==='waiting'?{id:v.id,roomId,item:v.item,special:v.special?.id??null}:null;}
+  waitingOrder(roomId){const v=this.get(roomId);return v?.state==='waiting'?{id:v.id,roomId,item:v.item,special:v.special?.id??null,commission:v.commission??null}:null;}
   emit(kind,v){this.onEvent({kind,visitorId:v.id,roomId:v.room.id,item:v.item,visitorKind:v.kind,special:v.special?.id??null,abandoned:!!v.abandoned});}
   makeVisitor(slot,position,state,phase,allowSpecial=false){
     const room=slot.room,ordinaryKind=this.random()<.5?'guard':'resident',item=this.nextItem({roomId:room.id,phase});

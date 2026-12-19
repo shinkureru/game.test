@@ -49,8 +49,8 @@ function collide(a,b){
 }
 
 export class ToolPhysics{
-  constructor({random=Math.random,onResult=()=>{},rooms=ROOM_LAYOUT,chooseType=null,spawnInterval=PHYSICS.spawnInterval}={}){
-    this.random=random;this.onResult=onResult;this.rooms=rooms;this.chooseType=chooseType;this.spawnInterval=spawnInterval;
+  constructor({random=Math.random,onResult=()=>{},rooms=ROOM_LAYOUT,chooseType=null,chooseEffect=null,spawnInterval=PHYSICS.spawnInterval}={}){
+    this.random=random;this.onResult=onResult;this.rooms=rooms;this.chooseType=chooseType;this.chooseEffect=chooseEffect;this.spawnInterval=spawnInterval;
     this.bodies=[];this.flights=[];this.nextId=1;this.spawnClock=0;this.accumulator=0;this.bag=[];this.held=null;
     this.reset();
   }
@@ -67,18 +67,19 @@ export class ToolPhysics{
     if(!this.bag.length){this.bag=[...TOOLS];for(let i=this.bag.length-1;i>0;i--){const j=Math.floor(this.random()*(i+1));[this.bag[i],this.bag[j]]=[this.bag[j],this.bag[i]];}}
     return this.bag.pop();
   }
-  spawn(type=this.nextType()){
+  spawn(type=this.nextType(),{specialEligible=true}={}){
     if(!TOOLS.includes(type)||this.bodies.length>=PHYSICS.maxTools||this.bodies.some(b=>b.state==='entering'))return null;
     const b=trayBounds();const y=lerp(b.top+2,b.bottom-2,this.random());
     const tool=this.makeBody(type,WIDTH+PHYSICS.radius+2,y,(this.random()-.5)*1.5,'entering');
+    if(specialEligible){const effect=this.chooseEffect?.(type);if(effect)tool.effect=effect;}
     tool.vx=-PHYSICS.entrySpeed;tool.spin=(this.random()-.5)*2;this.bodies.push(tool);return tool;
   }
   // A one-for-one emergency supply exchange. Never replace a held, incoming
   // or flying tool, and never emit a projectile result or change the score.
   exchange(id,type){
     if(!TOOLS.includes(type)||this.bodies.length!==PHYSICS.maxTools||this.bodies.some(b=>b.state==='entering'))return null;
-    const index=this.bodies.findIndex(b=>b.id===id&&b.state==='tray'&&b.type!==type);if(index<0)return null;
-    const [old]=this.bodies.splice(index,1);const incoming=this.spawn(type);
+    const index=this.bodies.findIndex(b=>b.id===id&&b.state==='tray'&&b.type!==type&&!b.effect);if(index<0)return null;
+    const [old]=this.bodies.splice(index,1);const incoming=this.spawn(type,{specialEligible:false});
     if(!incoming){this.bodies.splice(index,0,old);return null;}
     return {old,incoming};
   }
@@ -91,7 +92,7 @@ export class ToolPhysics{
     const b=this.held;if(!b)return null;this.held=null;const v=flightVelocity(dx,dy,speed);
     if(!v){b.state='tray';return null;}
     const i=this.bodies.indexOf(b);if(i<0)return null;this.bodies.splice(i,1);
-    const f={id:b.id,type:b.type,x:b.x,y:b.y,vx:v.vx,vy:v.vy,angle:b.angle,spin:v.vx<0?-10:10,age:0,trail:[{x:b.x,y:b.y}]};
+    const f={id:b.id,type:b.type,...(b.effect?{effect:b.effect}:{}),x:b.x,y:b.y,vx:v.vx,vy:v.vy,angle:b.angle,spin:v.vx<0?-10:10,age:0,trail:[{x:b.x,y:b.y}]};
     this.flights.push(f);return f;
   }
   cancel(){if(this.held){this.held.state='tray';this.held.vx=this.held.vy=0;this.held=null;}}
@@ -122,11 +123,11 @@ export class ToolPhysics{
     }
     for(let i=this.flights.length-1;i>=0;i--){
       const f=this.flights[i],x=f.x+f.vx*dt,y=f.y+f.vy*dt,hit=firstRoomHit(f.x,f.y,x,y,this.rooms);
-      if(hit){this.flights.splice(i,1);this.onResult({kind:'hit',id:f.id,type:f.type,roomId:hit.room.id,x:hit.x,y:hit.y,vx:f.vx,vy:f.vy});continue;}
+      if(hit){this.flights.splice(i,1);this.onResult({kind:'hit',id:f.id,type:f.type,...(f.effect?{effect:f.effect}:{}),roomId:hit.room.id,x:hit.x,y:hit.y,vx:f.vx,vy:f.vy});continue;}
       f.x=x;f.y=y;f.angle+=f.spin*dt;f.age+=dt;
       f.trail.push({x,y});if(f.trail.length>9)f.trail.shift();
       if(x<-PHYSICS.flightRadius||x>WIDTH+PHYSICS.flightRadius||y<74||y>HEIGHT+PHYSICS.flightRadius||f.age>=PHYSICS.flightLife){
-        this.flights.splice(i,1);this.onResult({kind:'miss',id:f.id,type:f.type,x:clamp(x,0,WIDTH),y:clamp(y,74,HEIGHT),vx:f.vx,vy:f.vy});
+        this.flights.splice(i,1);this.onResult({kind:'miss',id:f.id,type:f.type,...(f.effect?{effect:f.effect}:{}),x:clamp(x,0,WIDTH),y:clamp(y,74,HEIGHT),vx:f.vx,vy:f.vy});
       }
     }
   }
