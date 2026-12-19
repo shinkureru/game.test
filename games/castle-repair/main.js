@@ -1,3 +1,4 @@
+import {stageEventLabel,achievementSummary} from './event-presentation.js?v=0.16.1';
 import {WORKSHOP_KEY,WorkshopStore} from './workshop-store.js?v=0.15.1';
 import {WorkshopRun} from './workshop-run.js?v=0.15.2';
 import {createWorkshopUI,workshopMessage} from './workshop-ui.js?v=0.15.3';
@@ -162,7 +163,7 @@ function prepareStage(){
   }});
   ({visitors,repairs,physics}=loop);
   for(const label of orderLabels.values())delete label.dataset.visitor;
-  updateStats();toolCount.textContent=String(physics.bodies.length);say(IDLE);stageUI.reset();stageUI.update(0);render(0);
+  updateStats();toolCount.textContent=String(physics.bodies.length);say(IDLE);stageUI.reset();stageUI.update(0);document.querySelector('#stageName').textContent=stage.name+stageEventLabel(token);render(0);
 }
 function enableInput(){
   if(input)return;
@@ -224,7 +225,7 @@ function finishStage(){
   const result=combo.endStage(stageToken),score=scores.record(stage.lastResult,result);
   if(!score)throw new Error('Score stage lifecycle mismatch');
   const offer=blessings.open(stageToken);
-  stageUI.update(elapsed);stageUI.results();if(offer)document.querySelector('#stageAction').textContent='選擇祝福 · 下一關';surface.dataset.running='false';audio.setState(tabActive&&!document.hidden,false);
+  stageUI.update(elapsed);stageUI.results();document.querySelector('#modalDescription').textContent=score.rank+' · '+stage.name+stageEventLabel(stageToken);document.querySelector('#achievementSummary').textContent=achievementSummary(score);document.querySelector('#achievementSummary').hidden=!document.querySelector('#achievementSummary').textContent;if(offer)document.querySelector('#stageAction').textContent='選擇祝福 · 下一關';surface.dataset.running='false';audio.setState(tabActive&&!document.hidden,false);
   audio.beginResults(tabActive&&!document.hidden);scoreUI.show(score);void workshopRun.settle(score);
 }
 function tick(now){
