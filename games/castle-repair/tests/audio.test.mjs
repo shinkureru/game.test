@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {CastleAudio} from '../audio-system.js';
+function setup(){
+  let time=100;const clips=[],data=new Map(),storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
+  const makeAudio=src=>{const clip={src,paused:true,ended:false,currentTime:0,plays:0,pause(){this.paused=true},play(){this.paused=false;this.plays++;return Promise.resolve()}};clips.push(clip);return clip;};
+  const audio=new CastleAudio({makeAudio,storage,now:()=>time});
+  return {audio,clips,storage,advance:()=>time+=100,plays:key=>clips.filter(c=>c.src.endsWith('/'+key)).reduce((n,c)=>n+c.plays,0)};
+}
+test('music needs visible running stage and user unlock; visibility pauses/resumes without rewinding',()=>{
+  const {audio,plays}=setup();audio.setState(true,true);assert.equal(plays('town.mp3'),0);audio.unlock();assert.equal(plays('town.mp3'),1);
+  audio.bgm.currentTime=9;audio.setState(false,true);assert(audio.bgm.paused);assert.equal(audio.bgm.currentTime,9);audio.setState(true,true);assert.equal(plays('town.mp3'),2);
+  audio.setState(true,false);assert(audio.bgm.paused);
+});
+test('music and effects switches are independent and persist',()=>{
+  const {audio,storage,clips}=setup();audio.setState(true,true);audio.unlock();audio.toggle('music');assert(audio.bgm.paused);assert(audio.play('hammer'));
+  audio.toggle('effects');assert(!audio.play('hammer'));assert(clips.every(c=>c.paused));
+  const other=new CastleAudio({storage,makeAudio:()=>({paused:true,pause(){}})});assert(!other.music);assert(!other.effects);
+});
+test('four material hits, completion, failure, and tier events map to distinct files',()=>{
+  const {audio,plays}=setup();audio.setState(true,true);audio.unlock();
+  for(const type of ['hammer','needle','awl','mallet']){audio.repair({type,outcome:'correct'},{kind:'hit'});assert.equal(plays(type+'.ogg'),1);}
+  audio.repair({type:'hammer',outcome:'complete'},{kind:'tier-up',milestone:30});assert.equal(plays('complete.ogg'),1);assert.equal(plays('tier30.ogg'),1);
+  for(const milestone of [50,100]){audio.repair({type:'hammer',outcome:'correct'},{kind:'tier-up',milestone});assert.equal(plays('tier'+milestone+'.ogg'),1);}
+  audio.repair({outcome:'wrong'},{kind:'break'});assert.equal(plays('error.ogg'),1);
+});
+test('no hidden effects, bounded overlapping voices, and one countdown cue per second',()=>{
+  const {audio,clips,plays,advance}=setup();audio.unlock();assert(!audio.play('drop'));audio.setState(true,true);
+  assert(audio.play('drop'));assert(!audio.play('drop'));advance();assert(audio.play('drop'));advance();assert(!audio.play('drop'));
+  audio.urgency(4.9);advance();audio.urgency(4.1);assert.equal(plays('tick.ogg'),1);audio.urgency(3.9);assert.equal(plays('tick.ogg'),2);
+  audio.setState(false,true);assert(clips.every(c=>c.paused));assert(!audio.play('drop'));
+});

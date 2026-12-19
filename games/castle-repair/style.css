@@ -39,3 +39,5 @@
 .combo[data-broken="true"] #comboNotice{color:#ff9b91}
 .status{left:230px;top:610px;min-height:26px;line-height:1.4;font-size:11px}
 .result-stats>div:nth-child(n+5) strong{color:#e1c5ff;overflow-wrap:anywhere}
+
+.audio-controls{position:absolute;z-index:13;left:14px;top:146px;display:flex;gap:6px}.audio-controls button{padding:6px 12px;min-height:32px;border:1px solid #81765a;background:#172028ed;color:#e9d9aa;font:700 12px system-ui,sans-serif;cursor:pointer;touch-action:manipulation}.audio-controls button[aria-pressed="false"]{color:#a0a9ab;border-color:#4b565c;background:#111820}.audio-controls button:focus-visible{outline:2px solid #f5c77b;outline-offset:2px}
