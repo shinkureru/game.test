@@ -1,7 +1,11 @@
+import {WORKSHOP_KEY,WorkshopStore} from './workshop-store.js?v=0.15.1';
+import {WorkshopRun} from './workshop-run.js?v=0.15.2';
+import {createWorkshopUI,workshopMessage} from './workshop-ui.js?v=0.15.3';
+import {drawWorkshopBanner} from './workshop-art.js?v=0.15.3';
 import {SPECIAL_TOOLS,ROYAL_SEAL_SCORE} from './special-tools.js?v=0.14.6';
 import {ROOM_LAYOUT,fitScale} from './layout.js?v=0.10.2';
 import {createExterior} from './exterior.js?v=0.12.6';
-import {makeBackdrop,torch,banner,rect,drawTool} from './art.js?v=0.11.5';
+import {makeBackdrop,torch,rect,drawTool} from './art.js?v=0.11.5';
 import {createLighting,TORCHES,renderAtmosphere} from './lighting.js?v=0.11.5';
 import {PHYSICS} from './tool-physics.js?v=0.14.4';
 import {createRepairLoop} from './repair-loop.js?v=0.14.6';
@@ -20,7 +24,7 @@ import {ComboTracker} from './combo-system.js?v=0.12.7';
 import {createComboUI} from './combo-render.js?v=0.07.0';
 import {CastleAudio} from './audio-system.js?v=0.12.7';
 import {ScoreBook} from './score-system.js?v=0.14.6';
-import {createScoreUI} from './score-render.js?v=0.14.6';
+import {createScoreUI} from './score-render.js?v=0.15.2';
 import {BlessingRun} from './blessing-system.js?v=0.13.0';
 import {createBlessingUI} from './blessing-render.js?v=0.13.2';
 const audio=new CastleAudio(),blessings=new BlessingRun();
@@ -33,7 +37,7 @@ const embedded=window.parent!==window;
 let tabActive=!embedded,frame=0,last=0,elapsed=0,aim=null,effects=[],statusUntil=0;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const comboUI=createComboUI(surface,combo,()=>reduce.matches);
-const scoreUI=createScoreUI(surface,{reduced:()=>reduce.matches,onCue:(cue,rank)=>{
+const scoreUI=createScoreUI(surface,{onComplete:()=>syncWorkshopActions(),reduced:()=>reduce.matches,onCue:(cue,rank)=>{
   audio.play(cue==='row'?'row':'grade');
 }});
 let comboTime=0,stageToken=0;
@@ -61,23 +65,74 @@ for(const [channel,button] of Object.entries(audioButtons))button.addEventListen
 updateAudioButtons();
 surface.addEventListener('click',e=>{if(e.target.closest('button:not(:disabled)')){audio.unlock();audio.play('ui');}},true);
 const isVisible=()=>tabActive&&!document.hidden;
+const workshopStore=new WorkshopStore();
+const workshopRun=new WorkshopRun(workshopStore,()=>syncWorkshopActions());
+const readyHint=document.querySelector('#workshopReadyHint'),entryButton=document.querySelector('#workshopEntry'),paymentLabel=document.querySelector('#workshopPayment'),retryButton=document.querySelector('#workshopRetry'),returnButton=document.querySelector('#returnWorkshop'),stageAction=document.querySelector('#stageAction');
+let untrackedFallback=false,readyError='',closeFallback=false,returnToWorkshop=location.hash==='#workshop';
+const workshopUI=createWorkshopUI(surface,workshopStore,{canInteract:()=>isVisible()&&stage.state===STAGE_STATE.ready&&!workshopRun.busy,
+ onClose:()=>{stageUI.ready();syncWorkshopActions();if(loop)render(0);},
+ onSnapshot:()=>{syncWorkshopActions();if(loop&&stage.state===STAGE_STATE.ready)render(0);}});
+function useUntracked(){return untrackedFallback||workshopUI.read.status!=='ok'||!workshopStore.writable;}
+function syncWorkshopActions(){
+ const ready=stage.state===STAGE_STATE.ready,results=stage.state===STAGE_STATE.results,shown=results&&scoreUI.complete&&!blessingUI.active;
+ if(ready){
+  const save=workshopUI.read.snapshot;
+  stageAction.disabled=workshopRun.busy||workshopUI.busy||workshopUI.active;
+  entryButton.disabled=workshopRun.busy||workshopRun.active;
+  stageAction.textContent=useUntracked()?'開始修繕（不記錄）':save?.activeRunId&&!workshopRun.active?'開始新局':'開始修繕';
+  readyHint.textContent=readyError||(useUntracked()?(untrackedFallback?'永久存檔暫時無法寫入。':workshopMessage(workshopUI.read.status==='ok'?'lock-unavailable':workshopUI.read.status))+' 本局可不記錄遊玩。':save?.activeRunId&&!workshopRun.active?'前次遊戲未結束；開始新局會取代舊局，已結算代幣保留。':'工坊代幣 '+(save?.balance??0));
+ }
+ if(results){
+  const pay=workshopRun.payment;
+  paymentLabel.hidden=false;
+  paymentLabel.textContent=workshopRun.busy&&!pay?'工坊代幣結算中…':pay?.status==='ok'?'工坊代幣 +'+pay.credited+' · 餘額 '+pay.snapshot.balance:pay?workshopMessage(pay.status):'等待結算…';
+  retryButton.hidden=!(shown&&workshopRun.retryable);returnButton.hidden=!shown;
+  retryButton.disabled=workshopRun.busy;returnButton.disabled=workshopRun.busy;
+  if(shown)stageAction.disabled=workshopRun.busy;
+ }else{paymentLabel.hidden=true;retryButton.hidden=true;returnButton.hidden=true;}
+}
+entryButton.addEventListener('click',()=>{if(!workshopRun.active&&isVisible()&&stage.state===STAGE_STATE.ready)workshopUI.open();});
+retryButton.addEventListener('click',()=>{if(isVisible()&&stage.state===STAGE_STATE.results&&scoreUI.complete&&!blessingUI.active&&workshopRun.retryable)void workshopRun.retry();});
+function reloadWorkshop(){try{history.replaceState(null,'',location.pathname+location.search+'#workshop');}catch{}location.reload();}
+returnButton.addEventListener('click',async()=>{
+ if(!isVisible()||stage.state!==STAGE_STATE.results||!scoreUI.complete||blessingUI.active||workshopRun.busy)return;
+ if(closeFallback){reloadWorkshop();return;}
+ const result=await workshopRun.close();
+ if(['ok','untracked','stale-run'].includes(result.status)){reloadWorkshop();return;}
+ closeFallback=true;paymentLabel.textContent=workshopMessage(result.status)+' 再按結束本局可回準備畫面，保留現有存檔。';
+});
+async function beginStageRun(){
+ if(!isVisible()||stage.state!==STAGE_STATE.ready||workshopUI.active||workshopRun.busy)return;
+ if(workshopRun.active){startStage();return;}
+ readyError='';
+ const result=await workshopRun.begin(workshopUI.read.snapshot,{untracked:useUntracked()});
+ if(['ok','untracked'].includes(result.status)){
+  if(isVisible()&&stage.state===STAGE_STATE.ready&&!workshopUI.active)startStage();
+  return;
+ }
+ workshopUI.refresh();
+ if(!['busy','stale','busy-local'].includes(result.status))untrackedFallback=true;
+ readyError=workshopMessage(result.status)+(untrackedFallback?' 再按可不記錄遊玩。':'');
+ syncWorkshopActions();
+}
+
 const blessingUI=createBlessingUI(surface,{onChoose:(token,id)=>{
   if(!isVisible()||stage.state!==STAGE_STATE.results||!blessingUI.active||!blessings.choose(token,id))return;
   blessingUI.hide();blessingUI.update(blessings);nextStage();
 }});
 const stageUI=createStageUI(surface,stage,()=>{
-  if(!isVisible()||blessingUI.active)return;
+  if(!isVisible()||blessingUI.active||workshopUI.active||workshopRun.busy)return;
   if(stage.state===STAGE_STATE.results){
     if(!scoreUI.complete)return;
-    if(blessings.pending){scoreUI.hide();blessingUI.show(blessings.pending,blessings);return;}
+    if(blessings.pending){scoreUI.hide();blessingUI.show(blessings.pending,blessings);syncWorkshopActions();return;}
     nextStage();return;
   }
-  startStage();
+  void beginStageRun();
 });
 function startStage(){
   if(!stage.start())return;
   if(!combo.beginStage(stageToken))throw new Error('Combo stage lifecycle mismatch');
-  stageUI.hide();stageUI.update(elapsed);audio.unlock();sync();audio.stageStart();
+  stageUI.hide();stageUI.update(elapsed);audio.unlock();syncWorkshopActions();sync();audio.stageStart();
 }
 function nextStage(){
   if(blessings.pending||!stage.next())return;
@@ -88,7 +143,7 @@ function updateStats(){
   hitCount.textContent=String(stats.correct);missCount.textContent=String(stats.wrong+stats.unavailable+stats.miss);deliveryCount.textContent=String(stats.completed);
 }
 function prepareStage(){
-  input?.dispose();loop?.close();input=null;elapsed=0;last=0;aim=null;effects=[];statusUntil=0;repairFx=new RepairEffects();
+  input?.dispose();loop?.close();input=null;closeFallback=false;elapsed=0;last=0;aim=null;effects=[];statusUntil=0;repairFx=new RepairEffects();
   const difficulty=stage.difficulty;
   const token=++stageToken;comboUI.clearTransient();
   loop=createRepairLoop({difficulty,specialTools:true,blessings:blessings.effects,onFever:event=>{if(event.kind==='start'){audio.play('fever');say('FEVER！ 基礎分數 ×2',1.5);}},onVisitor:event=>{audio.visitor(event);if(event.kind==='abandoned')say('客人等不及了…',1.1);},
@@ -119,7 +174,8 @@ function fit(){input?.cancel();surface.style.setProperty('--fit',String(fitScale
 function render(t){
   ctx.drawImage(backdrop,0,0);const ambient=reduce.matches?0:t;
   exterior(ctx,ambient,stage.index,reduce.matches);
-  for(const [i,r] of ROOM_LAYOUT.entries())banner(ctx,r.x+(i===1?56:12),r.y+5,ambient,i===0?0:1);
+  const equipped=(workshopRun.active?workshopRun.beginResult?.snapshot:workshopUI.read.snapshot)?.equippedByTrack;
+  for(const [i,r] of ROOM_LAYOUT.entries())drawWorkshopBanner(ctx,r.x+(i===1?56:12),r.y+5,ambient,i===0?0:1,equipped?.[r.id]);
   renderVisitors(ctx,visitors,t,reduce.matches,id=>repairs.progress(id),repairFx);
   light(ctx,ambient,stage.index);
   renderAtmosphere(ctx,ambient,stage.index,reduce.matches);
@@ -169,7 +225,7 @@ function finishStage(){
   if(!score)throw new Error('Score stage lifecycle mismatch');
   const offer=blessings.open(stageToken);
   stageUI.update(elapsed);stageUI.results();if(offer)document.querySelector('#stageAction').textContent='選擇祝福 · 下一關';surface.dataset.running='false';audio.setState(tabActive&&!document.hidden,false);
-  audio.beginResults(tabActive&&!document.hidden);scoreUI.show(score);
+  audio.beginResults(tabActive&&!document.hidden);scoreUI.show(score);void workshopRun.settle(score);
 }
 function tick(now){
   frame=0;if(!tabActive||document.hidden||stage.state!==STAGE_STATE.running)return;
@@ -194,7 +250,9 @@ function sync(){
   if(tabActive&&!document.hidden&&stage.state===STAGE_STATE.running){enableInput();if(!frame){last=0;frame=requestAnimationFrame(tick);}}
   else{input?.dispose();input=null;if(frame)cancelAnimationFrame(frame);frame=0;last=0;}
   surface.dataset.running=String(!!frame);
+  if(returnToWorkshop&&isVisible()&&stage.state===STAGE_STATE.ready){returnToWorkshop=false;try{history.replaceState(null,'',location.pathname+location.search);}catch{}workshopUI.open();}
 }
 window.addEventListener('message',e=>{if(e.source!==window.parent||e.origin!==location.origin||e.data?.type!=='castle-repair:visibility'||typeof e.data.active!=='boolean')return;tabActive=e.data.active;sync();});
 window.addEventListener('resize',fit);window.addEventListener('blur',()=>input?.cancel());document.addEventListener('visibilitychange',sync);
-fit();blessingUI.update(blessings);prepareStage();stageUI.ready();sync();
+window.addEventListener('storage',e=>{if(e.key===WORKSHOP_KEY||e.key===null){if(stage.state===STAGE_STATE.ready){readyError='';workshopUI.refresh();}}});
+fit();blessingUI.update(blessings);prepareStage();stageUI.ready();syncWorkshopActions();sync();

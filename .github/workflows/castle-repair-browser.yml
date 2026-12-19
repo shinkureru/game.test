@@ -67,6 +67,8 @@ jobs:
         run: node games/castle-repair/tests/browser-blessings.mjs
       - name: Special tool actual emulated touch
         run: node games/castle-repair/tests/browser-specials.mjs
+      - name: Permanent workshop persistence and actual gameplay
+        run: node games/castle-repair/tests/browser-workshop.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -74,4 +76,5 @@ jobs:
           path: |
             /tmp/castle-blessing-*.png
             /tmp/castle-special-*.png
+            /tmp/castle-workshop-*.png
           if-no-files-found: ignore

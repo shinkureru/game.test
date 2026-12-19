@@ -21,7 +21,7 @@ export function paintGradeFX(ctx,model,rank){
   }
   ctx.restore();
 }
-export function createScoreUI(root,{onCue=()=>{},reduced=()=>false,request=fn=>requestAnimationFrame(fn),cancel=id=>cancelAnimationFrame(id)}={}){
+export function createScoreUI(root,{onCue=()=>{},onComplete=()=>{},reduced=()=>false,request=fn=>requestAnimationFrame(fn),cancel=id=>cancelAnimationFrame(id)}={}){
   const find=id=>root.querySelector(id),panel=find('#scorePanel'),hero=find('#scoreHero'),total=find('#resultScore'),
     rank=find('#resultGrade'),fx=find('#gradeFx').getContext('2d'),skip=find('#skipTally'),action=find('#stageAction'),announcement=find('#scoreAnnouncement');
   const rows=['hits','repairs','combo','errors'].map(id=>({row:find('#tally-'+id),qty:find('#qty-'+id),value:find('#value-'+id)}));
@@ -42,7 +42,7 @@ export function createScoreUI(root,{onCue=()=>{},reduced=()=>false,request=fn=>r
   function finish(){
     if(complete)return;complete=true;cancelFrame();skip.hidden=true;action.disabled=false;
     announcement.textContent='本關得分 '+fmt(data.total)+'，評價 '+data.rank+'，命中率 '+data.accuracy+'%。';
-    action.focus({preventScroll:true});
+    action.focus({preventScroll:true});onComplete();
   }
   function apply(update){
     render(update.model);

@@ -177,3 +177,30 @@
 #scoreSpecialSummary{color:#f3d090;font-size:10px;line-height:1.25;text-align:center;margin:0 0 7px;white-space:normal}
 
 .order-label[data-sealed=true] .need-tool::after{content:'印';margin-left:3px;padding:0 2px;background:#edc778;color:#302315;font-size:9px;vertical-align:middle}
+
+/* Permanent workshop, ready/results only. No additional HUD in active play. */
+#workshopReady{display:none}
+.stage-card[data-mode=ready] #workshopReady{display:block;margin:10px 0}
+#workshopReadyHint,#workshopPayment,#workshopStatus{color:#c7d2bd;font:600 11px/1.45 system-ui,sans-serif;margin:5px 0;overflow-wrap:anywhere}
+#workshopPayment{color:#e1cf89;text-align:center;margin:4px 0}
+#workshopEntry,.workshop-actions button,#workshopBack,#returnWorkshop,#workshopRetry,#workshopTabs button,.workshop-item button{color:#e0d8b8;background:#1c2c31;border:1px solid #716f57;min-height:44px;font:700 13px/1.2 system-ui,sans-serif;padding:6px 7px;cursor:pointer}
+#workshopEntry,#workshopBack{width:100%}
+.stage-card[data-mode=workshop]{padding:18px 14px 14px;text-align:left;border-color:#d0aa68;background:linear-gradient(155deg,#332e29,#14212a 65%)}
+.stage-card[data-mode=workshop] .stage-actions{display:none}
+#workshopPanel[hidden],#workshopEndPrevious[hidden],#workshopPayment[hidden]{display:none!important}
+.workshop-wallet{display:flex;justify-content:space-between;align-items:center;background:#10191f;border:1px solid #85734e;padding:10px 12px;margin:10px 0;color:#d2bc85;font-size:12px;font-weight:700}
+.workshop-wallet strong{color:#ffe0a1;font:800 25px/1.1 ui-monospace,monospace}
+#workshopTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:0 0 8px}
+#workshopTabs button[aria-pressed=true]{background:#443a27;border-color:#e0bb77;color:#ffdc9c}
+#workshopItems{display:grid;gap:5px}
+.workshop-item{display:grid;grid-template-columns:48px minmax(0,1fr) 88px;gap:8px;align-items:center;padding:7px;background:#101c24;border:1px solid #47585a;min-height:66px}
+.workshop-item[data-equipped=true]{border-color:#9cd2ad;box-shadow:inset 2px 0 #9cd2ad}
+.workshop-item canvas{width:48px;height:40px;image-rendering:pixelated;background:#202a2d;border:1px solid #4e5150}
+.workshop-item strong,.workshop-item small{display:block;overflow-wrap:anywhere}
+.workshop-item strong{font-size:14px;color:#e9d7ad}.workshop-item small{font-size:11px;color:#b2c0bd;margin-top:4px}
+.workshop-actions{display:flex;gap:5px;margin:8px 0}.workshop-actions button{flex:1}
+#workshopBack{background:#b89050;border-color:#e5c68a;color:#1e1b15}
+#workshopStatus{min-height:32px}
+#workshopPanel button:disabled,#workshopReady button:disabled,#returnWorkshop:disabled,#workshopRetry:disabled{opacity:.45;cursor:default}
+.stage-card[data-mode=results] #returnWorkshop,.stage-card[data-mode=results] #workshopRetry{flex:0 1 30%;font-size:11px;margin:0;min-height:46px}
+.stage-card[data-mode=ready] #returnWorkshop,.stage-card[data-mode=ready] #workshopRetry{display:none}
