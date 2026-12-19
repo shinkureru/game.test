@@ -1,4 +1,4 @@
-import {drawTool,rect} from './art.js?v=0.10.2';
+import {drawTool,rect} from './art.js?v=0.11.3';
 import {ROOM_LAYOUT} from './layout.js?v=0.10.2';
 const colors={hammer:'#ffd17b',needle:'#f3b9e0',awl:'#e7ad76',mallet:'#e8cf91'};
 const clamp=x=>Math.max(0,Math.min(1,x));
@@ -11,11 +11,11 @@ export class RepairEffects{
 }
 export function drawRepairAction(c,r,pose){
  if(!pose)return;
- const {type,q}=pose, a=r.worker,b=r.work, needle=type==='needle',awl=type==='awl';
- const reach=needle?Math.sin(q*Math.PI):awl?Math.sin(q*Math.PI*2)**2:Math.sin(q*Math.PI)**.65;
- const x=a.x-7+(b.x-a.x+7)*reach,y=a.y-13+(b.y-a.y+13)*reach;
+ const {type,q}=pose,a=r.worker,b=r.work,needle=type==='needle',scissors=type==='awl',saw=type==='mallet';
+ const reach=Math.sin(q*Math.PI),stroke=saw?Math.sin(q*Math.PI*6)*3*reach:scissors?Math.sin(q*Math.PI*4)*1.7*reach:0;
+ const x=a.x-7+(b.x-a.x+7)*reach+stroke,y=a.y-13+(b.y-a.y+13)*reach;
  c.save();c.strokeStyle='#d2a175';c.lineWidth=3;c.beginPath();c.moveTo(a.x-6,a.y-12);c.lineTo(x,y);c.stroke();
- drawTool(c,type,x,y,needle?-.4+q*1.5:awl?1.2: -1.5+reach*1.9);
+ drawTool(c,type,x,y,needle?-.4+q*1.5:scissors?1.15+Math.sin(q*Math.PI*4)*.4:saw?-.15:-1.5+reach*1.9,.68);
  if(needle){c.strokeStyle=colors.needle;c.lineWidth=1;c.beginPath();c.moveTo(b.x,b.y);c.quadraticCurveTo(x-5,y-8,x,y);c.stroke();}
  c.restore();
 }

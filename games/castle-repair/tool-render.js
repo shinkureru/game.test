@@ -1,8 +1,8 @@
-import {drawTool,rect,poly} from './art.js?v=0.10.2';
+import {drawTool,rect,poly} from './art.js?v=0.11.3';
 import {ROOM_LAYOUT,TRAY} from './layout.js?v=0.10.2';
 import {firstRoomHit,PHYSICS} from './tool-physics.js?v=0.11.2';
 import {OUTCOME} from './repair-system.js';
-import {TOOL_CUES} from './tool-cues.js?v=0.10.2';
+import {TOOL_CUES} from './tool-cues.js?v=0.11.3';
 function circle(ctx,x,y,r,color,line=1){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.strokeStyle=color;ctx.lineWidth=line;ctx.stroke();}
 function arrow(ctx,x,y,nx,ny,color){poly(ctx,[[x+nx*4,y+ny*4],[x-nx*4-ny*4,y-ny*4+nx*4],[x-nx*2,y-ny*2],[x-nx*4+ny*4,y-ny*4-nx*4]],color);}
 // Highlight valid destinations even before the thumb starts moving. This is
@@ -42,15 +42,19 @@ export function renderTools(ctx,physics,aim,effects,t,reduced,preview=()=>OUTCOM
   // Draw arriving objects at the tray's right opening, then the held object on top.
   ctx.save();ctx.beginPath();ctx.rect(TRAY.x+3,TRAY.y+21,TRAY.w-3,TRAY.h-24);ctx.clip();
   for(const b of physics.bodies){if(b.state==='held')continue;
-    rect(ctx,b.x-8,b.y+10,16,2,'#101821');ctx.globalAlpha=.58;circle(ctx,b.x,b.y,12,TOOL_CUES[b.type].color);ctx.globalAlpha=1;drawTool(ctx,b.type,b.x,b.y,b.angle);
+    const color=TOOL_CUES[b.type].color,hover=reduced?0:Math.round(Math.sin(t*3+b.id)*1),angle=reduced?0:Math.sin(b.angle)*.38;
+    rect(ctx,b.x-8,b.y+10,16,2,'#101821');ctx.globalAlpha=.16;circle(ctx,b.x,b.y+hover,12,color,3);
+    ctx.globalAlpha=.75;circle(ctx,b.x,b.y+hover,12,color);
+    if(b.state==='entering'&&!reduced){for(let i=1;i<=5;i++){ctx.globalAlpha=(6-i)*.11;rect(ctx,b.x+i*5,b.y+hover-1,5,2,color);}}
+    ctx.globalAlpha=1;drawTool(ctx,b.type,b.x,b.y+hover,angle);
   }
   ctx.restore();
   drawAim(ctx,aim,preview);
-  if(physics.held){const b=physics.held;drawTool(ctx,b.type,b.x,b.y,b.angle);}
+  if(physics.held){const b=physics.held;drawTool(ctx,b.type,b.x,b.y,0,1.08);}
   for(const f of physics.flights){
     const color=TOOL_CUES[f.type].color;ctx.save();
     if(!reduced){for(let i=0;i<f.trail.length;i++){const p=f.trail[i];ctx.globalAlpha=(i+1)/f.trail.length*.47;rect(ctx,p.x-1,p.y-1,2+i*.15,2+i*.15,color);}}
-    ctx.globalAlpha=1;drawTool(ctx,f.type,f.x,f.y,f.angle);ctx.restore();
+    ctx.globalAlpha=1;drawTool(ctx,f.type,f.x,f.y,reduced?0:f.type==='hammer'?f.angle:f.type==='needle'?f.angle*.55:f.type==='awl'?f.angle*.75:Math.atan2(f.vy,f.vx)+Math.sin(f.age*16)*.22);ctx.restore();
   }
   for(const e of effects){
     const age=t-e.time,duration=.42;if(age>=duration)continue;const k=age/duration;

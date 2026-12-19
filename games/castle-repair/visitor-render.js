@@ -1,9 +1,9 @@
 import {drawOrderItem} from './item-render.js';
-import {rect,poly,worker} from './art.js?v=0.10.2';
+import {rect,poly,worker} from './art.js?v=0.11.3';
 import {ROOM_LAYOUT} from './layout.js?v=0.10.2';
 import {VISITOR,itemPose,visitorSpeech} from './visitors.js?v=0.11.2';
 
-import {drawRepairAction} from './repair-effects.js?v=0.10.2';
+import {drawRepairAction} from './repair-effects.js?v=0.11.3';
 const PALETTES={
   guard:[['#8ca7bc','#d5e0dc','#4a657a','#b65449'],['#9e9f9a','#e0dfcc','#56666c','#687ea6'],['#899a9e','#ccdcd4','#485d69','#bca357']],
   resident:[['#6d9d8d','#a7bc8f','#385e61','#c69469'],['#b57f65','#e2b092','#704c52','#6e453d'],['#7e83ad','#b3b9d5','#484e7d','#b38a61']]
