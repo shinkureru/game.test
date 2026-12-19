@@ -4,3 +4,5 @@
 - 0.16.1: read-only event/achievement presentation and tests; no storage changes.
 - High gate: permanent achievement ownership, schema migration, atomic grants, deduplication, and gameplay-changing events require separate review.
 - Event cadence, names and thresholds are provisional prototype decisions. Preserve all inherited release gates.
+
+- v0.16.1 uses royalCompleted <= specialCompleted <= completed. Read-only labels in stage header and score panel. No ownership or reward granted.
