@@ -20,3 +20,7 @@
 ## v0.13.2 — Selection and HUD
 - After tally, 3 large portrait choice cards show rarity/path/level/exact cumulative effect; one click starts the next stage. No selection after eight picks; hidden-tab actions ignored, no duplicate pick. HUD shows build counts; results show blessing bonus separately.
 - New record namespace; legacy best preserved. Original game root changed only at game 02 iframe cache.
+
+## v0.13.3 — Regression candidate
+- Full local regression 97/97. Added 24 enhanced live-flight stress stages with actual blessing builds and worst-case all-effect envelope; max stage 302s; inventory, room and time invariants hold.
+- Added desktop/mobile-emulated browser choice flow and screenshot CI; pending CI observation. Preserve v0.12 exact-audio/manual-device gate. No deployment.

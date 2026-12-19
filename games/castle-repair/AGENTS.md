@@ -12,3 +12,6 @@
 
 ## v0.12 workflow
 Read PROJECT_STATE.md → PROJECT_MAP.md → only relevant ROADMAP/DECISIONS/TEST_MATRIX rows. GAME_DESIGN.md is historical, not required every turn. Audio selection and status live in audio/manifest.json; AUDIO_CREDITS.md is existing provenance. No remote hotlinks, no synthetic replacement. Protect game 01 and existing tool IDs. Preserve portrait ratio, three rooms, six tools, twelve customers, +2 seconds, finite refill. Use targeted tests each batch and all tests at release; log exceptions and stop release on blocked gates.
+
+## v0.13 workflow
+BlessingRun owns run-only selection/token/levels, blessing-catalog owns bounded data, blessing-render owns choice/HUD. Effects are sealed per stage in repair-loop; score-system computes bonuses from genuine counts, not fake hits. At most eight picks; no automatic repair, time gain or refill under 0.70 seconds. Keep game 01 and all audio binaries untouched. v0.12 audio/device release gates are inherited; independent future branches can proceed. Use targeted tests, not historical design scans.

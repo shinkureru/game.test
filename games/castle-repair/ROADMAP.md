@@ -7,3 +7,10 @@
 - 0.12.5: five completions with gaps <=5 s, eight seconds FEVER, double hit/completion points, faster supply subject to finite-round bound.
 - 0.12.6: five outdoor pixel vistas above castle wall; preserve room/tray layout and fixed portrait.
 - 0.12.7: final integration, cache versions, complete automated regression, visual/device/audio acceptance; merge/deploy only on satisfied gates.
+
+# v0.13–0.17 development line
+- 0.13.0 engine/catalog, 0.13.1 bounded runtime effects, 0.13.2 selection/HUD, 0.13.3 regression and candidate.
+- 0.14 special tools and royal commissions: design explicit projectile/score contracts before adding new tool types; use established extension points.
+- 0.15 permanent progression outside a run (versioned persistence and migration).
+- 0.16 events/achievements, 0.17 playtest tuning.
+- Release remains blocked independently by v0.12 audio/provenance and hands-on device/audio acceptance. Use stacked feature branches until gates are met.

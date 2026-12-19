@@ -16,3 +16,9 @@
 - Canvas: all five full scenes rendered using native Canvas for visual inspection. Optional `cd games/castle-repair && node tests/manual-native-smoke.cjs` (requires @napi-rs/canvas) passed boot → start → hidden pause/resume → results → next stage with real native Canvas and simulated DOM; not a browser or touch test.
 - Source-level: root changes restricted to game 02 iframe cache version and shared tab navigation click; no combat changes or existing audio binary edits.
 - Pending release gates: 13 selected audio originals (9 license-confirmed including Five Armies; 4 source/license unresolved), human audio mix/audition; actual browser portrait/landscape, tab switching, pointer/touch behavior and mobile performance. Current executor lacks Chromium executable. No merge or production deployment.
+
+## v0.13.3 candidate
+- Baseline 85/85. Local full regression 97/97 pass, including 100 baseline stages and 24 boosted real-flight simulated stages (12 actual run builds and 12 all-effects upper-envelope stages); 1,850 completions, max 302s, max full-tray block 0.267s, max no waiting 0.242s, ≤6 tools/≤12 visitors, no overlapping customers in rooms, exact +2s each.
+- Blessing engine: unique weighted choices, retry stability, cap, invalid RNG, deterministic builds, immutable snapshots and single-use stage tokens. Runtime: actual expiry/refresh, fever duration/gap, safe refill, exact score and separate local best. UI: fixed choice nodes, focus, duplicate click protection, owned summary and HUD.
+- Browser CI: existing pointer smoke plus desktop standalone and emulated mobile parent-tab choice lifecycle, portrait ratio, card containment and screenshot capture. CI results must be verified separately; not a physical device/manual audio audition.
+- Pending exact audio/provenance and human playtest/mix. First-game root is cache-only. No merge/deploy.
