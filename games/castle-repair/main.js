@@ -1,16 +1,17 @@
 import {ROOM_LAYOUT,fitScale} from './layout.js?v=0.10.2';
 import {makeBackdrop,torch,banner,rect,drawTool} from './art.js?v=0.10.2';
 import {createLighting,TORCHES,renderAtmosphere} from './lighting.js?v=0.10.2';
-import {ToolPhysics,PHYSICS} from './tool-physics.js?v=0.10.2';
-import {bindSwipe} from './tool-input.js?v=0.10.2';
-import {renderTools} from './tool-render.js?v=0.10.2';
+import {PHYSICS} from './tool-physics.js?v=0.11.2';
+import {createRepairLoop} from './repair-loop.js?v=0.11.2';
+import {bindSwipe} from './tool-input.js?v=0.11.2';
+import {renderTools} from './tool-render.js?v=0.11.2';
 import {TOOL_CUES,demandMatch} from './tool-cues.js?v=0.10.2';
 import {TOOL_NAMES} from './items.js?v=0.07.0';
-import {RepairSystem,chooseSupply,OUTCOME} from './repair-system.js?v=0.07.0';
-import {VisitorFlow,ROOM_STATES} from './visitors.js?v=0.10.2';
-import {renderVisitors,createVisitorBubbles} from './visitor-render.js?v=0.10.2';
+import {OUTCOME} from './repair-system.js?v=0.11.2';
+import {ROOM_STATES} from './visitors.js?v=0.11.2';
+import {renderVisitors,createVisitorBubbles} from './visitor-render.js?v=0.11.2';
 import {RepairEffects,renderRepairEffects} from './repair-effects.js?v=0.10.2';
-import {StageSession,STAGE_STATE} from './stage-system.js?v=0.07.0';
+import {StageSession,STAGE_STATE} from './stage-system.js?v=0.11.2';
 import {createStageUI} from './stage-render.js?v=0.10.0';
 import {ComboTracker} from './combo-system.js?v=0.10.0';
 import {createComboUI} from './combo-render.js?v=0.07.0';
@@ -34,8 +35,9 @@ let comboTime=0,stageToken=0;
 const status=document.querySelector('#status'),hitCount=document.querySelector('#hitCount'),missCount=document.querySelector('#missCount'),toolCount=document.querySelector('#toolCount'),deliveryCount=document.querySelector('#deliveryCount');
 const roomLabels=new Map(ROOM_LAYOUT.map(r=>[r.id,document.querySelector('[data-room-state="'+r.id+'"]')]));
 const showBubbles=createVisitorBubbles(document.querySelector('#visitorBubbles'));
-let repairs,visitors,physics,input,repairFx;
+let loop,repairs,visitors,physics,input,repairFx;
 const IDLE='依照房間需求的工具滑出';
+const queueLabels=new Map(ROOM_LAYOUT.map(r=>[r.id,document.querySelector('[data-queue-room="'+r.id+'"]')]));
 const orderLabels=new Map(ROOM_LAYOUT.map(r=>[r.id,document.querySelector('[data-order-room="'+r.id+'"]')]));
 for(const r of ROOM_LAYOUT){
   for(const el of [roomLabels.get(r.id).parentElement,orderLabels.get(r.id)]){
@@ -64,8 +66,9 @@ function prepareStage(){
   input?.dispose();input=null;elapsed=0;last=0;aim=null;effects=[];statusUntil=0;repairFx=new RepairEffects();
   const difficulty=stage.difficulty;
   const token=++stageToken;comboUI.clearTransient();
-  visitors=new VisitorFlow({arrivalSpeed:difficulty.arrivalSpeed,respawnScale:difficulty.respawnScale,onEvent:event=>{repairs?.onVisitorEvent(event);audio.visitor(event);}});
-  repairs=new RepairSystem(visitors,{onEvent:event=>{
+  loop=createRepairLoop({difficulty,onVisitor:event=>audio.visitor(event),
+    onExchange:event=>{effects.push({...event,time:elapsed});if(!aim)say('補給調度 · '+TOOL_NAMES[event.type],1.1);audio.play('pickup');},
+    onRepair:event=>{
     effects.push({...event,time:elapsed});repairFx.add(event,elapsed);updateStats();
     const comboEvent=combo.record(token,event);comboUI.onEvent(comboEvent,comboTime);audio.repair(event,comboEvent);
     if(event.outcome===OUTCOME.complete){
@@ -76,9 +79,7 @@ function prepareStage(){
     else if(event.outcome===OUTCOME.unavailable)say('此房間尚未待修',1.5);
     else say('未命中 · 再試一次',1.5);
   }});
-  physics=new ToolPhysics({spawnInterval:difficulty.spawnInterval,
-    chooseType:(bodies,random)=>chooseSupply(bodies,repairs.demand(),random,difficulty.demandWeight),
-    onResult:result=>{if(stage.state===STAGE_STATE.running)repairs.resolve(result);}});
+  ({visitors,repairs,physics}=loop);
   for(const label of orderLabels.values())delete label.dataset.visitor;
   updateStats();toolCount.textContent=String(physics.bodies.length);say(IDLE);stageUI.reset();stageUI.update(0);render(0);
 }
@@ -103,6 +104,7 @@ function render(t){
   for(const r of ROOM_LAYOUT){
     const v=visitors.get(r.id),state=v?.state??'empty',el=roomLabels.get(r.id),label=orderLabels.get(r.id);
     if(el.dataset.state!==state){el.dataset.state=state;el.textContent=ROOM_STATES[state];}
+    const queue=queueLabels.get(r.id),count=visitors.queueCount(r.id);if(queue.dataset.count!==String(count)){queue.dataset.count=String(count);queue.textContent='候 '+count;queue.setAttribute('aria-label','排隊 '+count+' 人');}
     const visible=state==='waiting'||state==='collecting';label.hidden=!visible;
     if(visible){
       const points=repairs.progress(r.id),type=v.item.tool,cue=TOOL_CUES[type],match=demandMatch(v,aim?.tool.type);
@@ -137,7 +139,7 @@ function tick(now){
   // deadline can produce a repair bonus; a last-moment completion extends it.
   while(dt>1e-9&&stage.state===STAGE_STATE.running){
     const step=stage.slice(Math.min(dt,PHYSICS.step));if(step<=0)break;
-    elapsed+=step;comboTime+=step;visitors.advance(step);physics.advance(step);dt-=step;
+    elapsed+=step;comboTime+=step;loop.advance(step);dt-=step;
     if(stage.advance(step,repairs.stats)){finishStage();break;}
   }
   effects=effects.filter(e=>elapsed-e.time<.42);repairFx.advance(elapsed);

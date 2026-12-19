@@ -110,3 +110,8 @@
 .order-label[data-points="3"]{border-color:#92d9a6}
 .order-label[data-points="3"] .need-tool{color:#b5e7bb}
 .audio-controls{left:auto;right:14px}
+
+/* v0.11.2: compact queue occupancy alongside the room state. */
+.queue-count{font:700 9px/1 system-ui,sans-serif;color:#bac9d1;white-space:nowrap;letter-spacing:0}
+.queue-count[data-count="3"]{color:#ffd28c}
+.room-label{gap:2px;padding:2px 3px}

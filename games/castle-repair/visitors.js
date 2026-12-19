@@ -2,21 +2,13 @@ import {ROOM_LAYOUT} from './layout.js?v=0.10.2';
 
 import {createItemBag} from './items.js';
 
-export const VISITOR=Object.freeze({step:1/60,maxFrame:.1,tossTime:.8,tossRelease:.18,tossLand:.52,collectTime:.68,respawnDelay:1.05});
+export const VISITOR=Object.freeze({step:1/60,maxFrame:.1,tossTime:.28,tossRelease:.06,tossLand:.17,collectTime:.22,queueLimit:3,queueSpacing:16,queueSpeed:108,handoffSpeed:235,departureSpeed:255,arrivalInterval:.78});
 export const ROOM_STATES=Object.freeze({empty:'空閒',approaching:'進房中',tossing:'放物品',waiting:'待修',collecting:'取件中',leaving:'離開中'});
 export const INCOMING_LINES=['麻煩你啦！','又壞了…','救救它！','拜託了！','輕一點喔！'];
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const lerp=(a,b,t)=>a+(b-a)*t;
 const point=(x,y)=>({x,y});
 
-// Separate corridor sectors: upper-left entrance from left, upper-right from right,
-// lower room from the central-left corridor. Feet paths do not cross furniture footprints.
-export function visitorRoute(room){
-  const {portal,entry,wait}=room;
-  const path=[portal,point(entry.x,portal.y),point(entry.x,entry.y+19)];
-  path.push(wait);
-  return path.map(p=>point(p.x,p.y));
-}
 function face(dx,dy){return Math.abs(dx)>Math.abs(dy)*1.2?(dx>0?'right':'left'):(dy>0?'down':'up');}
 function faceWork(v){v.facing=face(v.room.work.x-v.x,v.room.work.y-v.y);}
 function move(v,dt){
@@ -30,24 +22,76 @@ function move(v,dt){
   return v.waypoint>=v.path.length;
 }
 
-// Pure state machine. Reserve before creating a visitor; release after they leave screen.
-// No timer-based auto-completion: a waiting visitor remains until a valid completion call.
+// Queue feet use a separate approach lane. The departure path turns away from
+// the queue, clears the doorway before releasing the room, and stays outside
+// every other room. The cloth exit uses the central service corridor.
+export function queuePoint(room,index=0){
+  const dir=room.portal.x<0?1:-1;
+  return point(room.entry.x-dir*(8+VISITOR.queueSpacing*index),room.portal.y+3);
+}
+export function entryRoute(room){
+  const head=queuePoint(room);return [head,point(room.entry.x,head.y),point(room.entry.x,room.entry.y+19),room.wait];
+}
+export function departureRoute(room){
+  const dir=room.portal.x<0?1:-1,y=room.y-1,x=room.entry.x;
+  const clear=point(x+dir*20,y);
+  const tail=room.id==='cloth'?[point(112,y),point(112,252),point(216,252)]:[point(216,y)];
+  return [point(x,room.entry.y+19),point(x,y),clear,...tail];
+}
+
+// One active order per room (including the customer leaving through the door).
+// Queue and outward walking are independent of repairs. At most four customer
+// entities per room total, including those still on their exit path.
 export class VisitorFlow{
-  constructor({rooms=ROOM_LAYOUT,random=Math.random,onEvent=()=>{},nextItem=createItemBag(random),arrivalSpeed=1,respawnScale=1}={}){
-    this.rooms=rooms;this.random=random;this.arrivalSpeed=arrivalSpeed;this.respawnScale=respawnScale;this.nextItem=nextItem;this.onEvent=onEvent;this.nextId=1;this.accumulator=0;this.time=0;
-    this.slots=new Map(rooms.map((room,i)=>[room.id,{room,visitor:null,delay:(.35+i*.65)*respawnScale}]));
+  constructor({rooms=ROOM_LAYOUT,random=Math.random,onEvent=()=>{},nextItem=createItemBag(random),arrivalSpeed=1,respawnScale=1,arrivalInterval=VISITOR.arrivalInterval}={}){
+    this.rooms=rooms;this.random=random;this.arrivalSpeed=arrivalSpeed;this.arrivalInterval=Math.max(.55,arrivalInterval*respawnScale);
+    this.nextItem=nextItem;this.onEvent=onEvent;this.nextId=1;this.accumulator=0;this.time=0;this.arrivalClock=this.arrivalInterval;this.cursor=0;
+    this.slots=new Map(rooms.map(room=>[room.id,{room,visitor:null,queue:[],exiting:[]}]));
   }
-  get visitors(){return [...this.slots.values()].flatMap(s=>s.visitor?[s.visitor]:[]);}
+  get activeVisitors(){return [...this.slots.values()].flatMap(s=>s.visitor?[s.visitor]:[]);}
+  get queuedVisitors(){return [...this.slots.values()].flatMap(s=>s.queue);}
+  get visitors(){return [...this.slots.values()].flatMap(s=>[...s.exiting,...(s.visitor?[s.visitor]:[]),...s.queue]);}
   get(roomId){return this.slots.get(roomId)?.visitor??null;}
+  queueCount(roomId){return this.slots.get(roomId)?.queue.length??0;}
   state(roomId){return this.get(roomId)?.state??'empty';}
   waitingOrder(roomId){const v=this.get(roomId);return v?.state==='waiting'?{id:v.id,roomId,item:v.item}:null;}
   emit(kind,v){this.onEvent({kind,visitorId:v.id,roomId:v.room.id,item:v.item,visitorKind:v.kind});}
+  makeVisitor(slot,position,state,phase){
+    const room=slot.room,kind=this.random()<.5?'guard':'resident',item=this.nextItem({roomId:room.id,phase});
+    return {id:this.nextId++,room,kind,item,variant:Math.floor(this.random()*3),line:INCOMING_LINES[Math.floor(this.random()*INCOMING_LINES.length)],
+      ...position,path:[],waypoint:0,facing:room.portal.x<0?'right':'left',walkDistance:0,speed:VISITOR.queueSpeed*this.arrivalSpeed,state,age:0};
+  }
+  // Explicit preparation: runtime starts with three already visible orders and
+  // a customer at each doorway. No simulated time or award is consumed.
+  prime(){
+    if(this.visitors.length||this.time!==0)return false;
+    for(const slot of this.slots.values()){
+      const v=this.makeVisitor(slot,slot.room.wait,'waiting','initial');
+      v.age=1;faceWork(v);slot.visitor=v;this.emit('reserved',v);this.emit('waiting',v);
+    }
+    for(const slot of this.slots.values()){
+      const v=this.makeVisitor(slot,queuePoint(slot.room),'queued','queue');
+      slot.queue.push(v);this.emit('queued',v);
+    }
+    return true;
+  }
+  canSpawn(slot){
+    if(!slot||slot.queue.length>=VISITOR.queueLimit||slot.queue.length+slot.exiting.length+Number(!!slot.visitor)>=VISITOR.queueLimit+1)return false;
+    const tail=slot.queue.at(-1);
+    return !tail||Math.abs(tail.x-slot.room.portal.x)>=VISITOR.queueSpacing-1e-8;
+  }
   spawn(roomId){
-    const slot=this.slots.get(roomId);if(!slot||slot.visitor)return null;
-    const room=slot.room,path=visitorRoute(room),kind=this.random()<.5?'guard':'resident',item=this.nextItem();
-    const v={id:this.nextId++,room,kind,item,variant:Math.floor(this.random()*3),line:INCOMING_LINES[Math.floor(this.random()*INCOMING_LINES.length)],x:path[0].x,y:path[0].y,path,waypoint:1,
-      facing:face(path[1].x-path[0].x,path[1].y-path[0].y),walkDistance:0,speed:(47+this.random()*9)*this.arrivalSpeed,state:'approaching',age:0};
-    slot.visitor=v;this.emit('reserved',v);return v;
+    const slot=this.slots.get(roomId);if(!this.canSpawn(slot))return null;
+    const v=this.makeVisitor(slot,point(slot.room.portal.x,queuePoint(slot.room).y),'queuing','queue');
+    slot.queue.push(v);this.emit('queued',v);return v;
+  }
+  promote(slot){
+    if(slot.visitor||!slot.queue.length)return false;
+    const v=slot.queue[0],head=queuePoint(slot.room);
+    if(Math.abs(v.x-head.x)>1e-8)return false;
+    slot.queue.shift();slot.visitor=v;v.state='approaching';v.age=0;v.speed=VISITOR.handoffSpeed*this.arrivalSpeed;
+    v.path=entryRoute(slot.room);v.waypoint=1;
+    this.emit('reserved',v);return true;
   }
   complete(roomId,visitorId){
     const v=this.get(roomId);if(!v||v.state!=='waiting'||v.id!==visitorId)return false;
@@ -57,19 +101,60 @@ export class VisitorFlow{
     if(!Number.isFinite(dt)||dt<=0)return;this.accumulator+=Math.min(dt,VISITOR.maxFrame);
     while(this.accumulator+1e-10>=VISITOR.step){this.accumulator-=VISITOR.step;this.step(VISITOR.step);}
   }
+  advanceQueue(slot,dt){
+    const room=slot.room,dir=room.portal.x<0?1:-1,head=queuePoint(room);
+    // Wait for the promoted customer's feet to clear the queue lane.
+    const entering=slot.visitor?.state==='approaching'&&slot.visitor.y-head.y<16;
+    for(let i=0;i<slot.queue.length;i++){
+      const v=slot.queue[i];v.age+=dt;
+      let target=queuePoint(room,i).x;
+      if(entering)target-=dir*VISITOR.queueSpacing;
+      if(i>0){const leader=slot.queue[i-1];target=dir*Math.min(dir*target,dir*leader.x-VISITOR.queueSpacing);}
+      const distance=Math.max(0,Math.min(v.speed*dt,dir*(target-v.x)));
+      v.x+=dir*distance;v.walkDistance+=distance;
+      const state=distance>1e-8?'queuing':'queued';if(v.state!==state){v.state=state;v.age=0;}
+    }
+  }
   step(dt){
     this.time+=dt;
-    for(const [roomId,slot] of this.slots){
-      const v=slot.visitor;
-      if(!v){slot.delay-=dt;if(slot.delay<=1e-8)this.spawn(roomId);continue;}
-      v.age+=dt;
-      switch(v.state){
-        case 'approaching':if(move(v,dt)){v.state='tossing';v.age=0;faceWork(v);this.emit('arrived',v);}break;
-        case 'tossing':if(v.age>=VISITOR.tossLand-1e-8&&v.age-dt<VISITOR.tossLand-1e-8)this.emit('landed',v);if(v.age>=VISITOR.tossTime-1e-8){v.state='waiting';v.age=0;this.emit('waiting',v);}break;
-        case 'waiting':break;
-        case 'collecting':if(v.age>=VISITOR.collectTime-1e-8){v.state='leaving';v.age=0;v.path=visitorRoute(v.room).reverse();v.waypoint=1;this.emit('collected',v);}break;
-        case 'leaving':if(move(v,dt)){slot.visitor=null;slot.delay=(VISITOR.respawnDelay+this.random()*.5)*this.respawnScale;this.emit('released',v);}break;
+    // Arrival is a global cadence, not one timer per completed repair.
+    this.arrivalClock-=dt;
+    if(this.arrivalClock<=1e-8){
+      const slots=[...this.slots.values()];
+      let choice=null,best=Infinity;
+      for(let i=0;i<slots.length;i++){
+        const index=(this.cursor+i)%slots.length,slot=slots[index];
+        if(!this.canSpawn(slot))continue;
+        const priority=slot.queue.length+(slot.visitor?1:0);
+        if(priority<best){choice=index;best=priority;}
       }
+      if(choice!==null){this.spawn(slots[choice].room.id);this.cursor=(choice+1)%slots.length;this.arrivalClock=this.arrivalInterval;}
+      else this.arrivalClock=.10;
+    }
+    for(const slot of this.slots.values()){
+      slot.exiting=slot.exiting.filter(v=>{v.age+=dt;if(move(v,dt)){this.emit('departed',v);return false;}return true;});
+      const v=slot.visitor;
+      if(v){
+        v.age+=dt;
+        switch(v.state){
+          case 'approaching':if(move(v,dt)){v.state='tossing';v.age=0;faceWork(v);this.emit('arrived',v);}break;
+          case 'tossing':
+            if(v.age>=VISITOR.tossLand-1e-8&&v.age-dt<VISITOR.tossLand-1e-8)this.emit('landed',v);
+            if(v.age>=VISITOR.tossTime-1e-8){v.state='waiting';v.age=0;this.emit('waiting',v);}break;
+          case 'collecting':
+            if(v.age>=VISITOR.collectTime-1e-8){v.state='leaving';v.age=0;v.speed=VISITOR.departureSpeed*this.arrivalSpeed;v.path=departureRoute(v.room);v.waypoint=0;this.emit('collected',v);}break;
+          case 'leaving':{
+            const done=move(v,dt);
+            // The third waypoint clears the doorway by 20 pixels.
+            if(v.waypoint>=3){
+              slot.visitor=null;this.emit('released',v);
+              if(!done)slot.exiting.push(v);else this.emit('departed',v);
+            }
+            break;
+          }
+        }
+      }
+      this.advanceQueue(slot,dt);this.promote(slot);
     }
   }
 }
@@ -79,16 +164,17 @@ export function handPoint(v){const sign=v.facing==='right'?1:-1;return point(v.x
 export function itemPose(v){
   const hand=handPoint(v),table=v.room.work;
   const carried=()=>({...hand,z:0,angle:0,mode:'carried'}),rest=()=>({...table,z:0,angle:0,mode:'table'});
-  if(v.state==='approaching'||v.state==='leaving')return carried();
+  if(v.state==='queued'){const inspect=Math.max(0,Math.sin(v.age*1.5+v.id*2)-.70);return {...carried(),z:inspect*8,angle:inspect*.6};}
+  if(['queuing','approaching','leaving'].includes(v.state))return carried();
   if(v.state==='waiting')return rest();
   if(v.state==='tossing'){
     if(v.age<VISITOR.tossRelease)return {...carried(),z:Math.sin(v.age/VISITOR.tossRelease*Math.PI/2)*5};
     if(v.age<VISITOR.tossLand){const q=clamp((v.age-VISITOR.tossRelease)/(VISITOR.tossLand-VISITOR.tossRelease),0,1);return {x:lerp(hand.x,table.x,q),y:lerp(hand.y,table.y,q),z:Math.sin(q*Math.PI)*18,angle:(1-q)*1.2,mode:'air'};}
-    const bounce=clamp((v.age-VISITOR.tossLand)/.24,0,1);return {...table,z:Math.abs(Math.sin(bounce*Math.PI*2))*(1-bounce)*6,angle:Math.sin(bounce*Math.PI)*.22,mode:'table'};
+    const bounce=clamp((v.age-VISITOR.tossLand)/(VISITOR.tossTime-VISITOR.tossLand),0,1);return {...table,z:Math.abs(Math.sin(bounce*Math.PI*2))*(1-bounce)*6,angle:Math.sin(bounce*Math.PI)*.22,mode:'table'};
   }
   if(v.state==='collecting'){
-    if(v.age<.15)return rest();
-    const q=clamp((v.age-.15)/.35,0,1);return {x:lerp(table.x,hand.x,q),y:lerp(table.y,hand.y,q),z:Math.sin(q*Math.PI)*9,angle:0,mode:q>=1?'carried':'air'};
+    if(v.age<.04)return rest();
+    const q=clamp((v.age-.04)/.15,0,1);return {x:lerp(table.x,hand.x,q),y:lerp(table.y,hand.y,q),z:Math.sin(q*Math.PI)*9,angle:0,mode:q>=1?'carried':'air'};
   }
   return null;
 }

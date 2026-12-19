@@ -67,10 +67,20 @@ export class ToolPhysics{
     if(!this.bag.length){this.bag=[...TOOLS];for(let i=this.bag.length-1;i>0;i--){const j=Math.floor(this.random()*(i+1));[this.bag[i],this.bag[j]]=[this.bag[j],this.bag[i]];}}
     return this.bag.pop();
   }
-  spawn(){
+  spawn(type=this.nextType()){
+    if(!TOOLS.includes(type)||this.bodies.length>=PHYSICS.maxTools||this.bodies.some(b=>b.state==='entering'))return null;
     const b=trayBounds();const y=lerp(b.top+2,b.bottom-2,this.random());
-    const tool=this.makeBody(this.nextType(),WIDTH+PHYSICS.radius+2,y,(this.random()-.5)*1.5,'entering');
-    tool.vx=-PHYSICS.entrySpeed;tool.spin=(this.random()-.5)*2;this.bodies.push(tool);
+    const tool=this.makeBody(type,WIDTH+PHYSICS.radius+2,y,(this.random()-.5)*1.5,'entering');
+    tool.vx=-PHYSICS.entrySpeed;tool.spin=(this.random()-.5)*2;this.bodies.push(tool);return tool;
+  }
+  // A one-for-one emergency supply exchange. Never replace a held, incoming
+  // or flying tool, and never emit a projectile result or change the score.
+  exchange(id,type){
+    if(!TOOLS.includes(type)||this.bodies.length!==PHYSICS.maxTools||this.bodies.some(b=>b.state==='entering'))return null;
+    const index=this.bodies.findIndex(b=>b.id===id&&b.state==='tray'&&b.type!==type);if(index<0)return null;
+    const [old]=this.bodies.splice(index,1);const incoming=this.spawn(type);
+    if(!incoming){this.bodies.splice(index,0,old);return null;}
+    return {old,incoming};
   }
   holdAt(x,y){
     if(this.held)return null;let best=null,d=Infinity;
