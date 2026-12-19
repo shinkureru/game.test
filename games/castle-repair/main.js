@@ -1,6 +1,6 @@
 import {ROOM_LAYOUT,fitScale} from './layout.js?v=0.07.0';
 import {makeBackdrop,torch,banner,rect} from './art.js?v=0.07.0';
-import {createLighting,TORCHES} from './lighting.js?v=0.07.0';
+import {createLighting,TORCHES,renderAtmosphere} from './lighting.js?v=0.08.0';
 import {ToolPhysics,PHYSICS} from './tool-physics.js?v=0.07.0';
 import {bindSwipe} from './tool-input.js?v=0.07.0';
 import {renderTools} from './tool-render.js?v=0.07.0';
@@ -72,7 +72,8 @@ function render(t){
   ctx.drawImage(backdrop,0,0);const ambient=reduce.matches?0:t;
   banner(ctx,48,128,ambient);banner(ctx,176,142,ambient,1);banner(ctx,48,286,ambient,1);
   renderVisitors(ctx,visitors,t,reduce.matches,id=>repairs.progress(id),repairFx);
-  light(ctx,ambient);
+  light(ctx,ambient,stage.index);
+  renderAtmosphere(ctx,ambient,stage.index,reduce.matches);
   for(const [i,p] of TORCHES.entries()){torch(ctx,p.x,p.y,ambient,i*5);for(let n=0;n<4;n++){const phase=(ambient*.72+n*.24+i*.19)%1;ctx.globalAlpha=(1-phase)*.75;rect(ctx,p.x+Math.sin(phase*5+i+n)*4,p.y-5-phase*15,1,1,'#f7ba71');}ctx.globalAlpha=1;}
   renderTools(ctx,physics,aim,effects,t,reduce.matches,(roomId,type)=>repairs.preview(roomId,type));
   renderRepairEffects(ctx,repairFx,t,reduce.matches);
