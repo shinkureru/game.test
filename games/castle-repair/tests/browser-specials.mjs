@@ -9,7 +9,7 @@ try{
  await page.evaluate(async()=>{
   const {ToolPhysics,PHYSICS}=await import('./tool-physics.js?v=0.14.4');
   const {bindSwipe}=await import('./tool-input.js?v=0.12.2');
-  const {renderTools}=await import('./tool-render.js?v=0.14.6');
+  const {renderTools}=await import('./tool-render.js?v=0.14.7');
   const {makeBackdrop}=await import('./art.js?v=0.11.5');
   const c=document.createElement('canvas');c.width=204;c.height=430;
   c.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:374px;height:788.333px;z-index:99999;image-rendering:pixelated;touch-action:none';
@@ -44,6 +44,11 @@ try{
    window.specialProbe.binding.dispose();window.specialProbe.canvas.remove();
    const {ScoreBook}=await import('./score-system.js?v=0.14.6');
    const {createScoreUI}=await import('./score-render.js?v=0.14.6');
+   const {StageSession}=await import('./stage-system.js?v=0.14.4');
+   const {createStageUI}=await import('./stage-render.js?v=0.13.1');
+   const session=new StageSession();session.start();session.award(1);session.award(2);
+   session.advance(34,{correct:5,completed:2,wrong:0,unavailable:0,miss:0,specialCompleted:1,royalCompleted:1,royalSeals:1,precisionPips:1,supplyTokens:1});
+   const stageUI=createStageUI(document.querySelector('#surface'),session,()=>{});stageUI.results();stageUI.update(34);
    const score=new ScoreBook({recordKey:'castle-repair.browser-fixture'}).record(
     {round:1,index:0,correct:5,completed:2,wrong:0,unavailable:0,miss:0,bonus:4,specialCompleted:1,royalCompleted:1,royalSeals:1,precisionPips:1,supplyTokens:1},
     {token:1,correct:5,errors:0,localPeak:5,current:5,best:5,stageBreaks:0});
@@ -51,7 +56,7 @@ try{
    const ui=createScoreUI(document.querySelector('#surface'),{reduced:()=>true});ui.setVisible(true);ui.show(score);
  });
  const summary=page.locator('#scoreSpecialSummary');assert.match(await summary.textContent(),/王印 \+150/);
- assert(await summary.isVisible());
+ assert(await summary.isVisible());assert.equal(await page.locator('#modalTitle').textContent(),'時間到！');
  const summaryBox=await summary.boundingBox(),surfaceBox=await page.locator('#surface').boundingBox();
  assert(summaryBox&&surfaceBox);assert(summaryBox.y+summaryBox.height<=surfaceBox.y+surfaceBox.height);
  await page.screenshot({path:'/tmp/castle-special-score.png'});

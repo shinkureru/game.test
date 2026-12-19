@@ -37,3 +37,7 @@
 - v0.14.5 remote Node regression 50511454530 success; browser 50511454584 success (all original, blessing and emulated actual touch checks). Artifact 17319171970 inspected; precision badge fixture distinct.
 - Revised 24 full stages: 3,245 completions, 90 modifiers issued, 20 precision pips, 39 supply tokens, 24 royal completions including 11 paid seals, zero errors, max 596s. Added seal mark persistence/abandonment check and assert natural seal grants. All stages end, caps and score consistency hold.
 - v0.14.6 full regression 108 tests; latest CI and visual artifacts tracked in PR #18. Actual mobile hand feel and audio still unverified.
+
+## v0.14.7 visual acceptance polish
+- v0.14.6 remote regression 50511865730 and browser 50511865801 succeeded. Artifact 17319456885 inspected: three modifier badges and score summary all rendered within portrait; test-only score fixture used ready header, corrected to drive actual stage results UI. Supply arrow looked too much like precision cross, replaced with distinct horizontal arrow. No gameplay changes.
+- Latest v0.14.7 CI status and screenshots recorded in PR #18; physical device and human audio/tuning remain blocked.

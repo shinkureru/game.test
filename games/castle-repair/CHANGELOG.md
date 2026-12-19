@@ -43,3 +43,6 @@
 
 ## v0.14.6 — Royal seal usability
 - Reserve one of four modifier slots for a matching royal refill, mark on any correct hit and award +150 only on completion. Natural stress now 11 seal finishes; remain bounded and preserve true combo/score. Add actual browser score summary and all three badge screenshots.
+
+## v0.14.7 — Visual verification polish
+- Supply badge changed to directional arrow, visually distinct from precision. Browser score fixture uses actual results UI header. Record v0.14.6 CI/artifact evidence; no gameplay/audio changes.

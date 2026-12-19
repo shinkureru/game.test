@@ -30,7 +30,7 @@ export function drawSpecialBadge(ctx,tool,t,reduced){
   rect(ctx,x-4,y-4,8,8,'#172332');
   if(tool.effect==='precision'){rect(ctx,x-1,y-3,2,6,effect.color);rect(ctx,x-3,y-1,6,2,effect.color);}
   else if(tool.effect==='seal'){rect(ctx,x-3,y+1,6,2,effect.color);for(let i=0;i<3;i++)rect(ctx,x-3+i*2,y-3,1,4,effect.color);}
-  else{rect(ctx,x-1,y-3,2,6,effect.color);rect(ctx,x-3,y,6,1,effect.color);rect(ctx,x-2,y+1,4,1,effect.color);}
+  else{rect(ctx,x-3,y-1,4,2,effect.color);rect(ctx,x,y-3,1,6,effect.color);rect(ctx,x+1,y-2,1,4,effect.color);rect(ctx,x+2,y-1,1,2,effect.color);}
   ctx.restore();
 }
 function drawHeld(ctx,aim){
