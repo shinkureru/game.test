@@ -1,0 +1,123 @@
+{
+  "checked": "2026-12-19",
+  "policy": "Use fallback until exact selected original and license verified. No network requests. Countdown uses actual linked ID 876010, not displayed 876012.",
+  "events": {
+    "music": {
+      "title": "Five Armies",
+      "author": "Kevin MacLeod",
+      "source": "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100875&lt=",
+      "license": "CC-BY-4.0",
+      "status": "license-verified-original-pending",
+      "selectedFile": null,
+      "fallback": "audio/rush/battle.mp3"
+    },
+    "special": {
+      "title": "09 — Game Show Winner Bell",
+      "author": null,
+      "source": null,
+      "license": null,
+      "status": "identity-or-license-pending",
+      "selectedFile": null,
+      "fallback": "audio/tier30.ogg"
+    },
+    "fever": {
+      "title": "18 — Bonus Points 01",
+      "author": null,
+      "source": null,
+      "license": null,
+      "status": "identity-or-license-pending",
+      "selectedFile": null,
+      "fallback": "audio/tier50.ogg"
+    },
+    "complete": {
+      "title": "Bonus Points 02",
+      "author": null,
+      "source": null,
+      "license": null,
+      "status": "identity-or-license-pending",
+      "selectedFile": null,
+      "fallback": "audio/rush/complete.ogg"
+    },
+    "grade": {
+      "title": "787907",
+      "author": "modusmogulus",
+      "source": "https://freesound.org/people/modusmogulus/sounds/787907/",
+      "license": null,
+      "status": "identity-or-license-pending",
+      "selectedFile": null,
+      "fallback": "audio/tier100.ogg"
+    },
+    "end": {
+      "title": "Electronic Victory Sound",
+      "author": "yokomatsuko",
+      "source": "https://freesound.org/people/yokomatsuko/sounds/856038/",
+      "license": "CC0-1.0",
+      "status": "license-verified-original-pending",
+      "selectedFile": null,
+      "fallback": "audio/rush/end.ogg"
+    },
+    "results": {
+      "title": "bagpipe-victory.mp3",
+      "author": "rivermagic321",
+      "source": "https://freesound.org/people/rivermagic321/sounds/481061/",
+      "license": "CC0-1.0",
+      "status": "license-verified-original-pending",
+      "selectedFile": null,
+      "fallback": "audio/town.mp3"
+    },
+    "impact": {
+      "title": "Family Friendly Inspect Sound",
+      "author": "LilMati",
+      "source": "https://freesound.org/people/LilMati/sounds/657948/",
+      "license": "CC0-1.0",
+      "status": "license-verified-original-pending",
+      "selectedFile": null,
+      "fallback": "audio/rush/impact.ogg"
+    },
+    "ui": {
+      "title": "UI click",
+      "author": "Ranner",
+      "source": "https://freesound.org/people/Ranner/sounds/487588/",
+      "license": "CC0-1.0",
+      "status": "license-verified-original-pending",
+      "selectedFile": null,
+      "fallback": "audio/pickup.ogg"
+    },
+    "throw": {
+      "title": "Menu Scroll/ Selection Sound",
+      "author": "CS279",
+      "source": "https://freesound.org/people/CS279/sounds/200469/",
+      "license": "CC0-1.0",
+      "status": "license-verified-original-pending",
+      "selectedFile": null,
+      "fallback": "audio/rush/throw.ogg"
+    },
+    "abandon": {
+      "title": "Retro_UI_Click_81",
+      "author": "SignatureSoundsOrg",
+      "source": "https://freesound.org/people/SignatureSoundsOrg/sounds/881012/",
+      "license": "CC0-1.0",
+      "status": "license-verified-original-pending",
+      "selectedFile": null,
+      "fallback": "audio/error.ogg"
+    },
+    "tick": {
+      "title": "Starry_UI_Click_63",
+      "author": "SignatureSoundsOrg",
+      "source": "https://freesound.org/people/SignatureSoundsOrg/sounds/876010/",
+      "license": "CC0-1.0",
+      "status": "license-verified-original-pending",
+      "selectedFile": null,
+      "fallback": "audio/rush/tick.ogg"
+    },
+    "pickup": {
+      "title": "Puzzle piece rotation (counterclockwise)",
+      "author": "el_boss",
+      "source": "https://freesound.org/people/el_boss/sounds/560701/",
+      "license": "CC0-1.0",
+      "status": "license-verified-original-pending",
+      "selectedFile": null,
+      "fallback": "audio/rush/pickup.ogg"
+    }
+  }
+}

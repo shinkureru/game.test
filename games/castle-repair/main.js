@@ -1,42 +1,44 @@
 import {ROOM_LAYOUT,fitScale} from './layout.js?v=0.10.2';
+import {createExterior} from './exterior.js?v=0.12.6';
 import {makeBackdrop,torch,banner,rect,drawTool} from './art.js?v=0.11.5';
 import {createLighting,TORCHES,renderAtmosphere} from './lighting.js?v=0.11.5';
 import {PHYSICS} from './tool-physics.js?v=0.11.2';
-import {createRepairLoop} from './repair-loop.js?v=0.11.2';
-import {bindSwipe} from './tool-input.js?v=0.11.2';
-import {activeImpacts} from './impact-render.js?v=0.11.4';
-import {renderTools} from './tool-render.js?v=0.11.4';
+import {createRepairLoop} from './repair-loop.js?v=0.12.7';
+import {bindSwipe} from './tool-input.js?v=0.12.2';
+import {activeImpacts} from './impact-render.js?v=0.12.7';
+import {renderTools} from './tool-render.js?v=0.12.7';
 import {TOOL_CUES,demandMatch} from './tool-cues.js?v=0.11.3';
 import {TOOL_NAMES} from './items.js?v=0.11.3';
-import {OUTCOME} from './repair-system.js?v=0.11.2';
-import {ROOM_STATES} from './visitors.js?v=0.11.2';
-import {renderVisitors,createVisitorBubbles} from './visitor-render.js?v=0.11.4';
+import {OUTCOME} from './repair-system.js?v=0.12.4';
+import {ROOM_STATES} from './visitors.js?v=0.12.4';
+import {renderVisitors,createVisitorBubbles} from './visitor-render.js?v=0.12.7';
 import {RepairEffects,renderRepairEffects} from './repair-effects.js?v=0.11.4';
-import {StageSession,STAGE_STATE} from './stage-system.js?v=0.11.2';
-import {createStageUI} from './stage-render.js?v=0.10.0';
-import {ComboTracker} from './combo-system.js?v=0.10.0';
+import {StageSession,STAGE_STATE} from './stage-system.js?v=0.12.5';
+import {createStageUI} from './stage-render.js?v=0.12.7';
+import {ComboTracker} from './combo-system.js?v=0.12.7';
 import {createComboUI} from './combo-render.js?v=0.07.0';
-import {CastleAudio} from './audio-system.js?v=0.11.6';
-import {ScoreBook} from './score-system.js?v=0.10.0';
-import {createScoreUI} from './score-render.js?v=0.10.1';
+import {CastleAudio} from './audio-system.js?v=0.12.7';
+import {ScoreBook} from './score-system.js?v=0.12.5';
+import {createScoreUI} from './score-render.js?v=0.12.5';
 const audio=new CastleAudio();
 const stage=new StageSession(),combo=new ComboTracker(),scores=new ScoreBook();
 const surface=document.querySelector('#surface');
 const canvas=document.querySelector('#world'),ctx=canvas.getContext('2d',{alpha:false});
 ctx.imageSmoothingEnabled=false;
-const backdrop=makeBackdrop(),light=createLighting();
+const backdrop=makeBackdrop(),light=createLighting(),exterior=createExterior();
 const embedded=window.parent!==window;
 let tabActive=!embedded,frame=0,last=0,elapsed=0,aim=null,effects=[],statusUntil=0;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const comboUI=createComboUI(surface,combo,()=>reduce.matches);
 const scoreUI=createScoreUI(surface,{reduced:()=>reduce.matches,onCue:(cue,rank)=>{
-  audio.play(cue==='row'?'tick':rank==='SS'?'tier100':rank==='S'?'tier50':rank==='A'||rank==='B'?'tier30':'complete');
+  audio.play(cue==='row'?'row':'grade');
 }});
 let comboTime=0,stageToken=0;
 const status=document.querySelector('#status'),hitCount=document.querySelector('#hitCount'),missCount=document.querySelector('#missCount'),toolCount=document.querySelector('#toolCount'),deliveryCount=document.querySelector('#deliveryCount');
 const roomLabels=new Map(ROOM_LAYOUT.map(r=>[r.id,document.querySelector('[data-room-state="'+r.id+'"]')]));
 const showBubbles=createVisitorBubbles(document.querySelector('#visitorBubbles'));
 let loop,repairs,visitors,physics,input,repairFx;
+const feverPanel=document.querySelector('#feverPanel'),feverFill=document.querySelector('#feverFill'),feverText=document.querySelector('#feverText');
 const IDLE='依照房間需求的工具滑出';
 const queueLabels=new Map(ROOM_LAYOUT.map(r=>[r.id,document.querySelector('[data-queue-room="'+r.id+'"]')]));
 const orderLabels=new Map(ROOM_LAYOUT.map(r=>[r.id,document.querySelector('[data-order-room="'+r.id+'"]')]));
@@ -51,8 +53,9 @@ for(const r of ROOM_LAYOUT){
 function say(message,seconds=0){if(status.textContent!==message)status.textContent=message;statusUntil=seconds?elapsed+seconds:0;}
 const audioButtons={music:document.querySelector('#musicToggle'),effects:document.querySelector('#effectsToggle')};
 function updateAudioButtons(){for(const [channel,button] of Object.entries(audioButtons)){button.setAttribute('aria-pressed',String(audio[channel]));button.textContent=(channel==='music'?'音樂':'音效')+' '+(audio[channel]?'開':'關');}}
-for(const [channel,button] of Object.entries(audioButtons))button.addEventListener('click',()=>{audio.toggle(channel);audio.unlock();updateAudioButtons();audio.play('pickup');});
+for(const [channel,button] of Object.entries(audioButtons))button.addEventListener('click',()=>{audio.toggle(channel);audio.unlock();updateAudioButtons();});
 updateAudioButtons();
+surface.addEventListener('click',e=>{if(e.target.closest('button:not(:disabled)')){audio.unlock();audio.play('ui');}},true);
 const stageUI=createStageUI(surface,stage,()=>{
   if(stage.state===STAGE_STATE.results){if(!scoreUI.complete||!stage.next())return;scoreUI.hide();prepareStage();}
   if(!stage.start())return;
@@ -67,14 +70,14 @@ function prepareStage(){
   input?.dispose();input=null;elapsed=0;last=0;aim=null;effects=[];statusUntil=0;repairFx=new RepairEffects();
   const difficulty=stage.difficulty;
   const token=++stageToken;comboUI.clearTransient();
-  loop=createRepairLoop({difficulty,onVisitor:event=>audio.visitor(event),
+  loop=createRepairLoop({difficulty,onFever:event=>{if(event.kind==='start'){audio.play('fever');say('FEVER！ 分數 ×2',1.5);}},onVisitor:event=>{audio.visitor(event);if(event.kind==='abandoned')say('客人等不及了…',1.1);},
     onExchange:event=>{effects.push({...event,time:elapsed});if(!aim)say('補給調度 · '+TOOL_NAMES[event.type],1.1);audio.play('pickup');},
     onRepair:event=>{
     effects.push({...event,time:elapsed});repairFx.add(event,elapsed);updateStats();
     const comboEvent=combo.record(token,event);comboUI.onEvent(comboEvent,comboTime);audio.repair(event,comboEvent);
     if(event.outcome===OUTCOME.complete){
       if(stage.award(event.visitorId))stageUI.flash(elapsed);
-      say('完工！ · '+event.item.name,1.8);
+      say((event.special?'特殊委託！ +250分 · ':'完工！ · ')+event.item.name,1.8);
     }else if(event.outcome===OUTCOME.correct)say(event.item.name+' · '+event.points+'/'+event.required,1.3);
     else if(event.outcome===OUTCOME.wrong)say('工具不符 · 需要'+TOOL_NAMES[event.item.tool],1.8);
     else if(event.outcome===OUTCOME.unavailable)say('此房間尚未待修',1.5);
@@ -87,12 +90,13 @@ function prepareStage(){
 function enableInput(){
   if(input)return;
   input=bindSwipe(canvas,physics,{onAim:next=>{
-    if(next&&!aim)audio.play('pickup');aim=next;if(next)say(TOOL_NAMES[next.tool.type]+' · 朝目標滑開');else if(!statusUntil)say(IDLE);
+    if(next&&!aim)audio.play('pickup');aim=next;if(next)say(TOOL_NAMES[next.tool.type]+' · 立即滑出');else if(!statusUntil)say(IDLE);
   },onLaunch:()=>{audio.play('throw');say('工具飛行中…',.8);},onCancel:()=>say(IDLE)});
 }
 function fit(){input?.cancel();surface.style.setProperty('--fit',String(fitScale(innerWidth,innerHeight)));}
 function render(t){
   ctx.drawImage(backdrop,0,0);const ambient=reduce.matches?0:t;
+  exterior(ctx,ambient,stage.index,reduce.matches);
   for(const [i,r] of ROOM_LAYOUT.entries())banner(ctx,r.x+(i===1?56:12),r.y+5,ambient,i===0?0:1);
   renderVisitors(ctx,visitors,t,reduce.matches,id=>repairs.progress(id),repairFx);
   light(ctx,ambient,stage.index);
@@ -102,12 +106,20 @@ function render(t){
   renderRepairEffects(ctx,repairFx,t,reduce.matches);
   showBubbles(visitors);
   comboUI.render(comboTime);
+  const {fever}=loop;feverPanel.dataset.active=String(fever.active);
+  const feverLabel=fever.active?'×2 · '+Math.ceil(fever.remaining)+'s':fever.chain+'/5';
+  if(feverText.textContent!==feverLabel)feverText.textContent=feverLabel;
+  feverFill.style.transform='scaleX('+(fever.active?fever.remaining/8:fever.chain/5)+')';
   for(const r of ROOM_LAYOUT){
     const v=visitors.get(r.id),state=v?.state??'empty',el=roomLabels.get(r.id),label=orderLabels.get(r.id);
     if(el.dataset.state!==state){el.dataset.state=state;el.textContent=ROOM_STATES[state];}
     const queue=queueLabels.get(r.id),count=visitors.queueCount(r.id);if(queue.dataset.count!==String(count)){queue.dataset.count=String(count);queue.textContent='候 '+count;queue.setAttribute('aria-label','排隊 '+count+' 人');}
     const visible=state==='waiting'||state==='collecting';label.hidden=!visible;
     if(visible){
+      const patience=state==='waiting'?Math.max(0,v.patience):10;
+      label.dataset.special=String(!!v.special);
+      label.dataset.patience=patience<=3?'urgent':patience<=5?'warning':'normal';
+      label.style.setProperty('--patience',String(Math.ceil(patience*10)/100));
       const points=repairs.progress(r.id),type=v.item.tool,cue=TOOL_CUES[type],match=demandMatch(v,aim?.tool.type);
       if(label.dataset.match!==match)label.dataset.match=match;
       if(label.dataset.tool!==type){
@@ -130,8 +142,8 @@ function finishStage(){
   input?.dispose();input=null;physics.flights.length=0;aim=null;
   const result=combo.endStage(stageToken),score=scores.record(stage.lastResult,result);
   if(!score)throw new Error('Score stage lifecycle mismatch');
-  stageUI.update(elapsed);stageUI.results();surface.dataset.running='false';audio.setState(tabActive&&!document.hidden,false);audio.play('end');
-  scoreUI.show(score);
+  stageUI.update(elapsed);stageUI.results();surface.dataset.running='false';audio.setState(tabActive&&!document.hidden,false);
+  audio.beginResults(tabActive&&!document.hidden);scoreUI.show(score);
 }
 function tick(now){
   frame=0;if(!tabActive||document.hidden||stage.state!==STAGE_STATE.running)return;
@@ -151,7 +163,7 @@ function tick(now){
   if(stage.state===STAGE_STATE.running)frame=requestAnimationFrame(tick);
 }
 function sync(){
-  audio.setState(tabActive&&!document.hidden,stage.state===STAGE_STATE.running);
+  audio.setState(tabActive&&!document.hidden,stage.state===STAGE_STATE.running,stage.state===STAGE_STATE.results);
   scoreUI.setVisible(tabActive&&!document.hidden);
   if(tabActive&&!document.hidden&&stage.state===STAGE_STATE.running){enableInput();if(!frame){last=0;frame=requestAnimationFrame(tick);}}
   else{input?.dispose();input=null;if(frame)cancelAnimationFrame(frame);frame=0;last=0;}

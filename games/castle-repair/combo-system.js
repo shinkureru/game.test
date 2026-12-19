@@ -1,4 +1,4 @@
-import {OUTCOME} from './repair-system.js';
+import {OUTCOME} from './repair-system.js?v=0.12.4';
 
 export const COMBO_THRESHOLDS=Object.freeze([30,50,100]);
 export function comboTier(count){return count>=100?3:count>=50?2:count>=30?1:0;}

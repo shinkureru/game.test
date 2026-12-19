@@ -64,3 +64,8 @@ Kenney CC0 samples, same pinned mirror and SOURCES.md above. Original pack pages
 | tick.ogg | interface-sounds/tick_002.ogg |
 
 Original SHA-1 Git blob hashes verified against GitHub; files parse with ffprobe. Actual listening and device loudness tuning still require human playtest.
+
+## v0.12.1 selected audio (not yet active)
+See audio/manifest.json for exact URLs and status. The official Five Armies track by Kevin MacLeod is CC BY 4.0: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100875 . Eight linked Freesound pages explicitly show CC0; original downloads require login. 787907 could not be retrieved; the three numbered audition files need exact source IDs. No selected audio file has been substituted or downloaded. New events use existing documented local CC0 assets only. Results use legacy Town Theme, one-shot; score grade uses legacy tier100; UI uses legacy pickup; special/FEVER use legacy tier30/tier50; abandonment uses legacy error; tally uses legacy tick. No new binaries or synthetic audio.
+
+The shared tab switch now uses legacy CC0 `audio/pickup.ogg`; game 01 internal UI and audio remain unchanged. Result music starts after the existing reveal cue (~1.8 sec); recheck this delay against the selected original when acquired. User audition names alone are ambiguous, so no unrelated sound with a matching title was assumed to be the same asset.

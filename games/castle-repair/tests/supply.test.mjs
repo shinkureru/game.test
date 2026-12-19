@@ -56,7 +56,7 @@ test('full incompatible inventory exchanges one idle tool, protects held tool an
   assert.equal(director.advance(.34),null);const event=director.advance(.02);
   assert(event);assert.equal(event.type,'hammer');assert.equal(p.bodies.length,6);assert.equal(p.held.id,held.id);
   assert.equal(p.bodies.filter(b=>b.state==='entering').length,1);assert.equal(exchanges.length,1);
-  assert.deepEqual(flow.visitors.map(v=>[v.id,v.item.id]),before);assert.deepEqual(repair.stats,{correct:0,wrong:0,unavailable:0,miss:0,completed:0});
+  assert.deepEqual(flow.visitors.map(v=>[v.id,v.item.id]),before);assert.deepEqual(repair.stats,{correct:0,wrong:0,unavailable:0,miss:0,completed:0,abandoned:0,specialCompleted:0});
   assert.equal(director.advance(5),null);assert.equal(exchanges.length,1);
   for(let i=0;i<60;i++)p.advance(1/120);assert(p.bodies.some(b=>b.type==='hammer'&&b.state==='tray'));
   assert.equal(director.advance(5),null);
@@ -92,7 +92,7 @@ function smartThrow(loop){
     const hit=firstRoomHit(f.x,f.y,f.x+f.vx*(PHYSICS.flightLife-f.age),f.y+f.vy*(PHYSICS.flightLife-f.age));
     if(hit&&repairs.preview(hit.room.id,f.type)===OUTCOME.correct)committed.set(hit.room.id,(committed.get(hit.room.id)||0)+1);
   }
-  const orders=visitors.activeVisitors.filter(v=>v.state==='waiting'&&repairs.progress(v.room.id)+(committed.get(v.room.id)||0)<3)
+  const orders=visitors.activeVisitors.filter(v=>v.state==='waiting'&&v.patience>1&&repairs.progress(v.room.id)+(committed.get(v.room.id)||0)<3)
     .sort((a,b)=>repairs.progress(b.room.id)-repairs.progress(a.room.id));
   for(const v of orders){
     const b=p.bodies.find(b=>b.state==='tray'&&b.type===v.item.tool);if(!b)continue;

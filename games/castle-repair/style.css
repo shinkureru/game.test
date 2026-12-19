@@ -69,7 +69,7 @@
 .tally-row>span{font-size:12px;font-weight:700;color:#d9d6bd}.tally-row>small{font:11px/1.2 system-ui,sans-serif;color:#a9b6b6;text-align:right;overflow-wrap:anywhere}.tally-row>strong{font:800 15px/1.2 ui-monospace,monospace;text-align:right;color:#efdfb3;overflow-wrap:anywhere}
 .tally-row[data-phase=pending]{opacity:.48}.tally-row[data-phase=active]{border-color:#bd9e62;background:#2b322e;box-shadow:inset 3px 0 #d6ad69}.tally-row[data-phase=active]>strong{color:#ffe8a3}
 #tally-errors>strong{color:#f4a399}
-.result-facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:9px 0}
+.result-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:9px 0}
 .result-facts>div,.score-totals>div{min-width:0;display:grid;gap:3px;padding:6px 4px;background:#101c23;border:1px solid #384b4d;text-align:center}
 .result-facts span,.score-totals span{font-size:10px;line-height:1.3;color:#bfc4b4}.result-facts strong,.score-totals strong{font:800 17px/1.15 ui-monospace,monospace;color:#f3d090;overflow-wrap:anywhere}
 #scoreBonus{color:#a8dfae}#scoreCurrentCombo,#scoreBestCombo{color:#dbb9ff}
@@ -120,3 +120,30 @@
 .order-label[data-match=match]{background:#203040f7;border-color:var(--tool-color);box-shadow:0 0 7px var(--tool-color),0 0 16px color-mix(in srgb,var(--tool-color) 45%,transparent),inset 0 0 8px color-mix(in srgb,var(--tool-color) 35%,transparent),0 2px #101820}
 .order-label[data-match=match] .need-icon{filter:drop-shadow(0 0 3px var(--tool-color))}
 .order-label[data-match=other]{opacity:.81}
+
+/* Patience is a narrow room-order edge gauge, not a new aiming guide. */
+.order-label::after{content:"";position:absolute;left:0;bottom:-3px;height:2px;width:100%;background:#7bbba0;transform-origin:left;transform:scaleX(var(--patience,1));pointer-events:none}
+.order-label[data-patience=warning]::after{background:#ffcd75;height:3px}
+.order-label[data-patience=urgent]::after{background:#ff7474;height:3px;box-shadow:0 0 5px #ff7474}
+
+.order-label[data-special=true]{border-top-color:#ffdb80;border-right-color:#ffdb80}
+.order-label[data-special=true] .need-item{color:#ffdc83}
+
+#feverPanel{position:absolute;left:231px;top:636px;width:160px;pointer-events:none;font:800 10px/1.1 system-ui,sans-serif;color:#d4c5a4}
+#feverPanel>span{display:flex;justify-content:space-between;letter-spacing:1px}
+#feverPanel b{letter-spacing:0;white-space:nowrap}
+.fever-track{height:4px;margin-top:2px;background:#182026;border:1px solid #776d51;overflow:hidden}
+#feverFill{display:block;height:100%;background:#ffd16f;transform-origin:left;transform:scaleX(0)}
+#feverPanel[data-active=true]{color:#fff1bd;text-shadow:0 0 5px #ff8b35}
+#feverPanel[data-active=true] .fever-track{border-color:#f6b85f;box-shadow:0 0 8px #ff9d4c}
+#feverPanel[data-active=true] #feverFill{background:linear-gradient(90deg,#ff875e,#fff5b6);animation:fever-glow .6s alternate infinite}
+@keyframes fever-glow{to{filter:brightness(1.8)}}
+@media(prefers-reduced-motion:reduce){#feverPanel[data-active=true] #feverFill{animation:none}}
+
+/* Compact translucent header leaves the outdoor vista visible below. */
+.stage{top:8px;left:9px;right:9px;height:78px;grid-template-columns:52px 1fr 69px;grid-template-rows:51px 5px;column-gap:9px;padding:6px 9px;background:linear-gradient(110deg,#18232bdc,#171d25d6);border-color:#a2997d;box-shadow:0 3px 0 #1018229e,inset 0 0 0 1px #101822}
+#portrait{width:50px;height:50px}
+.stage h1{font-size:18px;line-height:1.1;margin:3px 0 4px}
+.stage-index i{height:3px;width:13px}
+.clock strong{font-size:20px;line-height:1.3}
+.timebar{height:5px;padding:0}

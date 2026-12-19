@@ -1,11 +1,9 @@
-import {drawTool,rect,poly} from './art.js?v=0.11.3';
+import {drawTool,rect} from './art.js?v=0.11.3';
 import {ROOM_LAYOUT,TRAY} from './layout.js?v=0.10.2';
-import {firstRoomHit,PHYSICS} from './tool-physics.js?v=0.11.2';
-import {OUTCOME} from './repair-system.js';
+import {OUTCOME} from './repair-system.js?v=0.12.4';
 import {TOOL_CUES} from './tool-cues.js?v=0.11.3';
-import {drawRoomBeacon,renderImpact,activeImpacts} from './impact-render.js?v=0.11.4';
+import {drawRoomBeacon,renderImpact,activeImpacts} from './impact-render.js?v=0.12.7';
 function circle(ctx,x,y,r,color,line=1){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.strokeStyle=color;ctx.lineWidth=line;ctx.stroke();}
-function arrow(ctx,x,y,nx,ny,color){poly(ctx,[[x+nx*4,y+ny*4],[x-nx*4-ny*4,y-ny*4+nx*4],[x-nx*2,y-ny*2],[x-nx*4+ny*4,y-ny*4-nx*4]],color);}
 // Highlight valid destinations even before the thumb starts moving. This is
 // feedback only: firstRoomHit still decides the actual destination.
 export function drawTargetHighlights(ctx,aim,preview,t,reduced){
@@ -21,16 +19,9 @@ export function drawTargetHighlights(ctx,aim,preview,t,reduced){
     ctx.restore();
   }
 }
-function drawAim(ctx,aim,preview){
-  if(!aim)return;const {tool,dx,dy}=aim,d=Math.hypot(dx,dy),color=TOOL_CUES[tool.type].color;
-  circle(ctx,tool.x,tool.y,13,color);circle(ctx,tool.x,tool.y,15,'#ecdfab55');
-  if(d<PHYSICS.minSwipe)return;
-  const nx=dx/d,ny=dy/d,hit=firstRoomHit(tool.x,tool.y,tool.x+nx*450,tool.y+ny*450),range=hit?Math.hypot(hit.x-tool.x,hit.y-tool.y):Math.min(100,d*5+35);
-  ctx.save();ctx.globalAlpha=.7;
-  for(let i=18;i<range;i+=9){const a=i/range;ctx.globalAlpha=.8-a*.4;rect(ctx,tool.x+nx*i-1,tool.y+ny*i-1,2,2,color);}
-  ctx.globalAlpha=.95;const arrowDistance=Math.min(30,range);arrow(ctx,tool.x+nx*arrowDistance,tool.y+ny*arrowDistance,nx,ny,color);
-  if(hit){const r=hit.room,outcome=preview(r.id,tool.type),hue=outcome===OUTCOME.correct?color:outcome===OUTCOME.wrong?'#ec9a88':'#a0a8b1';ctx.lineWidth=1;ctx.strokeStyle=hue;ctx.strokeRect(r.x+.5,r.y+.5,r.w-1,r.h-1);circle(ctx,hit.x,hit.y,4,hue,1);}
-  ctx.restore();
+function drawHeld(ctx,aim){
+  if(!aim)return;const {tool}=aim,color=TOOL_CUES[tool.type].color;
+  circle(ctx,tool.x,tool.y,13,color,2);circle(ctx,tool.x,tool.y,15,'#ecdfab88');
 }
 export function renderTools(ctx,physics,aim,effects,t,reduced,preview=()=>OUTCOME.correct){
   drawTargetHighlights(ctx,aim,preview,t,reduced);
@@ -44,7 +35,7 @@ export function renderTools(ctx,physics,aim,effects,t,reduced,preview=()=>OUTCOM
     ctx.globalAlpha=1;drawTool(ctx,b.type,b.x,b.y+hover,angle);
   }
   ctx.restore();
-  drawAim(ctx,aim,preview);
+  drawHeld(ctx,aim);
   if(physics.held){const b=physics.held;drawTool(ctx,b.type,b.x,b.y,0,1.08);}
   for(const f of physics.flights){
     const color=TOOL_CUES[f.type].color;ctx.save();

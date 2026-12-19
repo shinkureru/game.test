@@ -1,6 +1,6 @@
 import {rect} from './art.js';
 import {STAGES} from './layout.js';
-import {ROUND_DURATION,STAGE_STATE} from './stage-system.js?v=0.07.0';
+import {ROUND_DURATION,STAGE_STATE} from './stage-system.js?v=0.12.5';
 
 // Five small original pixel vignettes, each with a unique silhouette/palette.
 const PALETTES=[

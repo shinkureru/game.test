@@ -52,7 +52,7 @@ test('integrated stage loops: genuine tool flights, unique room reservations, ti
       assert.equal(new Set(visitors.activeVisitors.map(v=>v.room.id)).size,visitors.activeVisitors.length);
       assert(p.bodies.length<=6);
       if(s.state===STAGE_STATE.running&&n%24===0&&!p.flights.length){
-        outer:for(const v of visitors.visitors.filter(v=>v.state==='waiting'))for(const b of p.bodies.filter(b=>b.state==='tray'&&b.type===v.item.tool)){
+        outer:for(const v of visitors.visitors.filter(v=>v.state==='waiting'&&v.patience>1))for(const b of p.bodies.filter(b=>b.state==='tray'&&b.type===v.item.tool)){
           for(let a=0;a<360;a+=1){const dx=Math.cos(a*Math.PI/180)*100,dy=Math.sin(a*Math.PI/180)*100;
             if(firstRoomHit(b.x,b.y,b.x+dx*6,b.y+dy*6)?.room.id!==v.room.id)continue;
             if(p.holdAt(b.x,b.y)?.id===b.id){p.release(dx,dy,500);break outer;}p.cancel();

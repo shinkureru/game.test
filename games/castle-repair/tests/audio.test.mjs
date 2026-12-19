@@ -47,3 +47,30 @@ test('tier milestone briefly ducks music, then recovers; next stage resets volum
  advance();audio.repair({type:'hammer',outcome:'complete'},{kind:'tier-up',milestone:50});assert(audio.bgm.volume<before);
  audio.stageStart();assert.equal(audio.bgm.volume,before);
 });
+
+test('result music is isolated from battle and respects visibility and music preference',()=>{
+ const {audio,clips,plays}=setup();audio.setState(true,true);audio.unlock();
+ audio.setState(true,false,true);assert(audio.bgm.paused);assert.equal(plays('town.mp3'),1);assert(!audio.resultMusic.paused);
+ audio.resultMusic.currentTime=4;audio.setState(false,false,true);assert(audio.resultMusic.paused);
+ audio.setState(true,false,true);assert.equal(audio.resultMusic.currentTime,4);
+ audio.toggle('music');assert(clips.every(c=>c.paused));audio.stageStart();assert.equal(audio.resultMusic.currentTime,0);
+});
+test('manifest local fallbacks are present, mapped and do not claim unavailable assets',async()=>{
+ const {readFile,access}=await import('node:fs/promises');
+ const {AUDIO_PATHS}=await import('../audio-catalog.js');
+ const data=JSON.parse(await readFile(new URL('../audio/manifest.json',import.meta.url)));
+ for(const [cue,item] of Object.entries(data.events)){
+  assert.equal(AUDIO_PATHS[cue],'./'+item.fallback);assert.equal(item.selectedFile,null);
+  await access(new URL('../'+item.fallback,import.meta.url));
+ }
+});
+test('result reveal cue precedes music, cancelled on next stage or paused when hidden',()=>{
+ let timer=null,time=100;const clips=[];
+ const makeAudio=src=>{const clip={src,paused:true,ended:false,currentTime:0,play(){this.paused=false;return Promise.resolve();},pause(){this.paused=true}};clips.push(clip);return clip;};
+ const audio=new CastleAudio({makeAudio,now:()=>time,schedule:fn=>{timer=fn;return 1},unschedule:()=>{timer=null}});
+ audio.setState(true,true);audio.unlock();audio.beginResults(true);
+ assert(audio.bgm.paused&&audio.resultMusic.paused);assert(clips.some(c=>c.src.endsWith('/end.ogg')&&!c.paused));
+ audio.setState(false,false,true);const fire=timer;timer=null;fire();assert(audio.resultMusic.paused);
+ audio.setState(true,false,true);assert(!audio.resultMusic.paused);
+ time+=200;audio.beginResults(true);assert(timer);audio.stageStart();assert.equal(timer,null);assert(audio.resultMusic.paused);
+});

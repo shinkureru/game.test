@@ -47,7 +47,7 @@ test('customers keep arriving while orders wait, all queues fill and no waiting 
   const {flow,events}=make();flow.prime();const orders=ROOM_LAYOUT.map(r=>flow.waitingOrder(r.id));
   run(flow,9,1/60,assertOccupancy);assert.equal(flow.visitors.length,12);assert.equal(flow.queuedVisitors.length,9);
   assert(flow.queuedVisitors.every(v=>v.state==='queued'));assert.equal(events.filter(e=>e.kind==='waiting').length,3);
-  run(flow,60,1/60,assertOccupancy);assert.deepEqual(ROOM_LAYOUT.map(r=>flow.waitingOrder(r.id)),orders);
+  for(let n=0;n<7;n++){for(const r of ROOM_LAYOUT)flow.refreshPatience(r.id,flow.get(r.id).id);run(flow,8,1/60,assertOccupancy);}assert.deepEqual(ROOM_LAYOUT.map(r=>flow.waitingOrder(r.id)),orders);
   assert.equal(events.filter(e=>e.kind==='reserved').length,3);assert.equal(events.filter(e=>e.kind==='queued').length,9);
 });
 test('damaged item travels through carry, air, bounce and table states',()=>{

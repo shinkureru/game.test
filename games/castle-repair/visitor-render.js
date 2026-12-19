@@ -1,7 +1,7 @@
-import {drawOrderItem} from './item-render.js';
+import {drawOrderItem} from './item-render.js?v=0.12.7';
 import {rect,poly,worker} from './art.js?v=0.11.3';
 import {ROOM_LAYOUT} from './layout.js?v=0.10.2';
-import {VISITOR,itemPose,visitorSpeech} from './visitors.js?v=0.11.2';
+import {VISITOR,itemPose,visitorSpeech} from './visitors.js?v=0.12.4';
 
 import {drawRepairAction} from './repair-effects.js?v=0.11.4';
 const PALETTES={
@@ -9,11 +9,11 @@ const PALETTES={
   resident:[['#6d9d8d','#a7bc8f','#385e61','#c69469'],['#b57f65','#e2b092','#704c52','#6e453d'],['#7e83ad','#b3b9d5','#484e7d','#b38a61']]
 };
 function npc(c,v,t,reduced,reaction=0){
-  const x=Math.round(v.x),y=Math.round(v.y),moving=['approaching','leaving','queuing'].includes(v.state);
+  const x=Math.round(v.x)+(!reduced&&v.state==='waiting'&&v.patience<=3?Math.round(Math.sin(t*24)):0),y=Math.round(v.y),moving=['approaching','leaving','queuing'].includes(v.state);
   const gait=moving?Math.floor(v.walkDistance/3.5)%4:0,step=moving?(gait===1?2:gait===3?-2:0):0;
   const bob=moving?Math.abs(step)>0?1:0:!reduced&&Math.sin(t*2.7+v.id)>.65?1:0;
   const side=v.facing==='left'||v.facing==='right',dir=v.facing==='right'?1:-1,back=v.facing==='up';
-  const [base,hi,dark,accent]=PALETTES[v.kind][v.variant%3],bodyY=y-14+bob-Math.round(reaction);
+  const [base,hi,dark,accent]=v.special?.palette??PALETTES[v.kind][v.variant%3],bodyY=y-14+bob-Math.round(reaction);
   poly(c,[[x-7,y-2],[x+6,y-2],[x+10,y+2],[x+3,y+5],[x-5,y+4]],'#0b121b99');
   // Legs alternate, torso dips rather than floating above a fixed shadow.
   const legOffset=side?step:0,legLift=side?0:step;
@@ -40,6 +40,14 @@ function npc(c,v,t,reduced,reaction=0){
     rect(c,x-5,bodyY-10,10,4,accent);rect(c,x-5,bodyY-7,2,4,accent);rect(c,x+4,bodyY-7,1,4,accent);
     if(back)rect(c,x-5,bodyY-7,10,6,accent);else if(side){rect(c,x+dir*2,bodyY-4,1,1,'#322632');rect(c,x+dir*5,bodyY-3,1,2,'#eccc9d');}else{rect(c,x-3,bodyY-4,1,1,'#322632');rect(c,x+2,bodyY-4,1,1,'#322632');}
   }
+  if(v.special){
+    if(v.special.id==='wizard'){poly(c,[[x-8,bodyY-9],[x+8,bodyY-9],[x+2,bodyY-17],[x-2,bodyY-15]],dark);rect(c,x-7,bodyY-10,14,2,hi);}
+    if(v.special.id==='merchant'){rect(c,x-6,bodyY-13,12,3,hi);for(let i=0;i<3;i++)rect(c,x-5+i*4,bodyY-16,2,3,hi);}
+    if(v.special.id==='messenger'){rect(c,x+4,bodyY-14,2,8,hi);rect(c,x+3,bodyY-15,6,2,accent);}
+    const lift=reduced?0:Math.round(Math.sin(t*5+v.id)*1);
+    poly(c,[[x,y-35+lift],[x+4,y-31+lift],[x,y-27+lift],[x-4,y-31+lift]],'#ffcf67');
+    rect(c,x,y-32+lift,1,2,'#fff9d9');
+  }
 }
 
 function dust(c,v,reduced){
@@ -50,7 +58,7 @@ function dust(c,v,reduced){
 }
 
 export function renderVisitors(c,flow,t,reduced,progress=()=>0,fx=null){
-  const visitors=flow.visitors,points=v=>v.state==='leaving'?3:flow.get(v.room.id)?.id===v.id?progress(v.room.id):0;
+  const visitors=flow.visitors,points=v=>v.abandoned?0:v.state==='leaving'?3:flow.get(v.room.id)?.id===v.id?progress(v.room.id):0;
   // Static tabletop objects sit above the furniture but below nearby actors.
   for(const v of visitors){const p=itemPose(v);if(p?.mode==='table'){rect(c,p.x-7,p.y+3,14,3,'#241e23aa');drawOrderItem(c,v.item.id,p,points(v));}dust(c,v,reduced);}
   // Feet are the depth key, including the fixed repairers; NPCs cannot stand in front of a sprite and render behind it.

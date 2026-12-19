@@ -7,14 +7,15 @@ export const OUTCOME=Object.freeze({correct:'correct',complete:'complete',wrong:
 export class RepairSystem{
   constructor(flow,{onEvent=()=>{}}={}){
     this.flow=flow;this.onEvent=onEvent;this.orders=new Map();this.resolved=new Set();
-    this.stats={correct:0,wrong:0,unavailable:0,miss:0,completed:0};
+    this.stats={correct:0,wrong:0,unavailable:0,miss:0,completed:0,abandoned:0,specialCompleted:0};
   }
   progress(roomId){
     const v=this.flow.get(roomId),order=this.orders.get(roomId);
     return v&&order?.visitorId===v.id?order.points:0;
   }
   onVisitorEvent(event){
-    if(event.kind==='reserved'||event.kind==='released'){
+    if(event.kind==='abandoned')this.stats.abandoned++;
+    if(event.kind==='reserved'||event.kind==='released'||event.kind==='abandoned'){
       const order=this.orders.get(event.roomId);
       if(event.kind==='reserved'||order?.visitorId===event.visitorId)this.orders.delete(event.roomId);
     }
@@ -33,13 +34,14 @@ export class RepairSystem{
       points++;
       this.orders.set(result.roomId,{visitorId:order.id,points});
       this.stats.correct++;
+      this.flow.refreshPatience?.(result.roomId,order.id);
       if(points===REQUIRED_HITS){
         // Complete exactly once. The flow transitions synchronously into collecting.
         if(!this.flow.complete(result.roomId,order.id))throw new Error('Repair completion lost its waiting order');
-        this.stats.completed++;outcome=OUTCOME.complete;
+        this.stats.completed++;if(order.special)this.stats.specialCompleted++;outcome=OUTCOME.complete;
       }
     }else this.stats[outcome]++;
-    const event=Object.freeze({...result,outcome,visitorId:order?.id??null,item:order?.item??null,points,required:REQUIRED_HITS});
+    const event=Object.freeze({...result,outcome,visitorId:order?.id??null,item:order?.item??null,special:order?.special??null,points,required:REQUIRED_HITS});
     this.onEvent(event);return event;
   }
   // Includes orders on their way to the table, so supplies can arrive early.
