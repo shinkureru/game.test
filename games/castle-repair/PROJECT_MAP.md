@@ -17,3 +17,5 @@
 | Workshop presentation / lifecycle | workshop-ui.js, workshop-art.js, main.js, score-render.js, index.html, style.css | workshop, browser-workshop |
 
 Run from root: node --test games/castle-repair/tests/NAME.test.mjs. Full: node --test games/castle-repair/tests/*.test.mjs.
+
+Events/achievement candidates: event-catalog.js, achievement-catalog.js, EVENTS.md; tests/events.test.mjs. No runtime integration yet.
