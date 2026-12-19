@@ -92,5 +92,13 @@ export function drawTool(c,type,x,y,angle=0,scale=1){
 }
 // Worker sprite: feet remain planted during breathing; torso bends by one pixel.
 export function worker(c,r,t,repair){let {x,y}=r.worker;const phase=t*2.6+r.x*.37,low=Math.sin(phase)>.36?1:0,step=repair?Math.floor(t*9)%3:0;const p=r.theme==='forge'?['#a36338','#d29a5e','#49372d']:r.theme==='cloth'?['#517b83','#79b5ae','#2f4c56']:['#72804e','#a1ad71','#434c37'];poly(c,[[x-7,y-1],[x+6,y-1],[x+10,y+4],[x-4,y+4]],'#0b121a88');rect(c,x-5,y-5,4,5,'#2b252b');rect(c,x+1,y-5,4,5,'#2b252b');rect(c,x-6,y-2,5,2,'#644e42');rect(c,x+1,y-2,5,2,'#644e42');let b=y-14+low;rect(c,x-6,b,12,9-low,p[2]);rect(c,x-5,b,10,6,p[0]);rect(c,x-3,b,6,7,p[1]);rect(c,x-4,b+6,8,2,'#583f34');rect(c,x-8,b+1,3,6,'#d2a175');rect(c,x+5,b+1,3,6,'#d2a175');rect(c,x-6,b-9,12,10,'#3a2c2d');rect(c,x-5,b-7,10,7,'#d8aa81');rect(c,x-5,b-9,10,3,'#84654b');rect(c,x-4,b-10,8,2,'#be9965');rect(c,x-3,b-4,1,1,'#2a2b32');rect(c,x+2,b-4,1,1,'#2a2b32');rect(c,x-3,b-1,6,2,'#6f5141');if(repair){rect(c,x-8,b+1-step*2,4,2,'#e1ba8c');drawTool(c,r.theme==='forge'?'hammer':r.theme==='cloth'?'needle':'mallet',x-10,b+1-step*2,-.8+step*.55);}}
-export function torch(c,x,y,t,offset=0){const k=Math.sin(t*11+offset),j=Math.sin(t*17+offset);rect(c,x-2,y+1,5,2,'#c29c61');rect(c,x,y+2,2,5,'#664a35');poly(c,[[x-3,y],[x-2,y-4],[x-1,y-5-k*2],[x+1,y-3],[x+2,y-7-j*2],[x+4,y-1],[x+2,y+2],[x-2,y+2]],'#e08036');rect(c,x-1,y-4,3,5,'#ffbc53');rect(c,x,y-2,2,3,'#fff1a0');}
+export function torch(c,x,y,t,offset=0){
+ const k=Math.sin(t*8.7+offset),j=Math.sin(t*12.5+offset),h=Math.round(8+k*1.7);
+ // Black iron mount and brass cup, layering orange, amber and a white-hot core.
+ rect(c,x-3,y+1,7,3,'#65432f');rect(c,x-2,y+2,5,1,'#db9956');rect(c,x,y+4,2,5,'#644633');
+ poly(c,[[x-4,y],[x-4,y-4],[x-2,y-h+2],[x+Math.round(j),y-h-2],[x+2,y-5],[x+4,y-3],[x+3,y+1],[x-2,y+2]],'#bd4d26');
+ poly(c,[[x-3,y],[x-3,y-4],[x-1,y-h+2],[x+1,y-4],[x+2,y-h+4],[x+3,y-2],[x+2,y+1],[x-2,y+1]],'#ff9a33');
+ poly(c,[[x-2,y],[x-2,y-3],[x,y-6-Math.round(k)],[x+2,y-2],[x+1,y+1]],'#ffd66f');
+ rect(c,x-1,y-3,2,4,'#fff6c4');rect(c,x,y-4,1,2,'#fff9e1');
+}
 export function banner(c,x,y,t,variant=0){rect(c,x-1,y-1,17,2,'#afa484');for(let i=0;i<15;i++){let d=Math.round(Math.sin(t*3+i*.26)*1.2);rect(c,x+i,y+1+d,1,10-Math.floor(Math.abs(i-7)*.38),variant?'#4f777c':'#825273');if(i%4===2)rect(c,x+i,y+3+d,1,3,variant?'#92c0b6':'#bc9a88');}rect(c,x+6,y+3,3,4,'#d0b578');}

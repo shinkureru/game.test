@@ -91,3 +91,7 @@ Prototype v0.10 — timed stage loop, persistent run-wide Combo, licensed audio,
 ### v0.11.4 aim and impact
 - Held matching waiting rooms have a two-line bright frame, wide colored halo, corner markers and slow scanning accents. Aim ray/first wall remains exact; no assist or simulated hitbox change. Nonmatching rooms modestly dim; label glow is static to respect pause, reduced-motion uses a static beacon.
 - Impacts use a 0.58 s bounded 32-event queue, local rings, wall outline and material-specific metal sparks, thread curls, scissor glints or wood chips; wrong/missed attacks remain visibly distinct. No whole-screen shake or strobe, preserving thumb aiming. Repairer/table effects remain separate.
+
+### v0.11.5 castle lighting
+- Five darker blue/black stage ambient masks (0.84–0.90), dim cool window fill, larger warm pools around all five actual torches including both corridors, amber bloom/red bounce/white-hot cores; original 204×430 pixel composition remains intact. Flicker uses bounded continuous functions, embers remain tiny; reduced motion uses frozen time.
+- Cached 96×96 light kernels replace repeated per-frame radial-gradient creation. Stage/tray/room HUD remains unshaded, VFX drawn above light, pointer and room geometry unchanged. Light is a stylized 2D compositing effect, not a ray-traced 3D shadow engine.

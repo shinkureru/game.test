@@ -35,3 +35,12 @@ test('slow beacon pulse is bounded and reduced motion static; rendering balances
    assert.equal(c.depth,0);
  }
 });
+
+import {TORCHES,LIGHT_SOURCES,LIGHT_PALETTES,lightFlicker} from '../lighting.js';
+test('all real torches illuminate the scene; dark palettes and flicker remain bounded',()=>{
+ assert.equal(LIGHT_SOURCES.filter(l=>l.warm).length,TORCHES.length);
+ for(const p of TORCHES)assert(LIGHT_SOURCES.some(l=>l.warm&&l.x===p.x&&l.y===p.y));
+ assert.equal(LIGHT_PALETTES.length,5);
+ for(const p of LIGHT_PALETTES)assert(p.dark>=.83&&p.dark<=.90);
+ for(let t=0;t<10;t+=.05)assert(Math.abs(lightFlicker(t,3))<.07);
+});

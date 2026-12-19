@@ -1,11 +1,64 @@
 import {WIDTH,HEIGHT,ROOM_LAYOUT} from './layout.js?v=0.10.2';
-const lights=ROOM_LAYOUT.map(r=>({...r.light,phase:r.x*.3}));
-lights.push({x:25,y:94,r:42,color:[122,167,202],phase:1},{x:174,y:116,r:47,color:[120,176,213],phase:4},{x:104,y:255,r:54,color:[118,154,192],phase:3},{x:189,y:278,r:37,color:[118,154,192],phase:8});
+// Room pools and the two actual corridor torches. Cool window fill is
+// deliberately dimmer than the warm firelight. All kernels are cached.
 export const TORCHES=[...ROOM_LAYOUT.map(({light:{x,y}})=>({x,y})),{x:112,y:103},{x:101,y:280}];
+export const LIGHT_SOURCES=Object.freeze([
+ ...ROOM_LAYOUT.map(r=>({...r.light,phase:r.x*.3,warm:true,stretch:.96})),
+ {x:112,y:103,r:49,color:[255,142,48],phase:3,warm:true,stretch:1.18},
+ {x:101,y:280,r:53,color:[255,157,55],phase:7,warm:true,stretch:1.18},
+ {x:25,y:94,r:38,phase:1,warm:false,stretch:.82},
+ {x:174,y:116,r:39,phase:4,warm:false,stretch:.85},
+ {x:178,y:278,r:40,phase:8,warm:false,stretch:.82}
+]);
 const forgeY=ROOM_LAYOUT[0].y-121;
-function falloff(c,l,opacity,radius,color){const g=c.createRadialGradient(l.x,l.y,0,l.x,l.y,radius);g.addColorStop(0,`rgba(${color},${opacity})`);g.addColorStop(.3,`rgba(${color},${opacity*.78})`);g.addColorStop(.68,`rgba(${color},${opacity*.27})`);g.addColorStop(1,`rgba(${color},0)`);c.fillStyle=g;c.fillRect(l.x-radius,l.y-radius,radius*2,radius*2);}
-const palettes=[{ambient:[6,10,23],cool:[122,167,202],dark:.68},{ambient:[13,15,29],cool:[143,166,205],dark:.70},{ambient:[4,15,30],cool:[91,156,207],dark:.76},{ambient:[22,12,21],cool:[141,130,172],dark:.74},{ambient:[31,8,22],cool:[193,91,121],dark:.77}];
-export function createLighting(){const a=document.createElement('canvas');a.width=WIDTH;a.height=HEIGHT;const c=a.getContext('2d');return (target,t,stageIndex=0)=>{const p=palettes[stageIndex%5]||palettes[0];c.clearRect(0,0,WIDTH,HEIGHT);c.globalCompositeOperation='source-over';c.fillStyle='rgba('+p.ambient.join(',')+','+p.dark+')';c.fillRect(0,75,WIDTH,340);c.globalCompositeOperation='destination-out';for(const l of lights){const f=(Math.sin(t*5.4+l.phase)+Math.sin(t*10.1+l.phase))*0.025;falloff(c,l,.98+Math.min(f,0),l.r*(1+f),'0,0,0');}c.globalCompositeOperation='source-over';target.drawImage(a,0,0);target.save();target.beginPath();target.rect(0,75,WIDTH,340);target.clip();target.globalCompositeOperation='screen';for(const l of lights){const warm=l.color[0]>200;falloff(target,l,(warm?.34:.19)+Math.sin(t*5+l.phase)*.025,l.r*.8,(warm?l.color:p.cool).join(','));}for(const l of lights.filter(l=>l.color[0]>200)){falloff(target,l,.34+Math.sin(t*7+l.phase)*.055,21,l.color.join(','));}target.restore();};}
+export const LIGHT_PALETTES=Object.freeze([
+ {ambient:[5,9,21],cool:[113,163,204],dark:.84},
+ {ambient:[12,12,25],cool:[143,166,205],dark:.86},
+ {ambient:[3,12,26],cool:[91,156,207],dark:.89},
+ {ambient:[22,9,18],cool:[141,130,172],dark:.87},
+ {ambient:[28,5,17],cool:[193,91,121],dark:.90}
+]);
+const SIZE=96;
+function kernel(color,stops){
+ const a=document.createElement('canvas');a.width=a.height=SIZE;const c=a.getContext('2d');
+ const g=c.createRadialGradient(SIZE/2,SIZE/2,0,SIZE/2,SIZE/2,SIZE/2);
+ for(const [point,alpha] of stops)g.addColorStop(point,'rgba('+color.join(',')+','+alpha+')');
+ c.fillStyle=g;c.fillRect(0,0,SIZE,SIZE);return a;
+}
+function paint(c,img,l,r,opacity,stretch=1){
+ c.globalAlpha=Math.max(0,Math.min(1,opacity));
+ c.drawImage(img,l.x-r,l.y-r*stretch,r*2,r*2*stretch);
+}
+export function lightFlicker(t,phase){return (Math.sin(t*5.4+phase)+Math.sin(t*8.2+phase)*.55+Math.sin(t*2.1+phase)*.35)*.035;}
+export function createLighting(){
+ const a=document.createElement('canvas');a.width=WIDTH;a.height=HEIGHT;const c=a.getContext('2d');
+ const mask=kernel([0,0,0],[[0,1],[.24,.97],[.52,.73],[.78,.29],[1,0]]);
+ const auraStops=[[0,1],[.18,.84],[.42,.43],[.72,.12],[1,0]];
+ const warm=LIGHT_SOURCES.filter(l=>l.warm).map(l=>({...l,aura:kernel(l.color,auraStops)}));
+ const cool=LIGHT_SOURCES.filter(l=>!l.warm),coolKernels=LIGHT_PALETTES.map(p=>kernel(p.cool,auraStops));
+ const core=kernel([255,220,139],[[0,1],[.2,.88],[.52,.45],[1,0]]);
+ const halo=kernel([250,98,24],[[0,.75],[.3,.65],[.65,.22],[1,0]]);
+ return (target,t,stageIndex=0)=>{
+  const idx=stageIndex%LIGHT_PALETTES.length,p=LIGHT_PALETTES[idx]||LIGHT_PALETTES[0];
+  c.clearRect(0,0,WIDTH,HEIGHT);c.globalCompositeOperation='source-over';c.globalAlpha=1;
+  c.fillStyle='rgba('+p.ambient.join(',')+','+p.dark+')';c.fillRect(0,75,WIDTH,340);
+  c.globalCompositeOperation='destination-out';
+  for(const l of warm){const f=lightFlicker(t,l.phase);paint(c,mask,l,l.r*(1+f),.98,l.stretch);}
+  for(const l of cool)paint(c,mask,l,l.r,.60,l.stretch);
+  c.globalAlpha=1;c.globalCompositeOperation='source-over';target.drawImage(a,0,0);
+  target.save();target.beginPath();target.rect(0,75,WIDTH,340);target.clip();
+  target.globalCompositeOperation='screen';
+  for(const l of cool)paint(target,coolKernels[idx]||coolKernels[0],l,l.r,.13,l.stretch);
+  for(const l of warm){
+    const f=lightFlicker(t,l.phase);
+    // Amber pool, hot inner bloom, and reddish lower bounce.
+    paint(target,l.aura,l,l.r*(.88+f),.43+f,l.stretch);
+    paint(target,halo,{x:l.x,y:l.y+8},l.r*.60,.30+f,1.26);
+    paint(target,core,l,16*(1+f),.62+f);
+  }
+  target.restore();
+ };
+}
 
  // Ambient animation is deterministic, bounded and independent of gameplay.
 export function renderAtmosphere(c,t,stageIndex=0,reduced=false){
