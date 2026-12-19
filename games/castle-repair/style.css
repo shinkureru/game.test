@@ -88,3 +88,6 @@
 
 /* Keep room for totals/history during the reveal without spoiling the grade. */
 .score-panel[data-revealed=false] #scoreTarget,.score-panel[data-revealed=false] .score-totals,.score-panel[data-revealed=false] .score-history{visibility:hidden}
+
+/* Keep the result card height fixed when tally controls switch. */
+.stage-actions{display:flex;align-items:stretch;gap:8px;min-height:46px}.stage-actions #stageAction{flex:1;min-width:0;width:auto}.stage-actions .skip-tally{flex:0 0 32%;width:auto;min-height:46px;margin:0;padding:6px 4px}

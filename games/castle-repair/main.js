@@ -15,7 +15,7 @@ import {ComboTracker} from './combo-system.js?v=0.10.0';
 import {createComboUI} from './combo-render.js?v=0.07.0';
 import {CastleAudio} from './audio-system.js?v=0.09.0';
 import {ScoreBook} from './score-system.js?v=0.10.0';
-import {createScoreUI} from './score-render.js?v=0.10.0';
+import {createScoreUI} from './score-render.js?v=0.10.1';
 const audio=new CastleAudio();
 const stage=new StageSession(),combo=new ComboTracker(),scores=new ScoreBook();
 const surface=document.querySelector('#surface');

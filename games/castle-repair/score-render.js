@@ -1,7 +1,7 @@
 import {nextGrade,SCORE_RULES} from './score-system.js?v=0.10.0';
 import {TallyPlayback} from './score-timeline.js?v=0.10.0';
 const fmt=n=>n.toLocaleString('en-US');
-const signed=n=>n<0?'−'+fmt(-n):'+'+fmt(n);
+const signed=n=>n===0?'0':n<0?'−'+fmt(-n):'+'+fmt(n);
 const put=(el,value)=>{if(el.textContent!==value)el.textContent=value;};
 const PALETTE={D:'#a7b8be',C:'#cda482',B:'#87cbab',A:'#85cbfb',S:'#e0b3ff',SS:'#ffe0a0'};
 const intensities={D:8,C:10,B:12,A:16,S:22,SS:28};
