@@ -46,3 +46,10 @@
 
 ## v0.14.7 — Visual verification polish
 - Supply badge changed to directional arrow, visually distinct from precision. Browser score fixture uses actual results UI header. Record v0.14.6 CI/artifact evidence; no gameplay/audio changes.
+
+## v0.15.0–1 — permanent workshop contracts and ledger
+- Separate save key and schema, nine immutable cosmetic catalog entries, exact validation and capped stage rewards. Exclusive Web Locks transactions, revision fencing, stale/duplicate claim rejection, no silent overwrite/migration or nonexclusive fallback. Storage failure leaves base gameplay usable.
+## v0.15.2 — reward session adapter
+- Genuine sealed ScoreBook result, immutable pending claim and retry, per-page identity, untracked fallback, explicit close. No changes to hit counts or stage score.
+## v0.15.3 — playable workshop candidate
+- Ready/result entry, separate credited-token summary, purchase confirmation, owned/equipped banners, return to workshop and unchanged portrait frame. Actual two-tab Web Locks, browser gesture/repair/result/settlement/equip/reload tests added; CI pending. Cache chain corrected. No audio assets or first-game code changed.
