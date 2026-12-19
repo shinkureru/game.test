@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ComboTracker,COMBO_THRESHOLDS,comboTier} from '../combo-system.js';
+import {ScoreBook} from '../score-system.js';
 import {createComboUI,drawComboFX} from '../combo-render.js';
 import {RepairSystem,OUTCOME,chooseSupply} from '../repair-system.js';
 import {VisitorFlow} from '../visitors.js';
@@ -49,7 +50,7 @@ test('streak and tiers persist across stages and round loops; stale stage callba
 test('begin/end stage preserves snapshots, best and breakdown through a break',()=>{
   const c=new ComboTracker();c.beginStage(1);streak(c,1,1,55);c.endStage(1);c.beginStage(2);
   c.record(2,e(1));c.record(2,e(2,OUTCOME.miss));streak(c,2,3,5);const r=c.endStage(2);
-  assert.deepEqual(r,{token:2,start:55,current:3,stagePeak:56,best:56,correct:4,errors:1,stageBreaks:1,totalBreaks:1,tierUps:0,tier:0});
+  assert.deepEqual(r,{token:2,start:55,current:3,stagePeak:56,best:56,correct:4,errors:1,localPeak:3,stageBreaks:1,totalBreaks:1,tierUps:0,tier:0});
   const newRun=new ComboTracker();assert.equal(newRun.count,0);assert.equal(newRun.best,0);
 });
 test('real repair event integration: correct + complete + wrong + unavailable + miss are resolved once',()=>{
@@ -68,7 +69,7 @@ test('real repair event integration: correct + complete + wrong + unavailable + 
   const r=c.endStage(1);assert.equal(r.correct,repair.stats.correct);assert.equal(r.errors,repair.stats.wrong+repair.stats.unavailable+repair.stats.miss);assert.equal(r.stageBreaks,3);
 });
 test('real flight simulation over five stages crosses all three thresholds, preserving timers and supply',()=>{
-  const s=new StageSession(),c=new ComboTracker();let seed=45,total=0;
+  const s=new StageSession(),c=new ComboTracker(),book=new ScoreBook({storage:{}});let seed=45,total=0,totalScore=0;
   const random=()=>((seed=Math.imul(1664525,seed)+1013904223|0)>>>0)/4294967296,ups=[];
   for(let token=1;token<=5;token++){
     assert(s.start());assert(c.beginStage(token));let repair;const d=s.difficulty;
@@ -89,7 +90,8 @@ test('real flight simulation over five stages crosses all three thresholds, pres
     }
     assert.equal(s.state,STAGE_STATE.results);const r=c.endStage(token);
     total+=repair.stats.correct;assert.equal(r.correct,repair.stats.correct);assert.equal(r.errors,0);assert.equal(r.current,total);assert.equal(r.best,total);
-    assert.equal(s.lastResult.bonus,repair.stats.completed*2);assert(s.next());
+    assert.equal(s.lastResult.bonus,repair.stats.completed*2);
+    const result=book.record(s.lastResult,r);assert(result);assert.equal(result.localPeak,r.correct);assert.equal(result.accuracy,100);totalScore+=result.total;assert.equal(result.runTotal,totalScore);assert.equal(result.points.reduce((n,p)=>n+p.value,0),result.total);assert(s.next());
   }
   assert.equal(s.round,2);assert(total>=100);assert.deepEqual(ups,[30,50,100]);assert.equal(c.tier,3);
 });

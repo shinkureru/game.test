@@ -1,5 +1,5 @@
 # 王城修補匠 / Castle Repair Rush
-Prototype v0.07 — timed stage loop and persistent Combo. Each room has a fixed repairer; the layout follows the three-room sketch with a top and a middle corridor, and a lower-right tool tray. Swipe a matching tool toward a waiting room. First crossed room wall determines the target; the third correct hit completes that order. Incorrect tools, misses, and non-waiting rooms count as errors but retain existing repair progress. Material-specific worker motion and the stage clock are implemented; Combo is implemented; score and animated rank are deferred. Original hand-drawn canvas pixel art; all sound deferred to licensed GitHub sources in v0.09.
+Prototype v0.10 — timed stage loop, persistent run-wide Combo, licensed audio, and animated stage results. Each room has a fixed repairer; the layout follows the three-room sketch with a top and a middle corridor, and a lower-right tool tray. Swipe a matching tool toward a waiting room. First crossed room wall determines the target; the third correct hit completes that order. Incorrect tools, misses, and non-waiting rooms count as errors but retain existing repair progress. Material-specific worker motion and the stage clock are implemented; Combo and score/rank are implemented. Original hand-drawn canvas pixel art; CC0 audio is bundled locally with attribution in AUDIO_CREDITS.md.
 
 ## Core contract
 - 5 stages, 30 s each; each loop increases difficulty. Names are in layout.js. A completed item adds 2 seconds (no per-stage bonus cap; replenishment bounds keep the round finite). Max one resident/guard and one worker at a time in any room. Visitors walk, toss item to a table with bounce/dust, wait for repair, then leave.
@@ -14,10 +14,10 @@ Prototype v0.07 — timed stage loop and persistent Combo. Each room has a fixed
 4. v0.04 tool/item match, repairs 3 hits, result events (done)
 5. v0.05 repair and visitor animation / feedback (done)
 6. v0.06 timer, stages, increasing difficulty; time bonus (done)
-7. v0.07 combo thresholds and persistent tier effects (current)
-8. v0.08 visual lighting and pixel-art refinement
-9. v0.09 licensed sound/BGM and audio settings
-10. v0.10 results, score/rank tally, mobile performance/playtest
+7. v0.07 combo thresholds and persistent tier effects (done)
+8. v0.08 visual lighting and pixel-art refinement (done)
+9. v0.09 licensed sound/BGM and audio settings (done)
+10. v0.10 results, score/rank tally (implemented; real-phone performance/playtest pending)
 
 ## v0.02 physics implementation
 - `tool-physics.js`: independent fixed step 120 Hz, 6 tray tools (including arriving/held), 0.8 s refill interval, four-type shuffle bag, low restitution, strong damping, controlled right-side entry. Swipe threshold 12 logical pixels (6 world); 750–1,100 logical px/s flight speed, scaled by recent swipe velocity. No reverse pull or automatic aim. Swept segment vs expanded room rectangle (2 world px collision allowance), nearest room wins; consume each projectile once. Airborne tools do not collide with each other.
@@ -55,3 +55,11 @@ Prototype v0.07 — timed stage loop and persistent Combo. Each room has a fixed
 - Three exact threshold transitions: 30 gold motes, 50 violet/cyan electricity and 100 crimson/gold multi-layer charge. Values above 100 retain tier 3 until an actual error. Each transition emits one immutable tier-up event for later open-source sound integration. Reaching a threshold again after resetting emits it again. No generated audio or score/rank changes in this batch.
 - combo-render.js uses a separate fixed 88×48 pixel HUD canvas and active-game time. Impact/ripple/ray effects expire; the number glow and tier-specific orbit/edge lighting persist. Effects are suspended with game pause, do not intercept input or obstruct repair rooms/tools, and reduced-motion renders static tiers with no moving pulse/particles. Clear transient effects, not streak/tier, at a new stage.
 - 42 Node tests (including 9 new Combo tests); integration crosses all three tiers across five real-flight stages. Actual Canvas/mocked DOM smoke tested; deployed browser and real phone acceptance checked separately. Asset/iframe query version 0.07.0 ensures a new client does not reuse v0.06 JavaScript/CSS.
+
+
+## v0.10 score and animated results
+- Score per stage: correct projectiles ×100; completed objects ×250; highest consecutive NEW correct projectiles inside this stage ×20 (cap 30 for bonus); all resolved errors ×−60, limited to existing subtotal so final score cannot be negative. The correct third hit is included once in the base hit count plus the separate completion reward. Accuracy = floor(100 × correct / resolved attempts), or 0 for no attempts. Canceled/held/unresolved projectiles are not counted. No effect on gameplay, timers, physics, or Combo carry.
+- Rank is the highest threshold meeting BOTH score and accuracy: D default; C 600/45%; B 1,400/60%; A 2,400/75%; S 3,600/85%; SS 5,000/95%. Initial tuning; human playtest required. A carried 100 Combo with zero new hits gives 0 score. The HUD still preserves full run-wide Combo.
+- ScoreBook records each stage once in token/round/index order using sealed StageSession and ComboTracker results. Run and five-stage round totals, current/run-best Combo, accuracy, added time, 5 most recent stage records (bounded) display in stage results. Best individual stage score (rank and accuracy) stored locally when available; no cloud leaderboard. Reload resets run/round/history and Combo, not local best.
+- Four tally rows count up sequentially, penalty counts down, a large grade drops and impacts the reserved stamp area with bounded pixel particles; total/cumulative history and grade target are not revealed before impact. Approximately 3.6 seconds of visible animation time; skip and reduced-motion settle immediately. Next stage unlocked only after completion or skip; a new stage retains run Combo and scores. Tab/visibility changes suspend tally with its own bounded RAF, stop audio as before, and resume without jumping or replaying cues. SFX reuse existing licensed CC0 clips: tick per tally row, complete for D/C, tier30 B/A, tier50 S, tier100 SS.
+- Tests: 57 Node tests including rank boundaries, precision eligibility, nonnegative scores, token/loop deduplication, storage failure, bounded history, timeline/skip/reduced-motion, visible-time pause, 5-stage actual projectile simulation and local streak isolation. Main.js integration with native Canvas and mocked DOM/RAF/audio completed two orders via real pointer swipes; result score matched and pause/resume/next preserved Combo. Local Chromium executable unavailable; real browser/mobile visual/audio acceptance still required. Root index only changes Game 02 iframe cache query version.
