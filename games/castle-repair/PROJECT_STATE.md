@@ -24,3 +24,6 @@ PR #18, branch feature/castle-repair-0.14-commissions. Royal catalog, visitor me
 - Branch feature/castle-repair-0.15-workshop stacked on PR #18 exact accepted head 10a73467c07cbd5683f4ab9a5aacbd9caa76c043; v0.14.7 GitHub regression/browser runs 50512193250 / 50512193312 both success.
 - v0.15.0 contract, v0.15.1 versioned ledger, v0.15.2 run adapter, v0.15.3 ready/results workshop UI and cosmetic art. Dedicated save key; no old storage modification or migration, local-only; see WORKSHOP.md. Browser missing Web Locks falls back to explicit untracked play. No audio change.
 - v0.15.4 local full regression 120/120 passed; browser acceptance pending. No merge/deploy; inherited audio/device/manual gates remain.
+
+## v0.16.0
+Base PR #19 head fa15a14da66f889757f3720e85704652b82dbf49; Node 120/120 and remote runs 50514127091/50514127090 passed. New branch feature/castle-repair-0.16-events: isolated event and achievement catalogs, tests, EVENTS.md. CI pending; no runtime or persistence changes. Next read-only presentation. Release gates unchanged.
