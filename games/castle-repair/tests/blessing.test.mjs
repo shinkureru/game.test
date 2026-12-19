@@ -43,3 +43,45 @@ test('each run has independent state and bounds invalid random values',()=>{
    assert.equal(new BlessingRun().picks,0);
  }
 });
+import {createRepairLoop} from '../repair-loop.js';
+import {StageSession} from '../stage-system.js';
+import {scoreStage,ScoreBook} from '../score-system.js';
+test('effects change concrete runtime knobs while respecting the refill floor and default patience',()=>{
+ const full={...EFFECT_LIMITS};
+ const plain=createRepairLoop({random:()=>.5}),boost=createRepairLoop({random:()=>.5,blessings:full,difficulty:{spawnInterval:.75}});
+ assert.equal(plain.visitors.patienceSeconds,10);assert.equal(boost.visitors.patienceSeconds,14);
+ assert.equal(boost.visitors.get('forge').patience,14);assert.equal(boost.physics.spawnInterval,.70);
+ assert.equal(boost.visitors.arrivalSpeed,1.16);assert.equal(boost.fever.duration,12);assert.equal(boost.fever.gap,7);
+ full.patience=0;assert.equal(boost.repairs.stats.blessings.patience,4);
+ for(let i=0;i<5;i++){boost.fever.complete();if(i<4)boost.fever.advance(7);}
+ assert(boost.fever.active);assert.equal(boost.fever.remaining,12);
+ boost.advance(.01);assert.equal(boost.physics.spawnInterval,.70);
+ assert.throws(()=>createRepairLoop({blessings:{...BASE_EFFECTS,supply:100}}),TypeError);
+});
+test('patience boost is used for actual expiry and refresh; does not create progress',()=>{
+ const l=createRepairLoop({random:()=>.5,blessings:{...BASE_EFFECTS,patience:4}});
+ const v=l.visitors.get('forge');for(let i=0;i<13*60;i++)l.visitors.advance(1/60);
+ assert.equal(v.state,'waiting');l.repairs.resolve({id:1,kind:'hit',roomId:'forge',type:v.item.tool});assert.equal(v.patience,14);
+ for(let i=0;i<14*60;i++)l.visitors.advance(1/60);
+ assert(v.abandoned);assert.equal(l.repairs.stats.correct,1);assert.equal(l.repairs.stats.completed,0);
+});
+test('stage seals blessing effects; score combines bonuses without falsifying hit or completion counts',()=>{
+ const effects={...BASE_EFFECTS,hitScore:60,repairScore:300,specialScore:400};
+ const stage=new StageSession();stage.start();stage.award(1);
+ const stats={correct:3,completed:1,specialCompleted:1,wrong:0,unavailable:0,miss:0,blessings:effects};
+ assert(stage.advance(32,stats));effects.hitScore=0;
+ const score=scoreStage(stage.lastResult,{correct:3,errors:0,localPeak:3});
+ assert.equal(score.blessingHitBonus,180);assert.equal(score.blessingRepairBonus,700);
+ assert.equal(score.total,1740);assert.equal(score.correct,3);assert.equal(score.completed,1);assert.equal(score.bonus,2);
+ assert.equal(scoreStage({...stage.lastResult,blessings:{...effects,hitScore:61}},{correct:3,errors:0,localPeak:3}),null);
+ assert(Object.isFrozen(stage.lastResult.blessings));
+});
+test('blessing score record namespace does not replace the legacy local best',()=>{
+ const data=new Map(),storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
+ const stage={round:1,index:0,correct:3,completed:1,wrong:0,miss:0,unavailable:0,bonus:2};
+ const combo={token:1,correct:3,errors:0,localPeak:3,current:3,best:3,stageBreaks:0};
+ new ScoreBook({storage}).record(stage,combo);
+ const newBook=new ScoreBook({storage,recordKey:'castle-repair.blessings.best.v1'});assert.equal(newBook.best,null);
+ newBook.record({...stage,blessings:{...BASE_EFFECTS,hitScore:60}},combo);
+ assert.equal(data.size,2);assert.equal(new ScoreBook({storage}).best.total,610);
+});

@@ -51,8 +51,8 @@ export function departureRoute(room){
 // Queue and outward walking are independent of repairs. At most four customer
 // entities per room total, including those still on their exit path.
 export class VisitorFlow{
-  constructor({rooms=ROOM_LAYOUT,random=Math.random,onEvent=()=>{},nextItem=createItemBag(random),arrivalSpeed=1,respawnScale=1,arrivalInterval=VISITOR.arrivalInterval}={}){
-    this.rooms=rooms;this.random=random;this.arrivalSpeed=arrivalSpeed;this.arrivalInterval=Math.max(.55,arrivalInterval*respawnScale);
+  constructor({rooms=ROOM_LAYOUT,random=Math.random,onEvent=()=>{},nextItem=createItemBag(random),arrivalSpeed=1,respawnScale=1,arrivalInterval=VISITOR.arrivalInterval,patienceSeconds=PATIENCE_SECONDS}={}){
+    this.patienceSeconds=Number.isFinite(patienceSeconds)?Math.max(PATIENCE_SECONDS,Math.min(14,patienceSeconds)):PATIENCE_SECONDS;this.rooms=rooms;this.random=random;this.arrivalSpeed=arrivalSpeed;this.arrivalInterval=Math.max(.55,arrivalInterval*respawnScale);
     this.nextItem=nextItem;this.onEvent=onEvent;this.nextId=1;this.accumulator=0;this.time=0;this.arrivalClock=this.arrivalInterval;this.cursor=0;
     this.slots=new Map(rooms.map(room=>[room.id,{room,visitor:null,queue:[],exiting:[]}]));
   }
@@ -69,7 +69,7 @@ export class VisitorFlow{
     const special=allowSpecial&&!this.visitors.some(v=>v.special)&&this.random()<SPECIAL_CHANCE?SPECIAL_VISITORS[Math.min(3,Math.floor(this.random()*4))]:null;
     const kind=special?.kind??ordinaryKind;
     return {id:this.nextId++,room,kind,item,special,variant:Math.floor(this.random()*3),line:INCOMING_LINES[Math.floor(this.random()*INCOMING_LINES.length)],
-      ...position,path:[],waypoint:0,facing:room.portal.x<0?'right':'left',walkDistance:0,speed:VISITOR.queueSpeed*this.arrivalSpeed,state,age:0,patience:PATIENCE_SECONDS,abandoned:false};
+      ...position,path:[],waypoint:0,facing:room.portal.x<0?'right':'left',walkDistance:0,speed:VISITOR.queueSpeed*this.arrivalSpeed,state,age:0,patience:this.patienceSeconds,abandoned:false};
   }
   // Explicit preparation: runtime starts with three already visible orders and
   // a customer at each doorway. No simulated time or award is consumed.
@@ -105,7 +105,7 @@ export class VisitorFlow{
   }
   refreshPatience(roomId,visitorId){
     const v=this.get(roomId);if(!v||v.state!=='waiting'||v.id!==visitorId)return false;
-    v.patience=PATIENCE_SECONDS;return true;
+    v.patience=this.patienceSeconds;return true;
   }
   complete(roomId,visitorId){
     const v=this.get(roomId);if(!v||v.state!=='waiting'||v.id!==visitorId)return false;
@@ -154,7 +154,7 @@ export class VisitorFlow{
           case 'approaching':if(move(v,dt)){v.state='tossing';v.age=0;faceWork(v);this.emit('arrived',v);}break;
           case 'tossing':
             if(v.age>=VISITOR.tossLand-1e-8&&v.age-dt<VISITOR.tossLand-1e-8)this.emit('landed',v);
-            if(v.age>=VISITOR.tossTime-1e-8){v.state='waiting';v.age=0;v.patience=PATIENCE_SECONDS;this.emit('waiting',v);}break;
+            if(v.age>=VISITOR.tossTime-1e-8){v.state='waiting';v.age=0;v.patience=this.patienceSeconds;this.emit('waiting',v);}break;
           case 'waiting':
             v.patience=Math.max(0,v.patience-dt);
             if(v.patience<=1e-8){v.patience=0;v.abandoned=true;v.state='collecting';v.age=0;faceWork(v);this.emit('abandoned',v);}

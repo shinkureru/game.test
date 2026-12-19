@@ -12,3 +12,7 @@
 ## v0.13.0 — Run blessing core
 - Eight original blessings, three paths, per-card weighted rarity; 3 unique choices, one selection per stage, eight selections per run, bounded levels and immutable effect snapshots.
 - Independently seeded selection, no persistence, no game 01/audio changes. Five focused tests.
+
+## v0.13.1 — Runtime effects
+- Score bonuses, visitor patience/speed, refill cadence, FEVER duration/gap connected to the stage composition. Score snapshot is sealed; a separate local-best namespace is available for blessing mode.
+- Refill interval ≥0.70s, patience ≤14s, FEVER ≤12s/7s gap, unchanged 3-hit/+2s rules; 42 focused/regression tests pass.
