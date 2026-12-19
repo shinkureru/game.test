@@ -1,5 +1,5 @@
-import {WIDTH,HEIGHT} from './layout.js';
-import {PHYSICS} from './tool-physics.js';
+import {WIDTH,HEIGHT} from './layout.js?v=0.10.2';
+import {PHYSICS} from './tool-physics.js?v=0.10.2';
 const WINDOW_MS=100;
 export function worldPoint(bounds,x,y){if(!bounds.width||!bounds.height)return null;return {x:(x-bounds.left)*WIDTH/bounds.width,y:(y-bounds.top)*HEIGHT/bounds.height};}
 export function swipeVector(samples){

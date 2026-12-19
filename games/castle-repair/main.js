@@ -1,14 +1,15 @@
-import {ROOM_LAYOUT,fitScale} from './layout.js?v=0.07.0';
-import {makeBackdrop,torch,banner,rect} from './art.js?v=0.07.0';
-import {createLighting,TORCHES,renderAtmosphere} from './lighting.js?v=0.08.0';
-import {ToolPhysics,PHYSICS} from './tool-physics.js?v=0.07.0';
-import {bindSwipe} from './tool-input.js?v=0.07.0';
-import {renderTools} from './tool-render.js?v=0.07.0';
+import {ROOM_LAYOUT,fitScale} from './layout.js?v=0.10.2';
+import {makeBackdrop,torch,banner,rect,drawTool} from './art.js?v=0.10.2';
+import {createLighting,TORCHES,renderAtmosphere} from './lighting.js?v=0.10.2';
+import {ToolPhysics,PHYSICS} from './tool-physics.js?v=0.10.2';
+import {bindSwipe} from './tool-input.js?v=0.10.2';
+import {renderTools} from './tool-render.js?v=0.10.2';
+import {TOOL_CUES,demandMatch} from './tool-cues.js?v=0.10.2';
 import {TOOL_NAMES} from './items.js?v=0.07.0';
 import {RepairSystem,chooseSupply,OUTCOME} from './repair-system.js?v=0.07.0';
-import {VisitorFlow,ROOM_STATES} from './visitors.js?v=0.09.0';
-import {renderVisitors,createVisitorBubbles} from './visitor-render.js?v=0.07.0';
-import {RepairEffects,renderRepairEffects} from './repair-effects.js?v=0.07.0';
+import {VisitorFlow,ROOM_STATES} from './visitors.js?v=0.10.2';
+import {renderVisitors,createVisitorBubbles} from './visitor-render.js?v=0.10.2';
+import {RepairEffects,renderRepairEffects} from './repair-effects.js?v=0.10.2';
 import {StageSession,STAGE_STATE} from './stage-system.js?v=0.07.0';
 import {createStageUI} from './stage-render.js?v=0.10.0';
 import {ComboTracker} from './combo-system.js?v=0.10.0';
@@ -34,8 +35,16 @@ const status=document.querySelector('#status'),hitCount=document.querySelector('
 const roomLabels=new Map(ROOM_LAYOUT.map(r=>[r.id,document.querySelector('[data-room-state="'+r.id+'"]')]));
 const showBubbles=createVisitorBubbles(document.querySelector('#visitorBubbles'));
 let repairs,visitors,physics,input,repairFx;
-const IDLE='看準物品，滑出對應工具';
+const IDLE='依照房間需求的工具滑出';
 const orderLabels=new Map(ROOM_LAYOUT.map(r=>[r.id,document.querySelector('[data-order-room="'+r.id+'"]')]));
+for(const r of ROOM_LAYOUT){
+  for(const el of [roomLabels.get(r.id).parentElement,orderLabels.get(r.id)]){
+    el.style.setProperty('--room-left',((r.x+2)*2)+'px');
+    el.style.setProperty('--room-width',((r.w-4)*2)+'px');
+    el.style.setProperty('--room-state-top',((r.y+r.h-9)*2)+'px');
+    el.style.setProperty('--room-order-top',((r.y+r.h-26)*2)+'px');
+  }
+}
 function say(message,seconds=0){if(status.textContent!==message)status.textContent=message;statusUntil=seconds?elapsed+seconds:0;}
 const audioButtons={music:document.querySelector('#musicToggle'),effects:document.querySelector('#effectsToggle')};
 function updateAudioButtons(){for(const [channel,button] of Object.entries(audioButtons)){button.setAttribute('aria-pressed',String(audio[channel]));button.textContent=(channel==='music'?'音樂':'音效')+' '+(audio[channel]?'開':'關');}}
@@ -70,6 +79,7 @@ function prepareStage(){
   physics=new ToolPhysics({spawnInterval:difficulty.spawnInterval,
     chooseType:(bodies,random)=>chooseSupply(bodies,repairs.demand(),random,difficulty.demandWeight),
     onResult:result=>{if(stage.state===STAGE_STATE.running)repairs.resolve(result);}});
+  for(const label of orderLabels.values())delete label.dataset.visitor;
   updateStats();toolCount.textContent=String(physics.bodies.length);say(IDLE);stageUI.reset();stageUI.update(0);render(0);
 }
 function enableInput(){
@@ -81,7 +91,7 @@ function enableInput(){
 function fit(){input?.cancel();surface.style.setProperty('--fit',String(fitScale(innerWidth,innerHeight)));}
 function render(t){
   ctx.drawImage(backdrop,0,0);const ambient=reduce.matches?0:t;
-  banner(ctx,48,128,ambient);banner(ctx,176,142,ambient,1);banner(ctx,48,286,ambient,1);
+  for(const [i,r] of ROOM_LAYOUT.entries())banner(ctx,r.x+(i===1?56:12),r.y+5,ambient,i===0?0:1);
   renderVisitors(ctx,visitors,t,reduce.matches,id=>repairs.progress(id),repairFx);
   light(ctx,ambient,stage.index);
   renderAtmosphere(ctx,ambient,stage.index,reduce.matches);
@@ -95,10 +105,18 @@ function render(t){
     if(el.dataset.state!==state){el.dataset.state=state;el.textContent=ROOM_STATES[state];}
     const visible=state==='waiting'||state==='collecting';label.hidden=!visible;
     if(visible){
-      const points=repairs.progress(r.id),name=label.querySelector('b');
-      if(name.textContent!==v.item.name)name.textContent=v.item.name;
-      if(label.dataset.points!==String(points)){label.dataset.points=String(points);label.setAttribute('aria-label',v.item.name+'，維修 '+points+'/3');}
-      else if(label.dataset.visitor!==String(v.id))label.setAttribute('aria-label',v.item.name+'，維修 '+points+'/3');
+      const points=repairs.progress(r.id),type=v.item.tool,cue=TOOL_CUES[type],match=demandMatch(v,aim?.tool.type);
+      if(label.dataset.match!==match)label.dataset.match=match;
+      if(label.dataset.tool!==type){
+        label.dataset.tool=type;label.style.setProperty('--tool-color',cue.color);
+        label.querySelector('.need-tool').textContent=cue.name;
+        const icon=label.querySelector('.need-icon').getContext('2d');icon.clearRect(0,0,32,32);drawTool(icon,type,16,16,-.35);
+      }
+      if(label.dataset.visitor!==String(v.id))label.querySelector('.need-item').textContent=v.item.name;
+      if(label.dataset.points!==String(points)||label.dataset.visitor!==String(v.id)){
+        label.dataset.points=String(points);
+        label.setAttribute('aria-label',v.item.name+'，需要'+cue.name+'，維修 '+points+'/3');
+      }
       label.dataset.visitor=String(v.id);
     }
   }

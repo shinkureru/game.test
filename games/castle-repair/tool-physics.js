@@ -1,4 +1,4 @@
-import {WIDTH,HEIGHT,ROOM_LAYOUT,TRAY,TOOLS} from './layout.js';
+import {WIDTH,HEIGHT,ROOM_LAYOUT,TRAY,TOOLS} from './layout.js?v=0.10.2';
 
 // World units are 1/2 the logical screen pixels. Time is measured in seconds.
 // Tray physics has a fixed step; flight uses a swept segment to prevent tunnelling.

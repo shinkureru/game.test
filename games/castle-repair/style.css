@@ -91,3 +91,22 @@
 
 /* Keep the result card height fixed when tally controls switch. */
 .stage-actions{display:flex;align-items:stretch;gap:8px;min-height:46px}.stage-actions #stageAction{flex:1;min-width:0;width:auto}.stage-actions .skip-tally{flex:0 0 32%;width:auto;min-height:46px;margin:0;padding:6px 4px}
+
+
+/* v0.10.2: room-relative HUD geometry and redundant color/shape/name cues. */
+.room-label{left:var(--room-left);top:var(--room-state-top);width:var(--room-width);height:18px;gap:3px;padding:2px 4px;white-space:nowrap;letter-spacing:0;justify-content:space-between}
+.room-label b{font-size:10px}
+.room-label [data-room-state]{font-size:9px;padding-left:3px}
+.order-label{left:var(--room-left);top:var(--room-order-top);width:var(--room-width);height:34px;gap:3px;padding:1px 4px 1px 2px;background:#111c26f5;border:1px solid var(--tool-color,#766447);border-left-width:3px;box-shadow:0 2px #0b1016;justify-content:flex-start}
+.need-icon{width:30px;height:30px;flex:0 0 30px;image-rendering:pixelated}
+.need-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:0;line-height:1.1;white-space:nowrap}
+.need-tool{font-size:13px;font-weight:800;color:var(--tool-color)}
+.need-item{font-size:10px;color:#dddACb;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.order-label .repair-pips{flex:0 0 auto;gap:2px;margin-left:auto}
+.order-label .repair-pips i{width:8px;height:10px;border-color:#748087}
+.order-label[data-points="1"] i:nth-child(1),.order-label[data-points="2"] i:nth-child(-n+2){background:var(--tool-color);border-color:var(--tool-color);box-shadow:none}
+.order-label[data-match=match]{background:#192939;border-color:var(--tool-color);box-shadow:0 0 10px var(--tool-color),0 2px #101820}
+.order-label[data-match=other]{opacity:.78}
+.order-label[data-points="3"]{border-color:#92d9a6}
+.order-label[data-points="3"] .need-tool{color:#b5e7bb}
+.audio-controls{left:auto;right:14px}

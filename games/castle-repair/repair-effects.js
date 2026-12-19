@@ -1,5 +1,5 @@
-import {drawTool,rect} from './art.js';
-import {ROOM_LAYOUT} from './layout.js';
+import {drawTool,rect} from './art.js?v=0.10.2';
+import {ROOM_LAYOUT} from './layout.js?v=0.10.2';
 const colors={hammer:'#ffd17b',needle:'#f3b9e0',awl:'#e7ad76',mallet:'#e8cf91'};
 const clamp=x=>Math.max(0,Math.min(1,x));
 export class RepairEffects{
