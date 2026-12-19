@@ -4,6 +4,13 @@ import {createItemBag} from './items.js';
 
 export const VISITOR=Object.freeze({step:1/60,maxFrame:.1,tossTime:.28,tossRelease:.06,tossLand:.17,collectTime:.22,queueLimit:3,queueSpacing:16,queueSpeed:108,handoffSpeed:235,departureSpeed:255,arrivalInterval:.78});
 export const PATIENCE_SECONDS=10;
+export const SPECIAL_CHANCE=.08;
+export const SPECIAL_VISITORS=Object.freeze([
+  Object.freeze({id:'knight',name:'金甲騎士',kind:'guard',palette:['#e1b85f','#fff0ab','#85632c','#e55349']}),
+  Object.freeze({id:'merchant',name:'貴族商人',kind:'resident',palette:['#8d5fa8','#d8b6ed','#4c335f','#e4c071']}),
+  Object.freeze({id:'wizard',name:'宮廷法師',kind:'resident',palette:['#567abd','#9edfff','#30456f','#a0e0ec']}),
+  Object.freeze({id:'messenger',name:'急件信使',kind:'resident',palette:['#9c6347','#f0ae7d','#623f36','#e7da9c']})
+]);
 export const ROOM_STATES=Object.freeze({empty:'空閒',approaching:'進房中',tossing:'放物品',waiting:'待修',collecting:'取件中',leaving:'離開中'});
 export const INCOMING_LINES=['麻煩你啦！','又壞了…','救救它！','拜託了！','輕一點喔！'];
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
@@ -55,11 +62,13 @@ export class VisitorFlow{
   get(roomId){return this.slots.get(roomId)?.visitor??null;}
   queueCount(roomId){return this.slots.get(roomId)?.queue.length??0;}
   state(roomId){return this.get(roomId)?.state??'empty';}
-  waitingOrder(roomId){const v=this.get(roomId);return v?.state==='waiting'?{id:v.id,roomId,item:v.item}:null;}
-  emit(kind,v){this.onEvent({kind,visitorId:v.id,roomId:v.room.id,item:v.item,visitorKind:v.kind,abandoned:!!v.abandoned});}
-  makeVisitor(slot,position,state,phase){
-    const room=slot.room,kind=this.random()<.5?'guard':'resident',item=this.nextItem({roomId:room.id,phase});
-    return {id:this.nextId++,room,kind,item,variant:Math.floor(this.random()*3),line:INCOMING_LINES[Math.floor(this.random()*INCOMING_LINES.length)],
+  waitingOrder(roomId){const v=this.get(roomId);return v?.state==='waiting'?{id:v.id,roomId,item:v.item,special:v.special?.id??null}:null;}
+  emit(kind,v){this.onEvent({kind,visitorId:v.id,roomId:v.room.id,item:v.item,visitorKind:v.kind,special:v.special?.id??null,abandoned:!!v.abandoned});}
+  makeVisitor(slot,position,state,phase,allowSpecial=false){
+    const room=slot.room,ordinaryKind=this.random()<.5?'guard':'resident',item=this.nextItem({roomId:room.id,phase});
+    const special=allowSpecial&&!this.visitors.some(v=>v.special)&&this.random()<SPECIAL_CHANCE?SPECIAL_VISITORS[Math.min(3,Math.floor(this.random()*4))]:null;
+    const kind=special?.kind??ordinaryKind;
+    return {id:this.nextId++,room,kind,item,special,variant:Math.floor(this.random()*3),line:INCOMING_LINES[Math.floor(this.random()*INCOMING_LINES.length)],
       ...position,path:[],waypoint:0,facing:room.portal.x<0?'right':'left',walkDistance:0,speed:VISITOR.queueSpeed*this.arrivalSpeed,state,age:0,patience:PATIENCE_SECONDS,abandoned:false};
   }
   // Explicit preparation: runtime starts with three already visible orders and
@@ -83,7 +92,7 @@ export class VisitorFlow{
   }
   spawn(roomId){
     const slot=this.slots.get(roomId);if(!this.canSpawn(slot))return null;
-    const v=this.makeVisitor(slot,point(slot.room.portal.x,queuePoint(slot.room).y),'queuing','queue');
+    const v=this.makeVisitor(slot,point(slot.room.portal.x,queuePoint(slot.room).y),'queuing','queue',true);
     slot.queue.push(v);this.emit('queued',v);return v;
   }
   promote(slot){
@@ -187,4 +196,4 @@ export function itemPose(v){
   }
   return null;
 }
-export function visitorSpeech(v){if(v.state==='tossing'||(v.state==='waiting'&&v.age<.65))return v.line;if(v.state==='collecting'||(v.state==='leaving'&&v.age<.48))return v.abandoned?'等太久啦！':'謝啦！';return '';}
+export function visitorSpeech(v){if(v.state==='tossing'||(v.state==='waiting'&&v.age<.65))return v.special?v.special.name+'・急件！':v.line;if(v.state==='collecting'||(v.state==='leaving'&&v.age<.48))return v.abandoned?'等太久啦！':'謝啦！';return '';}

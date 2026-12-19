@@ -125,3 +125,7 @@
 .order-label::after{content:"";position:absolute;left:0;bottom:-3px;height:2px;width:100%;background:#7bbba0;transform-origin:left;transform:scaleX(var(--patience,1));pointer-events:none}
 .order-label[data-patience=warning]::after{background:#ffcd75;height:3px}
 .order-label[data-patience=urgent]::after{background:#ff7474;height:3px;box-shadow:0 0 5px #ff7474}
+
+.order-label[data-special=true]{border-top-color:#ffdb80;border-right-color:#ffdb80}
+.order-label[data-special=true] .need-item{color:#ffdc83}
+.result-facts{grid-template-columns:repeat(3,minmax(0,1fr))}

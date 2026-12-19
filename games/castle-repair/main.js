@@ -2,23 +2,23 @@ import {ROOM_LAYOUT,fitScale} from './layout.js?v=0.10.2';
 import {makeBackdrop,torch,banner,rect,drawTool} from './art.js?v=0.11.5';
 import {createLighting,TORCHES,renderAtmosphere} from './lighting.js?v=0.11.5';
 import {PHYSICS} from './tool-physics.js?v=0.11.2';
-import {createRepairLoop} from './repair-loop.js?v=0.12.3';
+import {createRepairLoop} from './repair-loop.js?v=0.12.4';
 import {bindSwipe} from './tool-input.js?v=0.12.2';
 import {activeImpacts} from './impact-render.js?v=0.11.4';
 import {renderTools} from './tool-render.js?v=0.12.2';
 import {TOOL_CUES,demandMatch} from './tool-cues.js?v=0.11.3';
 import {TOOL_NAMES} from './items.js?v=0.11.3';
-import {OUTCOME} from './repair-system.js?v=0.12.3';
-import {ROOM_STATES} from './visitors.js?v=0.12.3';
-import {renderVisitors,createVisitorBubbles} from './visitor-render.js?v=0.12.3';
+import {OUTCOME} from './repair-system.js?v=0.12.4';
+import {ROOM_STATES} from './visitors.js?v=0.12.4';
+import {renderVisitors,createVisitorBubbles} from './visitor-render.js?v=0.12.4';
 import {RepairEffects,renderRepairEffects} from './repair-effects.js?v=0.11.4';
-import {StageSession,STAGE_STATE} from './stage-system.js?v=0.11.2';
+import {StageSession,STAGE_STATE} from './stage-system.js?v=0.12.4';
 import {createStageUI} from './stage-render.js?v=0.10.0';
 import {ComboTracker} from './combo-system.js?v=0.10.0';
 import {createComboUI} from './combo-render.js?v=0.07.0';
 import {CastleAudio} from './audio-system.js?v=0.12.1';
-import {ScoreBook} from './score-system.js?v=0.10.0';
-import {createScoreUI} from './score-render.js?v=0.10.1';
+import {ScoreBook} from './score-system.js?v=0.12.4';
+import {createScoreUI} from './score-render.js?v=0.12.4';
 const audio=new CastleAudio();
 const stage=new StageSession(),combo=new ComboTracker(),scores=new ScoreBook();
 const surface=document.querySelector('#surface');
@@ -75,7 +75,7 @@ function prepareStage(){
     const comboEvent=combo.record(token,event);comboUI.onEvent(comboEvent,comboTime);audio.repair(event,comboEvent);
     if(event.outcome===OUTCOME.complete){
       if(stage.award(event.visitorId))stageUI.flash(elapsed);
-      say('完工！ · '+event.item.name,1.8);
+      say((event.special?'特殊委託！ +250分 · ':'完工！ · ')+event.item.name,1.8);
     }else if(event.outcome===OUTCOME.correct)say(event.item.name+' · '+event.points+'/'+event.required,1.3);
     else if(event.outcome===OUTCOME.wrong)say('工具不符 · 需要'+TOOL_NAMES[event.item.tool],1.8);
     else if(event.outcome===OUTCOME.unavailable)say('此房間尚未待修',1.5);
@@ -110,6 +110,7 @@ function render(t){
     const visible=state==='waiting'||state==='collecting';label.hidden=!visible;
     if(visible){
       const patience=state==='waiting'?Math.max(0,v.patience):10;
+      label.dataset.special=String(!!v.special);
       label.dataset.patience=patience<=3?'urgent':patience<=5?'warning':'normal';
       label.style.setProperty('--patience',String(Math.ceil(patience*10)/100));
       const points=repairs.progress(r.id),type=v.item.tool,cue=TOOL_CUES[type],match=demandMatch(v,aim?.tool.type);

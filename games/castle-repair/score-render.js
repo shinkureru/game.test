@@ -60,11 +60,12 @@ export function createScoreUI(root,{onCue=()=>{},reduced=()=>false,request=fn=>r
     stop();data=result;playback=new TallyPlayback(result);panel.hidden=false;root.dataset.results='true';
     hero.dataset.rank=result.rank;rank.textContent=result.rank;
     rows[0].qty.textContent=fmt(result.correct)+' × '+SCORE_RULES.hit;
-    rows[1].qty.textContent=fmt(result.completed)+' × '+SCORE_RULES.complete;
+    rows[1].qty.textContent=fmt(result.completed)+' × '+SCORE_RULES.complete+(result.specialCompleted?' + '+fmt(result.specialCompleted*SCORE_RULES.complete):'');
     rows[2].qty.textContent=fmt(result.localPeak)+'（最多 '+SCORE_RULES.comboCap+'）';
     rows[3].qty.textContent=fmt(result.errors)+' × '+SCORE_RULES.error;
     find('#scoreAccuracy').textContent=result.attempts?result.accuracy+'%':'—';
     find('#scoreBonus').textContent='+'+result.bonus+'s';
+    find('#scoreAbandoned').textContent=fmt(result.abandoned??0);
     find('#scoreCurrentCombo').textContent=fmt(result.currentCombo);
     find('#scoreBestCombo').textContent=fmt(result.runBestCombo);
     find('#scoreRunTotal').textContent=fmt(result.runTotal);

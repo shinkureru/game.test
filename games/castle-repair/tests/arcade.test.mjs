@@ -21,3 +21,22 @@ test('correct contact refreshes patience; wrong and miss never refresh; abandone
  run(flow,8);hit('awl');hit('hammer','miss');assert(old.patience<2.1);run(flow,2);
  assert(old.abandoned);assert.equal(repairs.progress('forge'),0);assert.equal(repairs.stats.correct,1);assert.equal(repairs.stats.completed,0);
 });
+test('special arrivals are capped across queued, active and departing visitors',()=>{
+ const flow=new VisitorFlow({random:()=>0,nextItem:()=>ITEM_BY_ID.armor});flow.prime();
+ const v=flow.spawn('forge');assert(v?.special);assert.equal(v.special.id,'knight');
+ run(flow,8);assert.equal(flow.visitors.filter(v=>v.special).length,1);
+ for(let n=0;n<60*33;n++){flow.advance(1/60);assert(flow.visitors.filter(v=>v.special).length<=1);}
+});
+test('special completion counted once, abandoned special never counts',()=>{
+ const {flow,hit,repairs}=setup(),v=flow.get('forge');v.special={id:'knight',kind:'guard'};
+ hit();hit();const e=hit();assert.equal(e.special,'knight');assert.equal(repairs.stats.specialCompleted,1);
+ hit();assert.equal(repairs.stats.specialCompleted,1);
+ const other=flow.get('wood');other.special={id:'wizard'};run(flow,10);assert(other.abandoned);assert.equal(repairs.stats.specialCompleted,1);
+});
+import {scoreStage} from '../score-system.js';
+test('special adds 250 points to completion ledger and rejects impossible counts',()=>{
+ const stage={correct:3,completed:1,specialCompleted:1,wrong:0,miss:0,unavailable:0,bonus:2};
+ const combo={correct:3,errors:0,localPeak:3};
+ const score=scoreStage(stage,combo);assert.equal(score.points[1].value,500);assert.equal(score.total,860);
+ assert.equal(scoreStage({...stage,specialCompleted:2},combo),null);
+});

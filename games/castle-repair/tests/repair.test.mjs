@@ -33,7 +33,7 @@ test('early hits, misses, wrong tools and duplicate projectiles cannot advance o
   const one=hit();assert.equal(one.points,1);assert.equal(repair.resolve(one),null);assert.equal(hit('awl').outcome,OUTCOME.wrong);
   assert.equal(hit('hammer','forge','miss').outcome,OUTCOME.miss);assert.equal(repair.progress('forge'),1);
   const two=hit();assert.equal(two.points,2);assert.equal(flow.get('forge').state,'waiting');assert.equal(hit().outcome,OUTCOME.complete);assert.equal(repair.stats.completed,1);
-  assert.deepEqual(repair.stats,{correct:3,wrong:1,unavailable:2,miss:1,completed:1,abandoned:0});
+  assert.deepEqual(repair.stats,{correct:3,wrong:1,unavailable:2,miss:1,completed:1,abandoned:0,specialCompleted:0});
 });
 test('order progress is isolated across rooms and does not leak into replacement visitors',()=>{
   const {flow,repair,hit,run}=setup();run(10);const first=flow.get('forge').id;
