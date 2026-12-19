@@ -3,6 +3,7 @@ import {ROOM_LAYOUT,TRAY} from './layout.js?v=0.10.2';
 import {firstRoomHit,PHYSICS} from './tool-physics.js?v=0.11.2';
 import {OUTCOME} from './repair-system.js';
 import {TOOL_CUES} from './tool-cues.js?v=0.11.3';
+import {drawRoomBeacon,renderImpact,activeImpacts} from './impact-render.js?v=0.11.4';
 function circle(ctx,x,y,r,color,line=1){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.strokeStyle=color;ctx.lineWidth=line;ctx.stroke();}
 function arrow(ctx,x,y,nx,ny,color){poly(ctx,[[x+nx*4,y+ny*4],[x-nx*4-ny*4,y-ny*4+nx*4],[x-nx*2,y-ny*2],[x-nx*4+ny*4,y-ny*4-nx*4]],color);}
 // Highlight valid destinations even before the thumb starts moving. This is
@@ -13,13 +14,7 @@ export function drawTargetHighlights(ctx,aim,preview,t,reduced){
   for(const r of ROOM_LAYOUT){
     ctx.save();
     if(preview(r.id,type)===OUTCOME.correct){
-      ctx.globalAlpha=reduced?.83:.76+.17*Math.sin(t*6);
-      ctx.strokeStyle=hue;ctx.lineWidth=2;ctx.strokeRect(r.x+1,r.y+1,r.w-2,r.h-2);
-      ctx.globalAlpha=.075;rect(ctx,r.x+2,r.y+2,r.w-4,r.h-4,hue);
-      ctx.globalAlpha=1;
-      for(const x of [r.x+1,r.x+r.w-10])for(const y of [r.y+1,r.y+r.h-10]){
-        rect(ctx,x,y,9,2,hue);rect(ctx,x===r.x+1?x:x+7,y,2,9,hue);
-      }
+      drawRoomBeacon(ctx,r,hue,t,reduced);
     }else{
       ctx.globalAlpha=.15;rect(ctx,r.x+2,r.y+2,r.w-4,r.h-4,'#0b111a');
     }
@@ -53,23 +48,8 @@ export function renderTools(ctx,physics,aim,effects,t,reduced,preview=()=>OUTCOM
   if(physics.held){const b=physics.held;drawTool(ctx,b.type,b.x,b.y,0,1.08);}
   for(const f of physics.flights){
     const color=TOOL_CUES[f.type].color;ctx.save();
-    if(!reduced){for(let i=0;i<f.trail.length;i++){const p=f.trail[i];ctx.globalAlpha=(i+1)/f.trail.length*.47;rect(ctx,p.x-1,p.y-1,2+i*.15,2+i*.15,color);}}
+    if(!reduced){for(let i=0;i<f.trail.length;i++){const p=f.trail[i];ctx.globalAlpha=(i+1)/f.trail.length*.54;rect(ctx,p.x-1,p.y-1,2+i*.20,2+i*.20,color);if(i>0){const prev=f.trail[i-1];ctx.beginPath();ctx.moveTo(prev.x,prev.y);ctx.lineTo(p.x,p.y);ctx.lineWidth=1;ctx.strokeStyle=color;ctx.stroke();}}}
     ctx.globalAlpha=1;drawTool(ctx,f.type,f.x,f.y,reduced?0:f.type==='hammer'?f.angle:f.type==='needle'?f.angle*.55:f.type==='awl'?f.angle*.75:Math.atan2(f.vy,f.vx)+Math.sin(f.age*16)*.22);ctx.restore();
   }
-  for(const e of effects){
-    const age=t-e.time,duration=.42;if(age>=duration)continue;const k=age/duration;
-    ctx.save();ctx.globalAlpha=1-k;
-    if(e.kind==='exchange'){
-      // Visible one-for-one supply dispatch; never a miss or score event.
-      const hue=TOOL_CUES[e.type].color;circle(ctx,e.x,e.y,12+8*k,hue,1);
-      if(!reduced){for(let i=0;i<5;i++)rect(ctx,e.x+Math.cos(i*1.26)*15*k,e.y+Math.sin(i*1.26)*15*k,2,2,hue);}
-    }else if(e.kind==='hit'){
-      const r=ROOM_LAYOUT.find(r=>r.id===e.roomId),ok=e.outcome===OUTCOME.correct||e.outcome===OUTCOME.complete||!e.outcome;
-      const hue=ok?(e.outcome===OUTCOME.complete?'#a4edb1':TOOL_CUES[e.type].color):e.outcome===OUTCOME.wrong?'#ee8e80':'#9ca8b0';
-      if(r){ctx.lineWidth=1;ctx.strokeStyle=hue;ctx.strokeRect(r.x+.5,r.y+.5,r.w-1,r.h-1);}
-      circle(ctx,e.x,e.y,3+14*k,hue);rect(ctx,e.x-2,e.y-2,4,4,hue);
-      if(!reduced)for(let i=0;i<8;i++){const a=i*2.399+e.id*.75;rect(ctx,e.x+Math.cos(a)*18*k,e.y+Math.sin(a)*18*k,2,1,hue);}
-    }else{ctx.strokeStyle='#d8908b';ctx.lineWidth=1;const d=3+4*k;ctx.beginPath();ctx.moveTo(e.x-d,e.y-d);ctx.lineTo(e.x+d,e.y+d);ctx.moveTo(e.x+d,e.y-d);ctx.lineTo(e.x-d,e.y+d);ctx.stroke();}
-    ctx.restore();
-  }
+  for(const e of activeImpacts(effects,t))renderImpact(ctx,e,t,reduced);
 }

@@ -115,3 +115,8 @@
 .queue-count{font:700 9px/1 system-ui,sans-serif;color:#bac9d1;white-space:nowrap;letter-spacing:0}
 .queue-count[data-count="3"]{color:#ffd28c}
 .room-label{gap:2px;padding:2px 3px}
+
+/* v0.11.4: crisp matched order, not a flashing full-screen overlay. */
+.order-label[data-match=match]{background:#203040f7;border-color:var(--tool-color);box-shadow:0 0 7px var(--tool-color),0 0 16px color-mix(in srgb,var(--tool-color) 45%,transparent),inset 0 0 8px color-mix(in srgb,var(--tool-color) 35%,transparent),0 2px #101820}
+.order-label[data-match=match] .need-icon{filter:drop-shadow(0 0 3px var(--tool-color))}
+.order-label[data-match=other]{opacity:.81}

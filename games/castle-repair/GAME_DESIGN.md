@@ -87,3 +87,7 @@ Prototype v0.10 — timed stage loop, persistent run-wide Combo, licensed audio,
 ### v0.11.3 tool silhouettes
 - One iron hammer (T), round thread spool with silver needle, green open leather scissors (X), purple serrated handsaw (long wedge). Display names 鐵錘 / 針線組 / 皮革剪 / 木工鋸. Internal hammer/needle/awl/mallet identifiers intentionally unchanged; all 20 items, supply and collision rules remain the same.
 - Same pixel sprite used for tray, order strip, flight and scaled worker action; spool/scissor/saw repair motions differ. Gentle one-pixel idle hover, palette-specific entry streak, distinct flight orientations (reduced-motion static). No collision or hit-test movement from decoration.
+
+### v0.11.4 aim and impact
+- Held matching waiting rooms have a two-line bright frame, wide colored halo, corner markers and slow scanning accents. Aim ray/first wall remains exact; no assist or simulated hitbox change. Nonmatching rooms modestly dim; label glow is static to respect pause, reduced-motion uses a static beacon.
+- Impacts use a 0.58 s bounded 32-event queue, local rings, wall outline and material-specific metal sparks, thread curls, scissor glints or wood chips; wrong/missed attacks remain visibly distinct. No whole-screen shake or strobe, preserving thumb aiming. Repairer/table effects remain separate.

@@ -4,13 +4,14 @@ import {createLighting,TORCHES,renderAtmosphere} from './lighting.js?v=0.10.2';
 import {PHYSICS} from './tool-physics.js?v=0.11.2';
 import {createRepairLoop} from './repair-loop.js?v=0.11.2';
 import {bindSwipe} from './tool-input.js?v=0.11.2';
-import {renderTools} from './tool-render.js?v=0.11.3';
+import {activeImpacts} from './impact-render.js?v=0.11.4';
+import {renderTools} from './tool-render.js?v=0.11.4';
 import {TOOL_CUES,demandMatch} from './tool-cues.js?v=0.11.3';
 import {TOOL_NAMES} from './items.js?v=0.11.3';
 import {OUTCOME} from './repair-system.js?v=0.11.2';
 import {ROOM_STATES} from './visitors.js?v=0.11.2';
-import {renderVisitors,createVisitorBubbles} from './visitor-render.js?v=0.11.3';
-import {RepairEffects,renderRepairEffects} from './repair-effects.js?v=0.11.3';
+import {renderVisitors,createVisitorBubbles} from './visitor-render.js?v=0.11.4';
+import {RepairEffects,renderRepairEffects} from './repair-effects.js?v=0.11.4';
 import {StageSession,STAGE_STATE} from './stage-system.js?v=0.11.2';
 import {createStageUI} from './stage-render.js?v=0.10.0';
 import {ComboTracker} from './combo-system.js?v=0.10.0';
@@ -142,7 +143,7 @@ function tick(now){
     elapsed+=step;comboTime+=step;loop.advance(step);dt-=step;
     if(stage.advance(step,repairs.stats)){finishStage();break;}
   }
-  effects=effects.filter(e=>elapsed-e.time<.42);repairFx.advance(elapsed);
+  effects=activeImpacts(effects,elapsed);repairFx.advance(elapsed);
   if(statusUntil&&elapsed>=statusUntil&&!aim)say(IDLE);
   audio.urgency(stage.remaining);
   const count=String(physics.bodies.length);if(toolCount.textContent!==count)toolCount.textContent=count;

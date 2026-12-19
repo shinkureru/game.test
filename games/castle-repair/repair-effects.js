@@ -1,6 +1,6 @@
 import {drawTool,rect} from './art.js?v=0.11.3';
 import {ROOM_LAYOUT} from './layout.js?v=0.10.2';
-const colors={hammer:'#ffd17b',needle:'#f3b9e0',awl:'#e7ad76',mallet:'#e8cf91'};
+const colors={hammer:'#ffd17b',needle:'#9edbff',awl:'#9af8ca',mallet:'#e8cf91'};
 const clamp=x=>Math.max(0,Math.min(1,x));
 export class RepairEffects{
  constructor(){this.events=[];}
@@ -24,7 +24,10 @@ export function renderRepairEffects(c,fx,t,reduced){
  const age=t-e.time,q=clamp(age/1.1),{x,y}=r.work,complete=e.outcome==='complete',color=colors[e.type];
  c.save();c.globalAlpha=1-q;
  if(!reduced&&age>.12){const k=clamp((age-.12)/.65);for(let i=0;i<(complete?20:9);i++){const a=i*2.399+e.id,dist=k*(complete?23:14),px=x+Math.cos(a)*dist,py=y+Math.sin(a)*dist-k*7;
- if(e.type==='needle'){rect(c,px,py,3,1,color);}else if(e.type==='awl'){rect(c,px,py,2,2,color);}else{rect(c,px,py,e.type==='hammer'?1:3,2,color);}
+ if(e.type==='needle'){c.strokeStyle=color;c.lineWidth=1;c.beginPath();c.moveTo(px,py);c.quadraticCurveTo(px+3,py-4,px+5,py);c.stroke();}
+ else if(e.type==='awl'){rect(c,px-2,py,5,1,color);rect(c,px,py-2,1,5,'#e0ffdf');}
+ else if(e.type==='hammer'){rect(c,px,py,1,3,color);rect(c,px,py,1,1,'#fff1c0');}
+ else{rect(c,px,py,3+i%2,2,color);}
  }if(complete){c.strokeStyle='#a8efb7';c.lineWidth=1;c.beginPath();c.arc(x,y,4+22*k,0,Math.PI*2);c.stroke();}}
  c.font='bold 8px sans-serif';c.textAlign='center';c.lineWidth=2;c.strokeStyle='#17212a';c.fillStyle=complete?'#b7f5bd':color;const label=complete?'完工！':e.points+'/3';const yy=y-12-(reduced?0:q*15);c.strokeText(label,x,yy);c.fillText(label,x,yy);c.restore();
  }
