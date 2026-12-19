@@ -1,8 +1,8 @@
 # 王城修補匠 / Castle Repair Rush
-Prototype v0.04 — repair core. Each room has a fixed repairer; the layout follows the three-room sketch with a top and a middle corridor, and a lower-right tool tray. Swipe a matching tool toward a waiting room. First crossed room wall determines the target; the third correct hit completes that order. Incorrect tools, misses, and non-waiting rooms count as errors but retain existing repair progress. No timer, score, Combo or material-specific worker motion yet. Original hand-drawn canvas pixel art; all sound deferred to licensed GitHub sources in v0.09.
+Prototype v0.06 — timed stage loop. Each room has a fixed repairer; the layout follows the three-room sketch with a top and a middle corridor, and a lower-right tool tray. Swipe a matching tool toward a waiting room. First crossed room wall determines the target; the third correct hit completes that order. Incorrect tools, misses, and non-waiting rooms count as errors but retain existing repair progress. Material-specific worker motion and the stage clock are implemented; score and Combo are deferred. Original hand-drawn canvas pixel art; all sound deferred to licensed GitHub sources in v0.09.
 
 ## Core contract
-- 5 stages, 30 s each; each loop increases difficulty. Names are in layout.js. A completed item adds 2 seconds (proposed +30 s per-stage cap; calibrate with playtests). Max one resident/guard and one worker at a time in any room. Visitors walk, toss item to a table with bounce/dust, wait for repair, then leave.
+- 5 stages, 30 s each; each loop increases difficulty. Names are in layout.js. A completed item adds 2 seconds (no per-stage bonus cap; replenishment bounds keep the round finite). Max one resident/guard and one worker at a time in any room. Visitors walk, toss item to a table with bounce/dust, wait for repair, then leave.
 - The tray spawns up to 6 tools, 4 types; weighted needed-tool arrivals, gentle push/collision/damping, no pull-back. Swipe object toward room, velocity from swipe speed with narrow clamp. Any hit on room exterior counts, not precision item aiming. Use swept collision; consume once. Wrong/missed throw resets combo. Correct tool adds one of three repair points; at 3 points repair is complete.
 - Any room can receive any repair item in real play. Tool categories: 鐵錘 (騎士胸甲、頭盔、長劍、戰斧、鐵護手); 針線 (法師長袍、旗幟、襯衣、披風、布袋); 皮革錐 (皮甲、皮靴、馬鞍、皮帶、箭袋); 木工槌 (木盾、長弓、法杖、矛柄、木椅). Use distinct silhouette and material.
 - Hit feedback: three progress pips, floating effect, repair animation appropriate to material, no literal 「計數+1」. Stage completion shows animated score tally + large SS/S/A/B/C/D grade. Combo continuous, tiers 30/50/100, 100+ stays at highest tier until broken. Difficulty, scoring, timing values subject to playtests. All sound effects and BGM are explicitly licensed GitHub assets, no generated audio.
@@ -11,9 +11,9 @@ Prototype v0.04 — repair core. Each room has a fixed repairer; the layout foll
 1. v0.01 scene / art / layout / isolated second tab (done)
 2. v0.02 tool spawn, thumb swipe, damping, collisions, flight and room hit tests (done)
 3. v0.03 visitor movement and room reservation, enter/throw/wait/leave (done)
-4. v0.04 tool/item match, repairs 3 hits, result events (current)
-5. v0.05 repair and visitor animation / feedback
-6. v0.06 timer, stages, increasing difficulty; time bonus
+4. v0.04 tool/item match, repairs 3 hits, result events (done)
+5. v0.05 repair and visitor animation / feedback (done)
+6. v0.06 timer, stages, increasing difficulty; time bonus (current)
 7. v0.07 combo thresholds and persistent tier effects
 8. v0.08 visual lighting and pixel-art refinement
 9. v0.09 licensed sound/BGM and audio settings
@@ -40,3 +40,10 @@ Prototype v0.04 — repair core. Each room has a fixed repairer; the layout foll
 
 ## v0.05 repair presentation
 - repair-effects.js consumes correct/complete events only; bounded transient effects, material-specific tool motion, visitor reaction, floating progress and completion ring. Reduced motion suppresses moving particles and gestures. Existing repair rules and timing unchanged. Browser and mobile visual verification pending.
+
+
+## v0.06 stage loop
+- stage-system.js owns five named stages, 30 seconds of active simulation time per stage, and exactly +2 seconds per unique completed order, with no bonus cap. Starts on explicit input; hidden document or inactive parent tab freezes clock, NPCs, effects and tool physics together. The simulation clock is capped per RAF to avoid processing an uncontrolled frame gap.
+- Stages advance through the five names then return to stage 1 of the next round. Difficulty level increases across rounds. NPC walk speed rises up to 1.4× and respawn delays shrink to at least 58%; refill interval rises from 0.8 to 1.22 s and demand preference declines from 3 to 0.35. Bounds keep tool availability and rounds finite (sustained refill <=1.25 tools/s, three correct hits per +2s). All four types remain represented when the tray is full; room geometry, swipe and waiting rules are unchanged. Numbers are prototype tuning; no customer patience or hitbox shrink.
+- stage-render.js owns five pixel portraits, clock, urgency below 8 seconds, +2s feedback, ready and interim results panels. A time-out freezes the stage; held tools and unresolved flights are discarded without penalty. Press next stage to create fresh orders, supplies, effects and per-stage stats. The fifth summary button starts the next round. Interim results show correct, errors, completion and added time; final animated score/rank will be v0.10. No Combo until v0.07.
+- 33 automated Node tests passed, including ten complete simulated stages with real flight collisions and resets, 50-stage cycle/index checks, bonus deduplication and deadline ordering. Local Chromium binary unavailable; browser/mobile playability must be checked separately.

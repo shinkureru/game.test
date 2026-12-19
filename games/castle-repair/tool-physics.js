@@ -49,8 +49,8 @@ function collide(a,b){
 }
 
 export class ToolPhysics{
-  constructor({random=Math.random,onResult=()=>{},rooms=ROOM_LAYOUT,chooseType=null}={}){
-    this.random=random;this.onResult=onResult;this.rooms=rooms;this.chooseType=chooseType;
+  constructor({random=Math.random,onResult=()=>{},rooms=ROOM_LAYOUT,chooseType=null,spawnInterval=PHYSICS.spawnInterval}={}){
+    this.random=random;this.onResult=onResult;this.rooms=rooms;this.chooseType=chooseType;this.spawnInterval=spawnInterval;
     this.bodies=[];this.flights=[];this.nextId=1;this.spawnClock=0;this.accumulator=0;this.bag=[];this.held=null;
     this.reset();
   }
@@ -92,8 +92,8 @@ export class ToolPhysics{
   }
   step(dt){
     // Refill is independent of input and capped; at most one tool is entering.
-    this.spawnClock=Math.min(PHYSICS.spawnInterval,this.spawnClock+dt);
-    if(this.spawnClock>=PHYSICS.spawnInterval-1e-9&&this.bodies.length<PHYSICS.maxTools&&!this.bodies.some(b=>b.state==='entering')){this.spawnClock=0;this.spawn();}
+    this.spawnClock=Math.min(this.spawnInterval,this.spawnClock+dt);
+    if(this.spawnClock>=this.spawnInterval-1e-9&&this.bodies.length<PHYSICS.maxTools&&!this.bodies.some(b=>b.state==='entering')){this.spawnClock=0;this.spawn();}
     const damp=Math.exp(-PHYSICS.damping*dt);
     for(const b of this.bodies){
       if(b.state==='held')continue;

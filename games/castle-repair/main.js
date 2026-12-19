@@ -1,5 +1,5 @@
 import {ROOM_LAYOUT,fitScale} from './layout.js';
-import {makeBackdrop,drawPortrait,torch,banner,rect} from './art.js';
+import {makeBackdrop,torch,banner,rect} from './art.js';
 import {createLighting,TORCHES} from './lighting.js';
 import {ToolPhysics,PHYSICS} from './tool-physics.js';
 import {bindSwipe} from './tool-input.js';
@@ -9,37 +9,58 @@ import {RepairSystem,chooseSupply,OUTCOME} from './repair-system.js';
 import {VisitorFlow,ROOM_STATES} from './visitors.js';
 import {renderVisitors,createVisitorBubbles} from './visitor-render.js';
 import {RepairEffects,renderRepairEffects} from './repair-effects.js';
-const repairFx=new RepairEffects();
+import {StageSession,STAGE_STATE} from './stage-system.js';
+import {createStageUI} from './stage-render.js';
+const stage=new StageSession();
 const surface=document.querySelector('#surface');
 const canvas=document.querySelector('#world'),ctx=canvas.getContext('2d',{alpha:false});
 ctx.imageSmoothingEnabled=false;
-const backdrop=makeBackdrop(),light=createLighting();drawPortrait(document.querySelector('#portrait'));
+const backdrop=makeBackdrop(),light=createLighting();
 const embedded=window.parent!==window;
 let tabActive=!embedded,frame=0,last=0,elapsed=0,aim=null,effects=[],statusUntil=0;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const status=document.querySelector('#status'),hitCount=document.querySelector('#hitCount'),missCount=document.querySelector('#missCount'),toolCount=document.querySelector('#toolCount'),deliveryCount=document.querySelector('#deliveryCount');
 const roomLabels=new Map(ROOM_LAYOUT.map(r=>[r.id,document.querySelector('[data-room-state="'+r.id+'"]')]));
 const showBubbles=createVisitorBubbles(document.querySelector('#visitorBubbles'));
-let repairs;
-const visitors=new VisitorFlow({onEvent:event=>repairs?.onVisitorEvent(event)});
+let repairs,visitors,physics,input,repairFx;
 const IDLE='看準物品，滑出對應工具';
 const orderLabels=new Map(ROOM_LAYOUT.map(r=>[r.id,document.querySelector('[data-order-room="'+r.id+'"]')]));
 function say(message,seconds=0){if(status.textContent!==message)status.textContent=message;statusUntil=seconds?elapsed+seconds:0;}
-repairs=new RepairSystem(visitors,{onEvent:event=>{
-  effects.push({...event,time:elapsed});repairFx.add(event,elapsed);
+const stageUI=createStageUI(surface,stage,()=>{
+  if(stage.state===STAGE_STATE.results){if(!stage.next())return;prepareStage();}
+  if(!stage.start())return;
+  stageUI.hide();stageUI.update(elapsed);sync();
+});
+function updateStats(){
   const stats=repairs.stats;
   hitCount.textContent=String(stats.correct);missCount.textContent=String(stats.wrong+stats.unavailable+stats.miss);deliveryCount.textContent=String(stats.completed);
-  if(event.outcome===OUTCOME.complete)say('完工！ · '+event.item.name,1.8);
-  else if(event.outcome===OUTCOME.correct)say(event.item.name+' · '+event.points+'/'+event.required,1.3);
-  else if(event.outcome===OUTCOME.wrong)say('工具不符 · 需要'+TOOL_NAMES[event.item.tool],1.8);
-  else if(event.outcome===OUTCOME.unavailable)say('此房間尚未待修',1.5);
-  else say('未命中 · 再試一次',1.5);
-}});
-const physics=new ToolPhysics({chooseType:(bodies,random)=>chooseSupply(bodies,repairs.demand(),random),onResult:result=>repairs.resolve(result)});
-const input=bindSwipe(canvas,physics,{onAim:next=>{
-  aim=next;if(next){say(TOOL_NAMES[next.tool.type]+' · 朝目標滑開');}else if(!statusUntil)say(IDLE);
-},onLaunch:()=>say('工具飛行中…',.8),onCancel:()=>say(IDLE)});
-function fit(){input.cancel();surface.style.setProperty('--fit',String(fitScale(innerWidth,innerHeight)));}
+}
+function prepareStage(){
+  input?.dispose();input=null;elapsed=0;last=0;aim=null;effects=[];statusUntil=0;repairFx=new RepairEffects();
+  const difficulty=stage.difficulty;
+  visitors=new VisitorFlow({arrivalSpeed:difficulty.arrivalSpeed,respawnScale:difficulty.respawnScale,onEvent:event=>repairs?.onVisitorEvent(event)});
+  repairs=new RepairSystem(visitors,{onEvent:event=>{
+    effects.push({...event,time:elapsed});repairFx.add(event,elapsed);updateStats();
+    if(event.outcome===OUTCOME.complete){
+      if(stage.award(event.visitorId))stageUI.flash(elapsed);
+      say('完工！ · '+event.item.name,1.8);
+    }else if(event.outcome===OUTCOME.correct)say(event.item.name+' · '+event.points+'/'+event.required,1.3);
+    else if(event.outcome===OUTCOME.wrong)say('工具不符 · 需要'+TOOL_NAMES[event.item.tool],1.8);
+    else if(event.outcome===OUTCOME.unavailable)say('此房間尚未待修',1.5);
+    else say('未命中 · 再試一次',1.5);
+  }});
+  physics=new ToolPhysics({spawnInterval:difficulty.spawnInterval,
+    chooseType:(bodies,random)=>chooseSupply(bodies,repairs.demand(),random,difficulty.demandWeight),
+    onResult:result=>{if(stage.state===STAGE_STATE.running)repairs.resolve(result);}});
+  updateStats();toolCount.textContent=String(physics.bodies.length);say(IDLE);stageUI.reset();stageUI.update(0);render(0);
+}
+function enableInput(){
+  if(input)return;
+  input=bindSwipe(canvas,physics,{onAim:next=>{
+    aim=next;if(next)say(TOOL_NAMES[next.tool.type]+' · 朝目標滑開');else if(!statusUntil)say(IDLE);
+  },onLaunch:()=>say('工具飛行中…',.8),onCancel:()=>say(IDLE)});
+}
+function fit(){input?.cancel();surface.style.setProperty('--fit',String(fitScale(innerWidth,innerHeight)));}
 function render(t){
   ctx.drawImage(backdrop,0,0);const ambient=reduce.matches?0:t;
   banner(ctx,48,128,ambient);banner(ctx,176,142,ambient,1);banner(ctx,48,286,ambient,1);
@@ -62,19 +83,33 @@ function render(t){
     }
   }
 }
+function finishStage(){
+  // Unresolved flights and held tools are abandoned, never counted as errors
+  // or carried into the next round.
+  input?.dispose();input=null;physics.flights.length=0;aim=null;
+  stageUI.update(elapsed);stageUI.results();surface.dataset.running='false';
+}
 function tick(now){
-  frame=0;if(!tabActive||document.hidden)return;
-  const dt=last?Math.min((now-last)/1000,PHYSICS.maxFrame):0;last=now;elapsed+=dt;visitors.advance(dt);physics.advance(dt);
+  frame=0;if(!tabActive||document.hidden||stage.state!==STAGE_STATE.running)return;
+  let dt=last?Math.min((now-last)/1000,PHYSICS.maxFrame):0;last=now;
+  // Advance both systems and the clock in lockstep. Only time inside the
+  // deadline can produce a repair bonus; a last-moment completion extends it.
+  while(dt>1e-9&&stage.state===STAGE_STATE.running){
+    const step=stage.slice(Math.min(dt,PHYSICS.step));if(step<=0)break;
+    elapsed+=step;visitors.advance(step);physics.advance(step);dt-=step;
+    if(stage.advance(step,repairs.stats)){finishStage();break;}
+  }
   effects=effects.filter(e=>elapsed-e.time<.42);repairFx.advance(elapsed);
   if(statusUntil&&elapsed>=statusUntil&&!aim)say(IDLE);
   const count=String(physics.bodies.length);if(toolCount.textContent!==count)toolCount.textContent=count;
-  render(elapsed);surface.dataset.frames=String((Number(surface.dataset.frames)||0)+1);frame=requestAnimationFrame(tick);
+  stageUI.update(elapsed);render(elapsed);surface.dataset.frames=String((Number(surface.dataset.frames)||0)+1);
+  if(stage.state===STAGE_STATE.running)frame=requestAnimationFrame(tick);
 }
 function sync(){
-  if(tabActive&&!document.hidden){if(!frame){last=0;frame=requestAnimationFrame(tick);}}
-  else{input.cancel();if(frame)cancelAnimationFrame(frame);frame=0;last=0;}
+  if(tabActive&&!document.hidden&&stage.state===STAGE_STATE.running){enableInput();if(!frame){last=0;frame=requestAnimationFrame(tick);}}
+  else{input?.dispose();input=null;if(frame)cancelAnimationFrame(frame);frame=0;last=0;}
   surface.dataset.running=String(!!frame);
 }
 window.addEventListener('message',e=>{if(e.source!==window.parent||e.origin!==location.origin||e.data?.type!=='castle-repair:visibility'||typeof e.data.active!=='boolean')return;tabActive=e.data.active;sync();});
-window.addEventListener('resize',fit);window.addEventListener('blur',()=>input.cancel());document.addEventListener('visibilitychange',sync);
-fit();render(0);sync();
+window.addEventListener('resize',fit);window.addEventListener('blur',()=>input?.cancel());document.addEventListener('visibilitychange',sync);
+fit();prepareStage();stageUI.ready();sync();

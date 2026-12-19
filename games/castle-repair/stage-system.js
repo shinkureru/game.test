@@ -1,0 +1,41 @@
+import {STAGES} from './layout.js';
+
+export const ROUND_DURATION=30, REPAIR_BONUS=2;
+export const STAGE_STATE=Object.freeze({ready:'ready',running:'running',results:'results'});
+// Difficulty grows each round, with sensible bounds to keep all four tools playable.
+export function stageDifficulty(round,index){
+  const level=(round-1)*STAGES.length+index;
+  const capped=Math.min(level,24);
+  return Object.freeze({level,arrivalSpeed:1+Math.min(capped*.035,.40),respawnScale:Math.max(.58,1-capped*.023),
+    spawnInterval:Math.min(1.22,.8+capped*.019),demandWeight:Math.max(.35,3-capped*.13)});
+}
+
+// A round clock measures active simulation time, never hidden/wall-clock time.
+export class StageSession{
+  constructor(){this.round=1;this.index=0;this.remaining=ROUND_DURATION;this.state=STAGE_STATE.ready;this.bonus=0;this.completions=new Set();this.lastResult=null;}
+  get name(){return STAGES[this.index];}
+  get difficulty(){return stageDifficulty(this.round,this.index);}
+  start(){if(this.state!==STAGE_STATE.ready)return false;this.state=STAGE_STATE.running;return true;}
+  award(visitorId){
+    if(this.state!==STAGE_STATE.running||!Number.isInteger(visitorId)||visitorId<=0||this.completions.has(visitorId))return false;
+    this.completions.add(visitorId);this.bonus+=REPAIR_BONUS;this.remaining+=REPAIR_BONUS;return true;
+  }
+  // Limit simulation to the interval inside the deadline. A hit in this interval
+  // may award time before the interval is debited.
+  slice(dt){return this.state===STAGE_STATE.running&&Number.isFinite(dt)&&dt>0?Math.min(dt,this.remaining):0;}
+  advance(dt,stats){
+    if(this.state!==STAGE_STATE.running||!Number.isFinite(dt)||dt<=0)return false;
+    this.remaining=Math.max(0,this.remaining-dt);
+    if(this.remaining>1e-8)return false;
+    this.remaining=0;this.state=STAGE_STATE.results;
+    this.lastResult=Object.freeze({round:this.round,index:this.index,name:this.name,bonus:this.bonus,
+      correct:stats.correct,wrong:stats.wrong,unavailable:stats.unavailable,miss:stats.miss,completed:stats.completed});
+    return true;
+  }
+  next(){
+    if(this.state!==STAGE_STATE.results)return false;
+    this.index++;
+    if(this.index===STAGES.length){this.index=0;this.round++;}
+    this.remaining=ROUND_DURATION;this.bonus=0;this.completions.clear();this.state=STAGE_STATE.ready;return true;
+  }
+}
