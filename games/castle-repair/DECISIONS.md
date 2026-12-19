@@ -5,3 +5,5 @@
 - Timeout uses simulation time only; correct hit resets, wrong/miss no reset. Abandonment does not break Combo or award time.
 - Refill interval floor 0.70 s while FEVER to keep sustained generation below 1.5 tools/s. No extra tools, no extra time awards, no duplicate completion.
 - FEVER is per stage, independent of run-wide Combo; fifth completion starts FEVER after scoring itself; active window never retriggers.
+
+- 0.13: stacked feature branch on v0.12.7 RC; audio and device release gates remain, never gate independent development. Blessings apply starting next stage, at most eight picks per run. Keep three shots per repair, +2s per completion, no passive repairs or bonus-time stacking. Rarity weights apply per eligible card, not guaranteed rarity quotas.

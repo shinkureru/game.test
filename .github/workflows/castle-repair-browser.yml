@@ -63,3 +63,11 @@ jobs:
             }
           } finally { await browser.close(); }
           JS
+      - name: Blessing stage transition on desktop and emulated mobile
+        run: node games/castle-repair/tests/browser-blessings.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: blessing-browser-screenshots
+          path: /tmp/castle-blessing-*.png
+          if-no-files-found: ignore

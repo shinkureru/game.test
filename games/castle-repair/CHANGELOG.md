@@ -8,3 +8,23 @@
 - v0.12.5: 31 targeted tests pass; FEVER has 5-completion charge, 8s window, double points, capped refill. Stress: 100 stages end, longest 286s.
 - v0.12.6: five cached original pixel-art outdoor vistas and compact header; presentation tests and native Canvas 5-stage render pass.
 - v0.12.7 RC: cache synchronization, result reveal cue before music, shared tab cue, full automated regression (85/85), native Canvas/simulated DOM runtime smoke; release blocked pending selected audio and real-browser/device checks.
+
+## v0.13.0 — Run blessing core
+- Eight original blessings, three paths, per-card weighted rarity; 3 unique choices, one selection per stage, eight selections per run, bounded levels and immutable effect snapshots.
+- Independently seeded selection, no persistence, no game 01/audio changes. Five focused tests.
+
+## v0.13.1 — Runtime effects
+- Score bonuses, visitor patience/speed, refill cadence, FEVER duration/gap connected to the stage composition. Score snapshot is sealed; a separate local-best namespace is available for blessing mode.
+- Refill interval ≥0.70s, patience ≤14s, FEVER ≤12s/7s gap, unchanged 3-hit/+2s rules; 42 focused/regression tests pass.
+
+## v0.13.2 — Selection and HUD
+- After tally, 3 large portrait choice cards show rarity/path/level/exact cumulative effect; one click starts the next stage. No selection after eight picks; hidden-tab actions ignored, no duplicate pick. HUD shows build counts; results show blessing bonus separately.
+- New record namespace; legacy best preserved. Original game root changed only at game 02 iframe cache.
+
+## v0.13.3 — Regression candidate
+- Full local regression 97/97. Added 24 enhanced live-flight stress stages with actual blessing builds and worst-case all-effect envelope; max stage 302s; inventory, room and time invariants hold.
+- Added desktop/mobile-emulated browser choice flow and screenshot CI; pending CI observation. Preserve v0.12 exact-audio/manual-device gate. No deployment.
+
+## v0.13.4 — Acceptance polish
+- FEVER copy distinguishes base score from additive blessing score. Browser test awaits entry animation, verifies all three visible cards, and captures settled screenshot.
+- v0.13.3 remote Node and browser CI passed; source tree matched 27/27 modified blobs. Fixed handoff routing table. Draft PR #17 remains gated.

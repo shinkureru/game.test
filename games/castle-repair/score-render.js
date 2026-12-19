@@ -1,4 +1,4 @@
-import {nextGrade,SCORE_RULES} from './score-system.js?v=0.12.5';
+import {nextGrade,SCORE_RULES} from './score-system.js?v=0.13.1';
 import {TallyPlayback} from './score-timeline.js?v=0.10.0';
 const fmt=n=>n.toLocaleString('en-US');
 const signed=n=>n===0?'0':n<0?'−'+fmt(-n):'+'+fmt(n);
@@ -59,8 +59,8 @@ export function createScoreUI(root,{onCue=()=>{},reduced=()=>false,request=fn=>r
   function show(result){
     stop();data=result;playback=new TallyPlayback(result);panel.hidden=false;root.dataset.results='true';
     hero.dataset.rank=result.rank;rank.textContent=result.rank;
-    rows[0].qty.textContent=fmt(result.correct)+' × '+SCORE_RULES.hit+(result.feverHitBonus?' + '+fmt(result.feverHitBonus):'');
-    rows[1].qty.textContent=fmt(result.completed)+' × '+SCORE_RULES.complete+((result.specialCompleted*SCORE_RULES.complete+result.feverRepairBonus)>0?' + '+fmt(result.specialCompleted*SCORE_RULES.complete+result.feverRepairBonus):'');
+    rows[0].qty.textContent=fmt(result.correct)+' × '+SCORE_RULES.hit+((result.feverHitBonus+result.blessingHitBonus)>0?' + '+fmt(result.feverHitBonus+result.blessingHitBonus):'');
+    rows[1].qty.textContent=fmt(result.completed)+' × '+SCORE_RULES.complete+((result.specialCompleted*SCORE_RULES.complete+result.feverRepairBonus+result.blessingRepairBonus)>0?' + '+fmt(result.specialCompleted*SCORE_RULES.complete+result.feverRepairBonus+result.blessingRepairBonus):'');
     rows[2].qty.textContent=fmt(result.localPeak)+'（最多 '+SCORE_RULES.comboCap+'）';
     rows[3].qty.textContent=fmt(result.errors)+' × '+SCORE_RULES.error;
     find('#scoreAccuracy').textContent=result.attempts?result.accuracy+'%':'—';
@@ -68,6 +68,7 @@ export function createScoreUI(root,{onCue=()=>{},reduced=()=>false,request=fn=>r
     find('#scoreAbandoned').textContent=fmt(result.abandoned??0);
     find('#scoreCurrentCombo').textContent=fmt(result.currentCombo);
     find('#scoreBestCombo').textContent=fmt(result.runBestCombo);
+    find('#scoreBlessingBonus').textContent='+'+fmt(result.blessingHitBonus+result.blessingRepairBonus);
     find('#scoreRunTotal').textContent=fmt(result.runTotal);
     find('#scoreRoundTotal').textContent=fmt(result.roundTotal);
     find('#scoreRecord').textContent=fmt(result.best.total)+' · '+result.best.rank;

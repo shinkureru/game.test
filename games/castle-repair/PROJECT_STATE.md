@@ -1,7 +1,6 @@
-# Current state (2026-12-19)
-Baseline: GitHub ffd8149467d839229cf78ebc0329605a819a8174, v0.11.6.
-Development branch: feature/castle-repair-0.12-arcade-flow.
-Latest code batch: 0.12.7 release candidate; all 85 automated tests pass; native Canvas five-world rendering and simulated DOM runtime smoke pass.
-Release status: BLOCKED on exact selected audio acquisition/remaining licenses and real browser/device/manual audio checks. Do not merge or deploy with unapproved fallbacks.
-Next: read audio/manifest.json and AUDIO_CREDITS.md only; accept supplied original audio and source/license evidence, verify hashes and media, update runtime audio-catalog.js and shared tab cue path if selected UI asset changes; test audio lifecycle/volume. Then run full regression, actual browser and touch-device checks before merge/deploy.
-Maintain the separate version commits and update this file, CHANGELOG and TEST_MATRIX after each follow-up. No re-reading all historical files.
+# Current development state
+Base: PR #16 v0.12.7 RC (0ca57e8921054b6178b279f9081612f0c439c1ae).
+Branch: feature/castle-repair-0.13-blessings (stacked; v0.12 candidate untouched).
+v0.13.4 candidate, Draft PR #17: 8 blessing definitions, 3 paths, weighted three-choice panel after score, 8 run picks, bounded runtime effects. Local 97/97 pass, 24 boosted stages terminate; see TEST_MATRIX. v0.13.3 GitHub Node regression and desktop/mobile-emulated browser tests passed (runs 50508836352 / 50508836415); v0.13.4 clarifies FEVER base score and checks fully settled visual screenshot. Physical device and audio audition not verified.
+Release BLOCKED: selected audio/provenance and actual device/audio acceptance inherited from v0.12. User chose Fun Little Happy Song (722428) instead of Five Armies; no replacement audio uploaded in this batch. Continue independent development, no production merge/deploy.
+Next: v0.14 special tools and royal commissions; first establish content rules and collision/score invariants, then isolated expansion. Read PROJECT_MAP and relevant tests only.

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>王城修補匠 · Castle Repair Rush</title>
-<link rel="stylesheet" href="style.css?v=0.12.7">
+<link rel="stylesheet" href="style.css?v=0.13.2">
 </head>
 <body>
 <main id="surface" aria-label="王城修補匠 維修玩法試玩">
@@ -30,8 +30,9 @@
   <div id="feverPanel" data-active="false"><span>FEVER <b id="feverText">0/5</b></span><div class="fever-track"><i id="feverFill"></i></div></div>
   <div class="tray-label">工具投擲區 <small><b id="toolCount">4</b>/6</small><span>輕觸即滑 · 500ms 超時取消</span></div>
   <div id="visitorBubbles" aria-hidden="true"></div>
-  <footer><span>維修試玩 · 正確工具 ×3 · 完工 +2s</span><span>v0.12.7</span></footer>
+  <footer><span>維修試玩 · 正確工具 ×3 · 完工 +2s</span><span>v0.13.4</span></footer>
   <p class="status" id="status" aria-live="polite">看準物品，滑出對應工具</p>
+  <div id="blessingHud" hidden><strong>✦ 祝福 <b id="blessingCount">0/8</b></strong><small id="blessingPaths"></small></div>
   <div class="audio-controls" aria-label="聲音設定"><button type="button" id="musicToggle" aria-pressed="true">音樂 開</button><button type="button" id="effectsToggle" aria-pressed="true">音效 開</button></div>
   <section id="stageModal" class="stage-modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden>
     <div id="stageCard" class="stage-card">
@@ -55,6 +56,7 @@
           <div><span>離開委託</span><strong id="scoreAbandoned">0</strong></div>
           <div><span>延續 Combo</span><strong id="scoreCurrentCombo">0</strong></div>
           <div><span>本局最高 Combo</span><strong id="scoreBestCombo">0</strong></div>
+          <div><span>祝福加分</span><strong id="scoreBlessingBonus">0</strong></div>
         </div>
         <div class="score-totals">
           <div><span>本輪總分</span><strong id="scoreRoundTotal">0</strong></div>
@@ -62,6 +64,14 @@
           <div><span id="scoreRecordLabel">本機最高</span><strong id="scoreRecord">0</strong></div>
         </div>
         <div class="score-history"><span>本局最近 5 關</span><div class="history-grid"><div id="history-0" hidden><small id="history-label-0"></small><strong id="history-score-0"></strong></div><div id="history-1" hidden><small id="history-label-1"></small><strong id="history-score-1"></strong></div><div id="history-2" hidden><small id="history-label-2"></small><strong id="history-score-2"></strong></div><div id="history-3" hidden><small id="history-label-3"></small><strong id="history-score-3"></strong></div><div id="history-4" hidden><small id="history-label-4"></small><strong id="history-score-4"></strong></div></div></div>
+      </div>
+      <div id="blessingPanel" hidden>
+        <div class="blessing-options">
+          <button class="blessing-choice" id="blessingChoice0" type="button"><span class="blessing-emblem" id="blessingIcon0"></span><span class="blessing-copy"><small id="blessingMeta0"></small><strong id="blessingName0"></strong><span id="blessingEffect0"></span></span><span class="blessing-upgrade" id="blessingUpgrade0"></span></button>
+          <button class="blessing-choice" id="blessingChoice1" type="button"><span class="blessing-emblem" id="blessingIcon1"></span><span class="blessing-copy"><small id="blessingMeta1"></small><strong id="blessingName1"></strong><span id="blessingEffect1"></span></span><span class="blessing-upgrade" id="blessingUpgrade1"></span></button>
+          <button class="blessing-choice" id="blessingChoice2" type="button"><span class="blessing-emblem" id="blessingIcon2"></span><span class="blessing-copy"><small id="blessingMeta2"></small><strong id="blessingName2"></strong><span id="blessingEffect2"></span></span><span class="blessing-upgrade" id="blessingUpgrade2"></span></button>
+        </div>
+        <div class="blessing-owned"><span>已取得的祝福</span><p id="blessingOwned"></p></div>
       </div>
       <p id="scoreAnnouncement" class="sr-only" role="status" aria-live="polite"></p>
       <div class="stage-actions">
@@ -71,6 +81,6 @@
     </div>
   </section>
 </main>
-<script type="module" src="main.js?v=0.12.7"></script>
+<script type="module" src="main.js?v=0.13.4"></script>
 </body>
 </html>

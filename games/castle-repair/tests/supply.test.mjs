@@ -134,3 +134,33 @@ test('100 full stages with 1–3 attempts/s: real flights, no forced misses, bou
   assert(maxFullBlocked<1.8,'bounded full-tray stalls');assert(maxNoWaiting<1.4,'queued rooms refill promptly');
   t.diagnostic(JSON.stringify({groups,maxStage,maxFullBlocked,maxNoWaiting,exchanges,maxPeople}));
 });
+
+import {BlessingRun} from '../blessing-system.js';
+import {EFFECT_LIMITS} from '../blessing-catalog.js';
+test('24 live-flight boosted stages including all-effects upper envelope terminate and maintain room/stock bounds',t=>{
+ const random=seeded(891),stage=new StageSession(),run=new BlessingRun({random});
+ let maxStage=0,maxFullBlocked=0,maxNoWaiting=0,completed=0;
+ for(let index=0;index<24;index++){
+  const effects=index<12?run.effects:EFFECT_LIMITS;
+  assert(stage.start());const l=createRepairLoop({random,difficulty:stage.difficulty,blessings:effects,
+    onRepair:e=>{if(e.outcome===OUTCOME.complete)assert(stage.award(e.visitorId));}});
+  let n=0,blocked=0,noWaiting=0;const stride=120/(index%3+1);
+  while(stage.state===STAGE_STATE.running&&n<120*800){
+   const dt=stage.slice(PHYSICS.step);l.advance(dt);stage.advance(dt,l.repairs.stats);n++;
+   if(stage.state===STAGE_STATE.running&&n%stride===0)smartThrow(l);
+   const p=l.physics,waiting=l.visitors.activeVisitors.filter(v=>v.state==='waiting');
+   const actionable=waiting.some(v=>p.bodies.some(b=>b.state==='tray'&&b.type===v.item.tool));
+   blocked=p.bodies.length===6&&waiting.length&&!actionable?blocked+dt:0;noWaiting=!waiting.length?noWaiting+dt:0;
+   maxFullBlocked=Math.max(maxFullBlocked,blocked);maxNoWaiting=Math.max(maxNoWaiting,noWaiting);
+   assert(p.spawnInterval>=.70);assert(p.bodies.length<=6);assert(l.visitors.visitors.length<=12);
+   if(n%12===0){const inside=new Set();for(const v of l.visitors.visitors){const actual=roomAt(v.x,v.y);if(actual){assert.equal(actual.id,v.room.id);assert(!inside.has(actual.id));inside.add(actual.id);}}}
+  }
+  assert.equal(stage.state,STAGE_STATE.results,'boosted stage terminates');
+  const stats=l.repairs.stats;assert.equal(stats.wrong+stats.miss+stats.unavailable,0);assert(stats.completed>0);
+  assert.equal(stage.lastResult.bonus,stats.completed*2);assert.equal(stage.lastResult.correct,stats.correct);
+  completed+=stats.completed;maxStage=Math.max(maxStage,n/120);
+  const offer=run.open(index+1);if(offer)assert(run.choose(index+1,offer.choices[0].id));assert(stage.next());
+ }
+ assert(run.full);assert(maxFullBlocked<1.8);assert(maxNoWaiting<1.4);
+ t.diagnostic(JSON.stringify({stages:24,completed,maxStage,maxFullBlocked,maxNoWaiting}));
+});

@@ -9,4 +9,7 @@
 | Sound | audio-system.js, audio-catalog.js, audio/manifest.json, AUDIO_CREDITS.md | audio |
 | World/HUD | art.js, exterior.js, lighting.js, layout.js, style.css, stage-render.js | presentation |
 | Orchestration | main.js, index.html; root iframe integration | full test suite, browser |
+| Run blessings | blessing-catalog.js, blessing-system.js | blessing |
+| Blessing choice/HUD | blessing-render.js, main.js, index.html, style.css | blessing-ui, browser |
+
 Run from root: node --test games/castle-repair/tests/NAME.test.mjs. Full: node --test games/castle-repair/tests/*.test.mjs.

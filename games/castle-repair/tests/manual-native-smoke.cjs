@@ -21,6 +21,9 @@ const step=t=>{const current=[...frame.values()];frame.clear();for(const f of cu
  const clock=select('#clockValue').textContent;doc.hidden=true;events.get('visibilitychange')();assert.equal(surface.dataset.running,'false');step(30000);assert.equal(select('#clockValue').textContent,clock);
  doc.hidden=false;events.get('visibilitychange')();for(let i=1;i<=310&&surface.dataset.results!=='true';i++)step(30000+i*100);
  assert.equal(surface.dataset.results,'true');assert.equal(select('#resultGrade').textContent,'D');assert.equal(select('#scoreAbandoned').textContent,'6');
- select('#stageAction').click();assert.equal(select('#clockValue').textContent,'00:30');assert.equal(surface.dataset.results,'false');
+ select('#stageAction').click();assert.equal(surface.dataset.blessing,'true');assert.equal(surface.dataset.running,'false');assert.equal(select('#clockValue').textContent,'00:00');
+ const first=select('#blessingName0').textContent;assert(first);doc.hidden=true;events.get('visibilitychange')();select('#blessingChoice0').click();assert.equal(surface.dataset.blessing,'true');
+ doc.hidden=false;events.get('visibilitychange')();select('#blessingChoice0').click();select('#blessingChoice0').click();
+ assert.equal(select('#clockValue').textContent,'00:30');assert.equal(surface.dataset.results,'false');assert.equal(surface.dataset.blessing,'false');assert.equal(select('#blessingCount').textContent,'1/8');assert.equal(surface.dataset.running,'true');
  console.log('Native Canvas + simulated DOM: boot, active time, hidden pause/resume, results and next stage passed');
 })().catch(e=>{console.error(e);process.exitCode=1});
