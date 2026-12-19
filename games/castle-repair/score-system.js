@@ -25,13 +25,15 @@ export function nextGrade(rank){return GRADES[GRADES.findIndex(g=>g.rank===rank)
 export function scoreStage(stage,combo){
   if(!stage||!combo||![stage.correct,stage.completed,stage.wrong,stage.unavailable,stage.miss,stage.bonus,combo.localPeak].every(nat))return null;
   const specialCompleted=stage.specialCompleted??0,abandoned=stage.abandoned??0;
+  const feverHitBonus=stage.feverHitBonus??0,feverRepairBonus=stage.feverRepairBonus??0;
+  if(!nat(feverHitBonus)||!nat(feverRepairBonus)||feverHitBonus%100||feverRepairBonus%250||feverHitBonus>stage.correct*100||feverRepairBonus>(stage.completed+specialCompleted)*250)return null;
   if(!nat(specialCompleted)||specialCompleted>stage.completed||!nat(abandoned))return null;
   const errors=stage.wrong+stage.unavailable+stage.miss;
   if(!nat(errors)||!nat(stage.correct+errors)||stage.completed>Math.floor(stage.correct/3)||stage.bonus!==stage.completed*2||
     combo.correct!==stage.correct||combo.errors!==errors||combo.localPeak>stage.correct||
     (stage.correct>0&&combo.localPeak===0))return null;
   const {hit,complete,combo:weight,comboCap,error}=SCORE_RULES;
-  const values=[stage.correct*hit,(stage.completed+specialCompleted)*complete,Math.min(combo.localPeak,comboCap)*weight];
+  const values=[stage.correct*hit+feverHitBonus,(stage.completed+specialCompleted)*complete+feverRepairBonus,Math.min(combo.localPeak,comboCap)*weight];
   const subtotal=values.reduce((a,b)=>a+b,0);
   if(!values.every(nat)||!nat(subtotal))return null;
   const penalty=Math.min(subtotal,sat(errors*error));
@@ -43,7 +45,7 @@ export function scoreStage(stage,combo){
   ]);
   const total=subtotal-penalty,attempts=stage.correct+errors,accuracy=attempts?Math.floor(stage.correct/attempts*100):0;
   const rank=gradeFor(total,accuracy);
-  return Object.freeze({total,rank,accuracy,attempts,errors,correct:stage.correct,completed:stage.completed,specialCompleted,abandoned,localPeak:combo.localPeak,bonus:stage.bonus,points});
+  return Object.freeze({total,rank,accuracy,attempts,errors,correct:stage.correct,completed:stage.completed,specialCompleted,abandoned,feverHitBonus,feverRepairBonus,localPeak:combo.localPeak,bonus:stage.bonus,points});
 }
 function validBest(value){
   return value&&nat(value.total)&&validGrade(value.rank)&&nat(value.accuracy)&&value.accuracy<=100&&gradeFor(value.total,value.accuracy)===value.rank;

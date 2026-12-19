@@ -5,3 +5,4 @@
 - v0.12.2: 19 input/physics/presentation tests pass; hard 500 ms timeout, no aim ray.
 - v0.12.3: 28 relevant tests pass, including 100 simulated stages; patience and queue handoff.
 - v0.12.4: 35 relevant tests pass plus special score assertion; rare NPC cap, bonus and abandonment results.
+- v0.12.5: 31 targeted tests pass; FEVER has 5-completion charge, 8s window, double points, capped refill. Stress: 100 stages end, longest 286s.

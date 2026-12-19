@@ -129,3 +129,14 @@
 .order-label[data-special=true]{border-top-color:#ffdb80;border-right-color:#ffdb80}
 .order-label[data-special=true] .need-item{color:#ffdc83}
 .result-facts{grid-template-columns:repeat(3,minmax(0,1fr))}
+
+#feverPanel{position:absolute;left:231px;top:636px;width:160px;pointer-events:none;font:800 10px/1.1 system-ui,sans-serif;color:#d4c5a4}
+#feverPanel>span{display:flex;justify-content:space-between;letter-spacing:1px}
+#feverPanel b{letter-spacing:0;white-space:nowrap}
+.fever-track{height:4px;margin-top:2px;background:#182026;border:1px solid #776d51;overflow:hidden}
+#feverFill{display:block;height:100%;background:#ffd16f;transform-origin:left;transform:scaleX(0)}
+#feverPanel[data-active=true]{color:#fff1bd;text-shadow:0 0 5px #ff8b35}
+#feverPanel[data-active=true] .fever-track{border-color:#f6b85f;box-shadow:0 0 8px #ff9d4c}
+#feverPanel[data-active=true] #feverFill{background:linear-gradient(90deg,#ff875e,#fff5b6);animation:fever-glow .6s alternate infinite}
+@keyframes fever-glow{to{filter:brightness(1.8)}}
+@media(prefers-reduced-motion:reduce){#feverPanel[data-active=true] #feverFill{animation:none}}

@@ -27,7 +27,8 @@
     <div class="combo-value"><strong id="comboCount">0</strong><span id="comboNotice" role="status"></span></div>
     <small>正確 <b id="hitCount">0</b> <span>·</span> 失誤 <b id="missCount">0</b> <span>·</span> 完工 <b id="deliveryCount">0</b></small>
   </aside>
-  <div class="tray-label">工具投擲區 <small><b id="toolCount">4</b>/6</small><span>按住工具 · 往房間方向滑</span></div>
+  <div id="feverPanel" data-active="false"><span>FEVER <b id="feverText">0/5</b></span><div class="fever-track"><i id="feverFill"></i></div></div>
+  <div class="tray-label">工具投擲區 <small><b id="toolCount">4</b>/6</small><span>輕觸即滑 · 500ms 超時取消</span></div>
   <div id="visitorBubbles" aria-hidden="true"></div>
   <footer><span>維修試玩 · 正確工具 ×3 · 完工 +2s</span><span>v0.11.6</span></footer>
   <p class="status" id="status" aria-live="polite">看準物品，滑出對應工具</p>

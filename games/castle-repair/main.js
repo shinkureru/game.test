@@ -2,7 +2,7 @@ import {ROOM_LAYOUT,fitScale} from './layout.js?v=0.10.2';
 import {makeBackdrop,torch,banner,rect,drawTool} from './art.js?v=0.11.5';
 import {createLighting,TORCHES,renderAtmosphere} from './lighting.js?v=0.11.5';
 import {PHYSICS} from './tool-physics.js?v=0.11.2';
-import {createRepairLoop} from './repair-loop.js?v=0.12.4';
+import {createRepairLoop} from './repair-loop.js?v=0.12.5';
 import {bindSwipe} from './tool-input.js?v=0.12.2';
 import {activeImpacts} from './impact-render.js?v=0.11.4';
 import {renderTools} from './tool-render.js?v=0.12.2';
@@ -12,13 +12,13 @@ import {OUTCOME} from './repair-system.js?v=0.12.4';
 import {ROOM_STATES} from './visitors.js?v=0.12.4';
 import {renderVisitors,createVisitorBubbles} from './visitor-render.js?v=0.12.4';
 import {RepairEffects,renderRepairEffects} from './repair-effects.js?v=0.11.4';
-import {StageSession,STAGE_STATE} from './stage-system.js?v=0.12.4';
+import {StageSession,STAGE_STATE} from './stage-system.js?v=0.12.5';
 import {createStageUI} from './stage-render.js?v=0.10.0';
 import {ComboTracker} from './combo-system.js?v=0.10.0';
 import {createComboUI} from './combo-render.js?v=0.07.0';
 import {CastleAudio} from './audio-system.js?v=0.12.1';
-import {ScoreBook} from './score-system.js?v=0.12.4';
-import {createScoreUI} from './score-render.js?v=0.12.4';
+import {ScoreBook} from './score-system.js?v=0.12.5';
+import {createScoreUI} from './score-render.js?v=0.12.5';
 const audio=new CastleAudio();
 const stage=new StageSession(),combo=new ComboTracker(),scores=new ScoreBook();
 const surface=document.querySelector('#surface');
@@ -37,6 +37,7 @@ const status=document.querySelector('#status'),hitCount=document.querySelector('
 const roomLabels=new Map(ROOM_LAYOUT.map(r=>[r.id,document.querySelector('[data-room-state="'+r.id+'"]')]));
 const showBubbles=createVisitorBubbles(document.querySelector('#visitorBubbles'));
 let loop,repairs,visitors,physics,input,repairFx;
+const feverPanel=document.querySelector('#feverPanel'),feverFill=document.querySelector('#feverFill'),feverText=document.querySelector('#feverText');
 const IDLE='依照房間需求的工具滑出';
 const queueLabels=new Map(ROOM_LAYOUT.map(r=>[r.id,document.querySelector('[data-queue-room="'+r.id+'"]')]));
 const orderLabels=new Map(ROOM_LAYOUT.map(r=>[r.id,document.querySelector('[data-order-room="'+r.id+'"]')]));
@@ -68,7 +69,7 @@ function prepareStage(){
   input?.dispose();input=null;elapsed=0;last=0;aim=null;effects=[];statusUntil=0;repairFx=new RepairEffects();
   const difficulty=stage.difficulty;
   const token=++stageToken;comboUI.clearTransient();
-  loop=createRepairLoop({difficulty,onVisitor:event=>{audio.visitor(event);if(event.kind==='abandoned')say('客人等不及了…',1.1);},
+  loop=createRepairLoop({difficulty,onFever:event=>{if(event.kind==='start'){audio.play('fever');say('FEVER！ 分數 ×2',1.5);}},onVisitor:event=>{audio.visitor(event);if(event.kind==='abandoned')say('客人等不及了…',1.1);},
     onExchange:event=>{effects.push({...event,time:elapsed});if(!aim)say('補給調度 · '+TOOL_NAMES[event.type],1.1);audio.play('pickup');},
     onRepair:event=>{
     effects.push({...event,time:elapsed});repairFx.add(event,elapsed);updateStats();
@@ -103,6 +104,10 @@ function render(t){
   renderRepairEffects(ctx,repairFx,t,reduce.matches);
   showBubbles(visitors);
   comboUI.render(comboTime);
+  const {fever}=loop;feverPanel.dataset.active=String(fever.active);
+  const feverLabel=fever.active?'×2 · '+Math.ceil(fever.remaining)+'s':fever.chain+'/5';
+  if(feverText.textContent!==feverLabel)feverText.textContent=feverLabel;
+  feverFill.style.transform='scaleX('+(fever.active?fever.remaining/8:fever.chain/5)+')';
   for(const r of ROOM_LAYOUT){
     const v=visitors.get(r.id),state=v?.state??'empty',el=roomLabels.get(r.id),label=orderLabels.get(r.id);
     if(el.dataset.state!==state){el.dataset.state=state;el.textContent=ROOM_STATES[state];}

@@ -40,3 +40,22 @@ test('special adds 250 points to completion ledger and rejects impossible counts
  const score=scoreStage(stage,combo);assert.equal(score.points[1].value,500);assert.equal(score.total,860);
  assert.equal(scoreStage({...stage,specialCompleted:2},combo),null);
 });
+import {FeverSystem,FEVER} from '../fever-system.js';
+import {createRepairLoop} from '../repair-loop.js';
+test('FEVER triggers on fifth completion, permits exact five-second gaps, lasts eight seconds without retrigger',()=>{
+ let events=[];const f=new FeverSystem({onEvent:e=>events.push(e.kind)});
+ for(let n=0;n<4;n++){assert(!f.complete());f.advance(5);}
+ assert(f.complete());assert.equal(f.remaining,8);assert.equal(f.interval(.75),FEVER.intervalFloor);
+ assert(!f.complete());f.advance(7.99);assert(f.active);f.advance(.01);assert(!f.active);
+ assert.equal(f.chain,0);assert.deepEqual(events,['start','end']);assert.equal(f.interval(.75),.75);
+ f.complete();f.advance(5.01);assert.equal(f.chain,0);f.complete();assert.equal(f.chain,1);
+});
+test('FEVER scoring doubles only active hits/repairs and preserves special bonus',()=>{
+ const l=createRepairLoop({random:()=>.5});for(let n=0;n<5;n++)l.fever.complete();
+ const v=l.visitors.get('forge');v.special={id:'knight'};let id=0;
+ for(let n=0;n<3;n++)l.repairs.resolve({kind:'hit',id:++id,roomId:'forge',type:v.item.tool});
+ assert.equal(l.repairs.stats.feverHitBonus,300);assert.equal(l.repairs.stats.feverRepairBonus,500);
+ const data={...l.repairs.stats,bonus:2};const score=scoreStage(data,{correct:3,errors:0,localPeak:3});
+ assert.equal(score.points[0].value,600);assert.equal(score.points[1].value,1000);
+ assert.equal(scoreStage({...data,feverHitBonus:400},{correct:3,errors:0,localPeak:3}),null);
+});
