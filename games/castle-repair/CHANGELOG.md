@@ -56,3 +56,6 @@
 
 ## v0.16.0
 - Four narrative events and four per-stage achievement candidates; pure selectors and contract tests. No runtime integration or storage changes.
+
+## v0.16.1
+- Stage event title, result achievement summary explicitly not collected; royal count correction; iframe cache update only in parent.
