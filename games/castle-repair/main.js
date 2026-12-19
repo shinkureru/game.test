@@ -89,7 +89,7 @@ function prepareStage(){
   input?.dispose();input=null;elapsed=0;last=0;aim=null;effects=[];statusUntil=0;repairFx=new RepairEffects();
   const difficulty=stage.difficulty;
   const token=++stageToken;comboUI.clearTransient();
-  loop=createRepairLoop({difficulty,blessings:blessings.effects,onFever:event=>{if(event.kind==='start'){audio.play('fever');say('FEVER！ 分數 ×2',1.5);}},onVisitor:event=>{audio.visitor(event);if(event.kind==='abandoned')say('客人等不及了…',1.1);},
+  loop=createRepairLoop({difficulty,blessings:blessings.effects,onFever:event=>{if(event.kind==='start'){audio.play('fever');say('FEVER！ 基礎分數 ×2',1.5);}},onVisitor:event=>{audio.visitor(event);if(event.kind==='abandoned')say('客人等不及了…',1.1);},
     onExchange:event=>{effects.push({...event,time:elapsed});if(!aim)say('補給調度 · '+TOOL_NAMES[event.type],1.1);audio.play('pickup');},
     onRepair:event=>{
     effects.push({...event,time:elapsed});repairFx.add(event,elapsed);updateStats();

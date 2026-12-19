@@ -24,3 +24,7 @@
 ## v0.13.3 — Regression candidate
 - Full local regression 97/97. Added 24 enhanced live-flight stress stages with actual blessing builds and worst-case all-effect envelope; max stage 302s; inventory, room and time invariants hold.
 - Added desktop/mobile-emulated browser choice flow and screenshot CI; pending CI observation. Preserve v0.12 exact-audio/manual-device gate. No deployment.
+
+## v0.13.4 — Acceptance polish
+- FEVER copy distinguishes base score from additive blessing score. Browser test awaits entry animation, verifies all three visible cards, and captures settled screenshot.
+- v0.13.3 remote Node and browser CI passed; source tree matched 27/27 modified blobs. Fixed handoff routing table. Draft PR #17 remains gated.

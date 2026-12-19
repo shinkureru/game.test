@@ -22,3 +22,7 @@
 - Blessing engine: unique weighted choices, retry stability, cap, invalid RNG, deterministic builds, immutable snapshots and single-use stage tokens. Runtime: actual expiry/refresh, fever duration/gap, safe refill, exact score and separate local best. UI: fixed choice nodes, focus, duplicate click protection, owned summary and HUD.
 - Browser CI: existing pointer smoke plus desktop standalone and emulated mobile parent-tab choice lifecycle, portrait ratio, card containment and screenshot capture. CI results must be verified separately; not a physical device/manual audio audition.
 - Pending exact audio/provenance and human playtest/mix. First-game root is cache-only. No merge/deploy.
+
+## CI evidence (v0.13.3 code)
+- GitHub Actions regression 50508836352: success; browser 50508836415: success, including original pointer test and new desktop/mobile parent-tab workflow.
+- Artifact 17317839443 inspected: capture occurred during entry animation, so visual acceptance was incomplete. v0.13.4 waits for animations and verifies opacity before recording screenshot; wording clarifies FEVER doubles base score, not blessing points. Await subsequent CI/evidence on PR #17.

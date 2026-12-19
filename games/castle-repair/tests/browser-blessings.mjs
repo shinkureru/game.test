@@ -28,7 +28,9 @@ async function scenario(mobile){
   assert(card.x>=surface.x-.5&&card.y>=surface.y-.5&&card.x+card.width<=surface.x+surface.width+.5&&card.y+card.height<=surface.y+surface.height+.5,'choice inside portrait canvas');
   assert(card.height>=44*surface.height/860);
  }
- await page.screenshot({path:'/tmp/castle-blessing-'+(mobile?'mobile':'desktop')+'.png'});
+ await find('#blessingChoice2').evaluate(el=>Promise.all([el,...el.parentElement.children,el.closest('#stageCard')].flatMap(node=>node.getAnimations()).map(animation=>animation.finished.catch(()=>{}))));
+ for(let i=0;i<3;i++)assert.equal(await find('#blessingChoice'+i).evaluate(el=>getComputedStyle(el).opacity),'1');
+ await page.screenshot({animations:'disabled',path:'/tmp/castle-blessing-'+(mobile?'mobile':'desktop')+'.png'});
  if(mobile){
   await action(page.locator('[data-tab="1"]'));
   await page.waitForTimeout(250);
