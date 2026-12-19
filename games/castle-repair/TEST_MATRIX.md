@@ -50,3 +50,7 @@
 - Full local Node regression: 120\/120 passed before remote browser acceptance.
 
 - First v0.15 browser run 50513906383: original pointer, blessings, special tool, and real two-page Web Locks passed; workshop mobile entry assertion failed before panel became visible. Gate ready action by parent visibility and wait actual panel in test; rerun required. Node regression 50513906371 success.
+
+## v0.16.4 collection regression
+- Local full Node regression: 128/128 pass. Exact v0.15.4 store implementation loaded separately against upgraded v2 envelope: read/end-run return future-version and leave raw bytes unchanged. No synthetic audio.
+- Browser CI extends existing desktop and parent mobile real swipes: v1 read without write, explicit purchase upgrades, actual completed repair awards first medal, result notice after animation, end/reload preserves equip and collection, real concurrent tabs award once. 320×568 maximal result fixture (all four medals + special stats + five history rows + actions) checks card bounds. Screenshot evidence pending remote CI; local browser binary unavailable.

@@ -63,3 +63,5 @@
 - v0.16.2: atomic permanent achievement collection in workshop schema 2; lazy v1 migration, no extra currency or score changes. Targeted workshop/events 20/20.
 
 - v0.16.3: pixel medal collection tab, committed-achievement result message after tally, compact event header. Targeted 25/25.
+
+- v0.16.4: regression coverage for v1 migration, true swipes, concurrent achievement settlement and max result footprint; local 128/128.

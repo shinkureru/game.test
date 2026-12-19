@@ -36,3 +36,6 @@ Schema-2 collection transaction implemented; 20/20 targeted workshop/event tests
 
 ## v0.16.3
 Collection tab and receipt-only result notice integrated. Targeted 25/25 workshop/events/presentation tests passed. Event label moved out of stage title, rank reveal preserved. Next actual browser migration, repair, collection/reload and layout verification.
+
+## v0.16.4 candidate
+Full local Node 128/128; actual v0.15.4 store read/write refuses schema 2, retains bytes. Browser CI now covers migration, genuine swipes and first achievement, persisted collection/reload, concurrent tabs, maximum result height at 320×568. Local Chromium missing; GitHub browser and regression pending. No merge/deploy.
