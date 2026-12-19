@@ -3,9 +3,9 @@ import {makeBackdrop,torch,banner,rect,drawTool} from './art.js?v=0.11.5';
 import {createLighting,TORCHES,renderAtmosphere} from './lighting.js?v=0.11.5';
 import {PHYSICS} from './tool-physics.js?v=0.11.2';
 import {createRepairLoop} from './repair-loop.js?v=0.11.2';
-import {bindSwipe} from './tool-input.js?v=0.11.2';
+import {bindSwipe} from './tool-input.js?v=0.12.2';
 import {activeImpacts} from './impact-render.js?v=0.11.4';
-import {renderTools} from './tool-render.js?v=0.11.4';
+import {renderTools} from './tool-render.js?v=0.12.2';
 import {TOOL_CUES,demandMatch} from './tool-cues.js?v=0.11.3';
 import {TOOL_NAMES} from './items.js?v=0.11.3';
 import {OUTCOME} from './repair-system.js?v=0.11.2';
@@ -88,7 +88,7 @@ function prepareStage(){
 function enableInput(){
   if(input)return;
   input=bindSwipe(canvas,physics,{onAim:next=>{
-    if(next&&!aim)audio.play('pickup');aim=next;if(next)say(TOOL_NAMES[next.tool.type]+' · 朝目標滑開');else if(!statusUntil)say(IDLE);
+    if(next&&!aim)audio.play('pickup');aim=next;if(next)say(TOOL_NAMES[next.tool.type]+' · 立即滑出');else if(!statusUntil)say(IDLE);
   },onLaunch:()=>{audio.play('throw');say('工具飛行中…',.8);},onCancel:()=>say(IDLE)});
 }
 function fit(){input?.cancel();surface.style.setProperty('--fit',String(fitScale(innerWidth,innerHeight)));}
