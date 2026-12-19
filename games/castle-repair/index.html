@@ -11,9 +11,9 @@
   <canvas id="world" width="204" height="430" aria-label="俯視城堡三間維修室及工具區。將工具滑向待修中的房間。"></canvas>
   <header class="stage">
     <canvas id="portrait" width="44" height="44" aria-hidden="true"></canvas>
-    <div class="stage-copy"><div class="stage-kicker"><span>王城修補匠</span><span class="cycle">Ⅰ / Ⅴ</span></div><h1>王城晨間整備</h1><div class="stage-index" aria-label="第一關，共五關"><i class="current"></i><i></i><i></i><i></i><i></i></div></div>
-    <div class="clock"><span>關卡時間</span><strong>00:30</strong></div>
-    <div class="timebar"><i></i></div>
+    <div class="stage-copy"><div class="stage-kicker"><span>王城修補匠</span><span class="cycle" id="cycleValue">輪 1 · 1/5</span></div><h1 id="stageName">王城晨間整備</h1><div class="stage-index" aria-label="第一關，共五關"><i class="current"></i><i></i><i></i><i></i><i></i></div></div>
+    <div class="clock"><span>關卡時間</span><strong id="clockValue">00:30</strong><em id="timeBonus" hidden>+2s</em></div>
+    <div class="timebar"><i id="timeFill"></i></div>
   </header>
   <div class="room-label room-a">01 <b>兵器修繕室</b><span data-room-state="forge">空閒</span></div>
   <div class="room-label room-b">02 <b>織物修補室</b><span data-room-state="cloth">空閒</span></div>
@@ -24,8 +24,22 @@
   <aside class="combo" aria-label="維修統計"><span>REPAIR · 正確維修</span><strong id="hitCount">0</strong><small>失誤 <b id="missCount">0</b>　完工 <b id="deliveryCount">0</b></small></aside>
   <div class="tray-label">工具投擲區 <small><b id="toolCount">4</b>/6</small><span>按住工具 · 往房間方向滑</span></div>
   <div id="visitorBubbles" aria-hidden="true"></div>
-  <footer><span>維修試玩 · 正確工具 ×3 · 不計時</span><span>v0.05</span></footer>
+  <footer><span>維修試玩 · 正確工具 ×3 · 完工 +2s</span><span>v0.06</span></footer>
   <p class="status" id="status" aria-live="polite">看準物品，滑出對應工具</p>
+  <section id="stageModal" class="stage-modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden>
+    <div id="stageCard" class="stage-card">
+      <p id="modalKicker" class="modal-kicker"></p>
+      <h2 id="modalTitle"></h2>
+      <p id="modalDescription"></p>
+      <div id="resultStats" class="result-stats" hidden>
+        <div><span>完工</span><strong id="resultCompleted">0</strong></div>
+        <div><span>加時</span><strong id="resultBonus">+0s</strong></div>
+        <div><span>正確</span><strong id="resultCorrect">0</strong></div>
+        <div><span>失誤</span><strong id="resultErrors">0</strong></div>
+      </div>
+      <button id="stageAction" type="button">開始修繕</button>
+    </div>
+  </section>
 </main>
 <script type="module" src="main.js"></script>
 </body>

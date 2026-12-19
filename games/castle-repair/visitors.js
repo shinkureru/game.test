@@ -34,9 +34,9 @@ function move(v,dt){
 // Pure state machine. Reserve before creating a visitor; release after they leave screen.
 // No timer-based auto-completion: a waiting visitor remains until a valid completion call.
 export class VisitorFlow{
-  constructor({rooms=ROOM_LAYOUT,random=Math.random,onEvent=()=>{},nextItem=createItemBag(random)}={}){
-    this.rooms=rooms;this.random=random;this.nextItem=nextItem;this.onEvent=onEvent;this.nextId=1;this.accumulator=0;this.time=0;
-    this.slots=new Map(rooms.map((room,i)=>[room.id,{room,visitor:null,delay:.35+i*.65}]));
+  constructor({rooms=ROOM_LAYOUT,random=Math.random,onEvent=()=>{},nextItem=createItemBag(random),arrivalSpeed=1,respawnScale=1}={}){
+    this.rooms=rooms;this.random=random;this.arrivalSpeed=arrivalSpeed;this.respawnScale=respawnScale;this.nextItem=nextItem;this.onEvent=onEvent;this.nextId=1;this.accumulator=0;this.time=0;
+    this.slots=new Map(rooms.map((room,i)=>[room.id,{room,visitor:null,delay:(.35+i*.65)*respawnScale}]));
   }
   get visitors(){return [...this.slots.values()].flatMap(s=>s.visitor?[s.visitor]:[]);}
   get(roomId){return this.slots.get(roomId)?.visitor??null;}
@@ -47,7 +47,7 @@ export class VisitorFlow{
     const slot=this.slots.get(roomId);if(!slot||slot.visitor)return null;
     const room=slot.room,path=visitorRoute(room),kind=this.random()<.5?'guard':'resident',item=this.nextItem();
     const v={id:this.nextId++,room,kind,item,variant:Math.floor(this.random()*3),line:INCOMING_LINES[Math.floor(this.random()*INCOMING_LINES.length)],x:path[0].x,y:path[0].y,path,waypoint:1,
-      facing:face(path[1].x-path[0].x,path[1].y-path[0].y),walkDistance:0,speed:47+this.random()*9,state:'approaching',age:0};
+      facing:face(path[1].x-path[0].x,path[1].y-path[0].y),walkDistance:0,speed:(47+this.random()*9)*this.arrivalSpeed,state:'approaching',age:0};
     slot.visitor=v;this.emit('reserved',v);return v;
   }
   complete(roomId,visitorId){
@@ -69,7 +69,7 @@ export class VisitorFlow{
         case 'tossing':if(v.age>=VISITOR.tossTime-1e-8){v.state='waiting';v.age=0;this.emit('waiting',v);}break;
         case 'waiting':break;
         case 'collecting':if(v.age>=VISITOR.collectTime-1e-8){v.state='leaving';v.age=0;v.path=visitorRoute(v.room).reverse();v.waypoint=1;this.emit('collected',v);}break;
-        case 'leaving':if(move(v,dt)){slot.visitor=null;slot.delay=VISITOR.respawnDelay+this.random()*.5;this.emit('released',v);}break;
+        case 'leaving':if(move(v,dt)){slot.visitor=null;slot.delay=(VISITOR.respawnDelay+this.random()*.5)*this.respawnScale;this.emit('released',v);}break;
       }
     }
   }

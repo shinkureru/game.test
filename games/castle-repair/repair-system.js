@@ -54,12 +54,12 @@ export class RepairSystem{
 // Availability floor: if the six-slot tray is full it contains all four types.
 // Refill absent types first, favoring current demand; weighted shortage for bonus slots.
 // Already held and arriving tools count as inventory; flights do not.
-export function chooseSupply(bodies,demand,random=Math.random){
+export function chooseSupply(bodies,demand,random=Math.random,weight=3){
   const available=Object.fromEntries(TOOLS.map(t=>[t,0]));
   for(const b of bodies)if(TOOLS.includes(b.type))available[b.type]++;
   const missing=TOOLS.filter(t=>available[t]===0);
   const choices=missing.length?missing:TOOLS;
-  const weights=choices.map(t=>1+3*Math.max(0,(demand[t]||0)-available[t]));
+  const weights=choices.map(t=>1+weight*Math.max(0,(demand[t]||0)-available[t]));
   let roll=random()*weights.reduce((a,b)=>a+b,0);
   for(let i=0;i<choices.length;i++){roll-=weights[i];if(roll<0)return choices[i];}
   return choices.at(-1);
