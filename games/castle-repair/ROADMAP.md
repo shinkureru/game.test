@@ -14,3 +14,7 @@
 - 0.15 permanent progression outside a run (versioned persistence and migration).
 - 0.16 events/achievements, 0.17 playtest tuning.
 - Release remains blocked independently by v0.12 audio/provenance and hands-on device/audio acceptance. Use stacked feature branches until gates are met.
+
+- v0.14.0–3 catalog/marker complete; v0.14.4 special effect core and v0.14.5 candidate UI, cache, regression complete locally. Final browser gate tracked separately. v0.15 next: permanent progression contract, storage namespace and migration/rollback plan; no implementation until versioned storage design reviewed. Balance backlog: long near-perfect stages, seal rarity and clarity.
+
+- v0.14.6: reserved royal seal & mark-on-correct-hit, improves natural completion; review PR #18 CI and human tuning. Next stage v0.15.0 contract/catalog preparation; storage migration remains a High core task.

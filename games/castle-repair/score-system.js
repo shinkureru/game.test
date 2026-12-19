@@ -1,4 +1,5 @@
 // v0.10 scoring contract. Gameplay never reads scores or rank.
+import {SPECIAL_TOOL_LIMIT,ROYAL_SEAL_SCORE} from './special-tools.js?v=0.14.6';
 import {STAGES} from './layout.js';
 import {BASE_EFFECTS,validEffects} from './blessing-catalog.js?v=0.13.0';
 export const SCORE_RULES=Object.freeze({hit:100,complete:250,combo:20,comboCap:30,error:60});
@@ -29,8 +30,12 @@ export function scoreStage(stage,combo){
   const feverHitBonus=stage.feverHitBonus??0,feverRepairBonus=stage.feverRepairBonus??0;
   if(!nat(feverHitBonus)||!nat(feverRepairBonus)||feverHitBonus%100||feverRepairBonus%250||feverHitBonus>stage.correct*100||feverRepairBonus>(stage.completed+specialCompleted)*250)return null;
   if(!nat(specialCompleted)||specialCompleted>stage.completed||!nat(abandoned))return null;
+  const precisionPips=stage.precisionPips??0,royalCompleted=stage.royalCompleted??0,royalSeals=stage.royalSeals??0,supplyTokens=stage.supplyTokens??0;
+  if(![precisionPips,royalCompleted,royalSeals,supplyTokens].every(nat)||royalCompleted>specialCompleted||royalSeals>royalCompleted||
+    precisionPips+royalSeals+supplyTokens>SPECIAL_TOOL_LIMIT||precisionPips+royalSeals+supplyTokens>stage.correct||!nat(stage.correct+precisionPips))return null;
+  const royalSealBonus=royalSeals*ROYAL_SEAL_SCORE;
   const errors=stage.wrong+stage.unavailable+stage.miss;
-  if(!nat(errors)||!nat(stage.correct+errors)||stage.completed>Math.floor(stage.correct/3)||stage.bonus!==stage.completed*2||
+  if(!nat(errors)||!nat(stage.correct+errors)||stage.completed>Math.floor((stage.correct+precisionPips)/3)||stage.bonus!==stage.completed*2||
     combo.correct!==stage.correct||combo.errors!==errors||combo.localPeak>stage.correct||
     (stage.correct>0&&combo.localPeak===0))return null;
   const effects=stage.blessings??BASE_EFFECTS;
@@ -38,7 +43,7 @@ export function scoreStage(stage,combo){
   const blessingHitBonus=stage.correct*effects.hitScore;
   const blessingRepairBonus=stage.completed*effects.repairScore+specialCompleted*effects.specialScore;
   const {hit,complete,combo:weight,comboCap,error}=SCORE_RULES;
-  const values=[stage.correct*hit+feverHitBonus+blessingHitBonus,(stage.completed+specialCompleted)*complete+feverRepairBonus+blessingRepairBonus,Math.min(combo.localPeak,comboCap)*weight];
+  const values=[stage.correct*hit+feverHitBonus+blessingHitBonus,(stage.completed+specialCompleted)*complete+feverRepairBonus+blessingRepairBonus+royalSealBonus,Math.min(combo.localPeak,comboCap)*weight];
   const subtotal=values.reduce((a,b)=>a+b,0);
   if(!values.every(nat)||!nat(subtotal))return null;
   const penalty=Math.min(subtotal,sat(errors*error));
@@ -50,7 +55,7 @@ export function scoreStage(stage,combo){
   ]);
   const total=subtotal-penalty,attempts=stage.correct+errors,accuracy=attempts?Math.floor(stage.correct/attempts*100):0;
   const rank=gradeFor(total,accuracy);
-  return Object.freeze({total,rank,accuracy,attempts,errors,correct:stage.correct,completed:stage.completed,specialCompleted,abandoned,feverHitBonus,feverRepairBonus,blessingHitBonus,blessingRepairBonus,localPeak:combo.localPeak,bonus:stage.bonus,points});
+  return Object.freeze({total,rank,accuracy,attempts,errors,correct:stage.correct,completed:stage.completed,specialCompleted,abandoned,precisionPips,royalCompleted,royalSeals,supplyTokens,royalSealBonus,feverHitBonus,feverRepairBonus,blessingHitBonus,blessingRepairBonus,localPeak:combo.localPeak,bonus:stage.bonus,points});
 }
 function validBest(value){
   return value&&nat(value.total)&&validGrade(value.rank)&&nat(value.accuracy)&&value.accuracy<=100&&gradeFor(value.total,value.accuracy)===value.rank;

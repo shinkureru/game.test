@@ -28,3 +28,21 @@
 ## v0.13.4 — Acceptance polish
 - FEVER copy distinguishes base score from additive blessing score. Browser test awaits entry animation, verifies all three visible cards, and captures settled screenshot.
 - v0.13.3 remote Node and browser CI passed; source tree matched 27/27 modified blobs. Fixed handoff routing table. Draft PR #17 remains gated.
+
+## v0.14.0–3 — Royal commission catalog and markers
+- Four royal variants reuse existing item/material identities. Special-NPC roll remains 8%; only matching catalog items become royal. Added visitor metadata, speech and markers.
+- Baseline 100/100 local; v0.14.3 remote regression and browser CI passed (50510182721, 50510182728).
+
+## v0.14.4 — Special modifier core
+- Bounded precision, royal seal and priority supply modifiers. Real swept-flight effects, stage-local lifetime, deduplicated impacts, genuine combo counts, immutable score snapshot; no new collision categories or additional time awards.
+- Deterministic component/real-flight tests, including flat royal seal scoring under FEVER and maximum blessings, plus 24 full special-enabled stress stages.
+
+## v0.14.5 — Arcade modifiers candidate
+- Pixel badges retain base silhouettes, persistent tray hint, royal order names/gold highlight, compact special score summary, separate best-record namespace and cache propagation. Added real emulated touch browser fixture.
+- Local full regression and CI evidence in TEST_MATRIX. Draft only; no audio replacement or deployment.
+
+## v0.14.6 — Royal seal usability
+- Reserve one of four modifier slots for a matching royal refill, mark on any correct hit and award +150 only on completion. Natural stress now 11 seal finishes; remain bounded and preserve true combo/score. Add actual browser score summary and all three badge screenshots.
+
+## v0.14.7 — Visual verification polish
+- Supply badge changed to directional arrow, visually distinct from precision. Browser score fixture uses actual results UI header. Record v0.14.6 CI/artifact evidence; no gameplay/audio changes.

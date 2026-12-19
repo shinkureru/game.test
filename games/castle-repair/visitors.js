@@ -1,6 +1,7 @@
 import {ROOM_LAYOUT} from './layout.js?v=0.10.2';
 
 import {createItemBag} from './items.js';
+import {commissionFor} from './royal-catalog.js';
 
 export const VISITOR=Object.freeze({step:1/60,maxFrame:.1,tossTime:.28,tossRelease:.06,tossLand:.17,collectTime:.22,queueLimit:3,queueSpacing:16,queueSpeed:108,handoffSpeed:235,departureSpeed:255,arrivalInterval:.78});
 export const PATIENCE_SECONDS=10;
@@ -62,13 +63,13 @@ export class VisitorFlow{
   get(roomId){return this.slots.get(roomId)?.visitor??null;}
   queueCount(roomId){return this.slots.get(roomId)?.queue.length??0;}
   state(roomId){return this.get(roomId)?.state??'empty';}
-  waitingOrder(roomId){const v=this.get(roomId);return v?.state==='waiting'?{id:v.id,roomId,item:v.item,special:v.special?.id??null}:null;}
+  waitingOrder(roomId){const v=this.get(roomId);return v?.state==='waiting'?{id:v.id,roomId,item:v.item,special:v.special?.id??null,commission:v.commission??null}:null;}
   emit(kind,v){this.onEvent({kind,visitorId:v.id,roomId:v.room.id,item:v.item,visitorKind:v.kind,special:v.special?.id??null,abandoned:!!v.abandoned});}
   makeVisitor(slot,position,state,phase,allowSpecial=false){
     const room=slot.room,ordinaryKind=this.random()<.5?'guard':'resident',item=this.nextItem({roomId:room.id,phase});
     const special=allowSpecial&&!this.visitors.some(v=>v.special)&&this.random()<SPECIAL_CHANCE?SPECIAL_VISITORS[Math.min(3,Math.floor(this.random()*4))]:null;
     const kind=special?.kind??ordinaryKind;
-    return {id:this.nextId++,room,kind,item,special,variant:Math.floor(this.random()*3),line:INCOMING_LINES[Math.floor(this.random()*INCOMING_LINES.length)],
+    return {id:this.nextId++,room,kind,item,special,commission:special?commissionFor(item.id):null,variant:Math.floor(this.random()*3),line:INCOMING_LINES[Math.floor(this.random()*INCOMING_LINES.length)],
       ...position,path:[],waypoint:0,facing:room.portal.x<0?'right':'left',walkDistance:0,speed:VISITOR.queueSpeed*this.arrivalSpeed,state,age:0,patience:this.patienceSeconds,abandoned:false};
   }
   // Explicit preparation: runtime starts with three already visible orders and
@@ -196,4 +197,4 @@ export function itemPose(v){
   }
   return null;
 }
-export function visitorSpeech(v){if(v.state==='tossing'||(v.state==='waiting'&&v.age<.65))return v.special?v.special.name+'・急件！':v.line;if(v.state==='collecting'||(v.state==='leaving'&&v.age<.48))return v.abandoned?'等太久啦！':'謝啦！';return '';}
+export function visitorSpeech(v){if(v.state==='tossing'||(v.state==='waiting'&&v.age<.65))return v.special?(v.commission?.name??v.special.name)+'・急件！':v.line;if(v.state==='collecting'||(v.state==='leaving'&&v.age<.48))return v.abandoned?'等太久啦！':'謝啦！';return '';}

@@ -90,12 +90,13 @@ function smartThrow(loop){
   const {visitors,repairs,physics:p}=loop,committed=new Map();
   for(const f of p.flights){
     const hit=firstRoomHit(f.x,f.y,f.x+f.vx*(PHYSICS.flightLife-f.age),f.y+f.vy*(PHYSICS.flightLife-f.age));
-    if(hit&&repairs.preview(hit.room.id,f.type)===OUTCOME.correct)committed.set(hit.room.id,(committed.get(hit.room.id)||0)+1);
+    if(hit&&repairs.preview(hit.room.id,f.type)===OUTCOME.correct)committed.set(hit.room.id,(committed.get(hit.room.id)||0)+(f.effect==='precision'?2:1));
   }
   const orders=visitors.activeVisitors.filter(v=>v.state==='waiting'&&v.patience>1&&repairs.progress(v.room.id)+(committed.get(v.room.id)||0)<3)
     .sort((a,b)=>repairs.progress(b.room.id)-repairs.progress(a.room.id));
   for(const v of orders){
-    const b=p.bodies.find(b=>b.state==='tray'&&b.type===v.item.tool);if(!b)continue;
+    const candidates=p.bodies.filter(b=>b.state==='tray'&&b.type===v.item.tool);
+    const b=(v.commission&&!repairs.sealed(v.room.id)?candidates.find(b=>b.effect==='seal'):candidates.find(b=>b.effect!=='seal'))??candidates[0];if(!b)continue;
     const r=v.room,dx=r.x+r.w/2-b.x,dy=r.y+r.h/2-b.y;
     if(firstRoomHit(b.x,b.y,b.x+dx,b.y+dy)?.room.id!==r.id)continue;
     if(p.holdAt(b.x,b.y)?.id===b.id)return !!p.release(dx,dy,800);
@@ -163,4 +164,32 @@ test('24 live-flight boosted stages including all-effects upper envelope termina
  }
  assert(run.full);assert(maxFullBlocked<1.8);assert(maxNoWaiting<1.4);
  t.diagnostic(JSON.stringify({stages:24,completed,maxStage,maxFullBlocked,maxNoWaiting}));
+});
+
+import {SPECIAL_TOOL_LIMIT} from '../special-tools.js';
+import {ComboTracker} from '../combo-system.js';
+import {scoreStage} from '../score-system.js';
+test('24 special-tool stages with maximum blessings, real flights and sealed score invariants',t=>{
+ const random=seeded(4420),stage=new StageSession(),combo=new ComboTracker();
+ let maximum=0,issued=0,precision=0,royals=0,seals=0,supply=0,done=0,errors=0;
+ for(let index=0;index<24;index++){
+  stage.start();combo.beginStage(index+1);
+  const l=createRepairLoop({random,difficulty:stage.difficulty,blessings:EFFECT_LIMITS,specialTools:true,onRepair:e=>{
+   combo.record(index+1,e);if(e.outcome===OUTCOME.complete)assert(stage.award(e.visitorId));
+  }});
+  let n=0;
+  while(stage.state===STAGE_STATE.running&&n<120*800){
+   const dt=stage.slice(PHYSICS.step);l.advance(dt);stage.advance(dt,l.repairs.stats);n++;
+   if(stage.state===STAGE_STATE.running&&n%40===0)smartThrow(l);
+   assert(l.physics.spawnInterval>=.70);assert(l.physics.bodies.length<=6);assert(l.visitors.visitors.length<=12);
+   assert([...l.physics.bodies,...l.physics.flights].filter(b=>b.effect).length<=1);
+   assert(l.specialDirector.issued<=SPECIAL_TOOL_LIMIT);
+   if(n%12===0){const inside=new Set();for(const v of l.visitors.visitors){const room=roomAt(v.x,v.y);if(room){assert.equal(room.id,v.room.id);assert(!inside.has(room.id));inside.add(room.id);}}}
+  }
+  assert.equal(stage.state,STAGE_STATE.results);l.close();const stats=l.repairs.stats,score=scoreStage(stage.lastResult,combo.endStage(index+1));assert(score);
+  assert.equal(stage.lastResult.bonus,stats.completed*2);assert(stats.completed>0);assert(stats.precisionPips+stats.royalSeals+stats.supplyTokens<=l.specialDirector.issued);
+  maximum=Math.max(maximum,n/120);issued+=l.specialDirector.issued;precision+=stats.precisionPips;royals+=stats.royalCompleted;seals+=stats.royalSeals;supply+=stats.supplyTokens;done+=stats.completed;errors+=score.errors;
+  stage.next();
+ }
+ assert(precision>0&&supply>0&&royals>0&&seals>0);assert.equal(errors,0);t.diagnostic(JSON.stringify({stages:24,maximum,issued,precision,royals,seals,supply,done,errors}));
 });

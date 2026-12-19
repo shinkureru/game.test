@@ -1,7 +1,7 @@
 import {TOOLS} from './layout.js?v=0.10.2';
 import {ITEMS} from './items.js';
-import {PHYSICS,firstRoomHit} from './tool-physics.js?v=0.11.2';
-import {REQUIRED_HITS} from './repair-system.js?v=0.12.4';
+import {PHYSICS,firstRoomHit} from './tool-physics.js?v=0.14.4';
+import {REQUIRED_HITS} from './repair-system.js?v=0.14.6';
 
 const zero=()=>Object.fromEntries(TOOLS.map(type=>[type,0]));
 const weighted=(types,weight,random)=>{
@@ -50,7 +50,7 @@ export function supplySnapshot(flow,repairs,physics){
 export class SupplyDirector{
   constructor(flow,repairs,physics,{random=Math.random,demandWeight=3,onExchange=()=>{}}={}){
     this.flow=flow;this.repairs=repairs;this.physics=physics;this.random=random;this.demandWeight=demandWeight;this.onExchange=onExchange;
-    this.bags=new Map();this.blockedFor=0;this.exchanges=0;
+    this.bags=new Map();this.blockedFor=0;this.exchanges=0;this.priority=false;
   }
   snapshot(){return supplySnapshot(this.flow,this.repairs,this.physics);}
   nextItem({phase='queue'}={}){
@@ -69,8 +69,15 @@ export class SupplyDirector{
     }
     return bag.pop();
   }
+  requestPriority(){this.priority=true;}
   chooseType(random=this.random){
     const s=this.snapshot();
+    if(this.priority){
+      // One request, consumed only by the next scheduled spawn. No extra bodies or acceleration.
+      this.priority=false;
+      const missing=TOOLS.filter(t=>s.waiting[t]+s.soon[t]>s.stock[t]);
+      if(missing.length)return weighted(missing,t=>Math.max(0,s.waiting[t]-s.stock[t])*4+Math.max(0,s.waiting[t]+s.soon[t]-s.stock[t]),random);
+    }
     const unavailable=TOOLS.filter(t=>s.waiting[t]>0&&s.stock[t]===0);
     if(unavailable.length)return weighted(unavailable,t=>s.waiting[t],random);
     // Front-of-queue demand has less influence than today's actionable
@@ -95,7 +102,7 @@ export class SupplyDirector{
     this.blockedFor+=dt;
     if(this.blockedFor<.35||this.physics.bodies.some(b=>b.state==='entering'))return null;
     const type=weighted(needed,t=>s.waiting[t],this.random);
-    const candidates=this.physics.bodies.filter(b=>b.state==='tray'&&b.type!==type)
+    const candidates=this.physics.bodies.filter(b=>b.state==='tray'&&b.type!==type&&!b.effect)
       .sort((a,b)=>(s.stock[b.type]-s.soon[b.type]-s.heads[b.type]*.35)-(s.stock[a.type]-s.soon[a.type]-s.heads[a.type]*.35)||a.id-b.id);
     if(!candidates.length)return null;
     const swap=this.physics.exchange(candidates[0].id,type);

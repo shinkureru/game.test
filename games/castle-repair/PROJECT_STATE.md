@@ -4,3 +4,18 @@ Branch: feature/castle-repair-0.13-blessings (stacked; v0.12 candidate untouched
 v0.13.4 candidate, Draft PR #17: 8 blessing definitions, 3 paths, weighted three-choice panel after score, 8 run picks, bounded runtime effects. Local 97/97 pass, 24 boosted stages terminate; see TEST_MATRIX. v0.13.3 GitHub Node regression and desktop/mobile-emulated browser tests passed (runs 50508836352 / 50508836415); v0.13.4 clarifies FEVER base score and checks fully settled visual screenshot. Physical device and audio audition not verified.
 Release BLOCKED: selected audio/provenance and actual device/audio acceptance inherited from v0.12. User chose Fun Little Happy Song (722428) instead of Five Armies; no replacement audio uploaded in this batch. Continue independent development, no production merge/deploy.
 Next: v0.14 special tools and royal commissions; first establish content rules and collision/score invariants, then isolated expansion. Read PROJECT_MAP and relevant tests only.
+
+## v0.14 stacked candidate
+PR #18, branch feature/castle-repair-0.14-commissions. Royal catalog, visitor metadata, speech and visual markers committed. Special tool contract proposed in SPECIAL_TOOLS.md; runtime not implemented. CI and visual acceptance pending. Inherited release gates remain. Next: verify CI and cache chain, then High review of special tool core.
+
+## v0.14.5 candidate (2026-12-20)
+- PR #18 stays stacked on #17; candidate includes v0.14.4 bounded modifier engine and v0.14.5 runtime UI/score/cache. Four modifiers/stage max; one live modifier; no change to four tool types or .70s floor. Royal only on eligible special visitor items. See SPECIAL_TOOLS.md.
+- v0.14.3 baseline local 100/100; prior remote Node and browser CI passed. Final regression and browser evidence in TEST_MATRIX.
+- Next: v0.15 permanent progression preparation (data/contract, no migration yet). Human tuning: rare seal usability and high-skill stage duration. Inherited audio archive/source/device/manual mix release gates remain; no merge/deploy. First game protected.
+
+## v0.14.6 candidate
+- v0.14.5 remote regression run 50511454530 and browser run 50511454584 passed; screenshot artifact 17319171970 inspected (precision badge clearly visible). Improved real-play seal accessibility: guaranteed reserved slot on eligible refill, mark on correct hit, pay only on completion; seeded 24-stage stress now 11 paid seals / 24 royal completions, zero errors, max 596s. See SPECIAL_TOOLS.md and TEST_MATRIX.
+- Next Instant: v0.15 data catalog/contract and visible progression design preparation, then High for persisted transaction/migration. No release until inherited gate.
+
+## v0.14.7 current candidate
+- v0.14.6 local 108/108 and GitHub regression/browser 50511865730/50511865801 both passed. Visual fixture artifact 17319456885 inspected; v0.14.7 improves supply glyph readability and exercises actual result-mode header in score screenshot. No gameplay changes. PR #18 latest CI evidence in PR body. Next v0.15.0 Instant contract/catalog preparation; storage changes require High. Keep release gated.

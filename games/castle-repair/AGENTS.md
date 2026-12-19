@@ -15,3 +15,6 @@ Read PROJECT_STATE.md → PROJECT_MAP.md → only relevant ROADMAP/DECISIONS/TES
 
 ## v0.13 workflow
 BlessingRun owns run-only selection/token/levels, blessing-catalog owns bounded data, blessing-render owns choice/HUD. Effects are sealed per stage in repair-loop; score-system computes bonuses from genuine counts, not fake hits. At most eight picks; no automatic repair, time gain or refill under 0.70 seconds. Keep game 01 and all audio binaries untouched. v0.12 audio/device release gates are inherited; independent future branches can proceed. Use targeted tests, not historical design scans.
+
+## v0.14 workflow
+Read SPECIAL_TOOLS.md for runtime invariants. Runtime enables specialTools; legacy test composition remains opt-in. At most three ordinary + one reserved seal issued/stage and one live modifier. Seal marks the current royal visitor and pays only on completion; clear on abandonment. Modifiers preserve original material, +2s/completion and true hit counts; score validates additional pips and seal grants. Supply only changes next scheduled refill; ordinary exchanges protect rare stock. Do not break .70s refill floor or per-stage cap, and keep original scores under their previous storage key. No audio changes or production merge pending inherited gates.
