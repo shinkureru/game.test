@@ -1,4 +1,4 @@
-import {ROOM_LAYOUT} from './layout.js';
+import {ROOM_LAYOUT} from './layout.js?v=0.10.2';
 
 import {createItemBag} from './items.js';
 
@@ -14,7 +14,6 @@ const point=(x,y)=>({x,y});
 export function visitorRoute(room){
   const {portal,entry,wait}=room;
   const path=[portal,point(entry.x,portal.y),point(entry.x,entry.y+19)];
-  if(room.id==='wood')path.push(point(59,329));
   path.push(wait);
   return path.map(p=>point(p.x,p.y));
 }
