@@ -1,12 +1,7 @@
 import {ROOM_LAYOUT} from './layout.js';
 
-// v0.03 representative damaged objects; the full catalog and matching arrive in v0.04.
-export const DEMO_ITEMS=Object.freeze([
-  {id:'armor',name:'破損胸甲',tool:'hammer'},
-  {id:'cloak',name:'破布披風',tool:'needle'},
-  {id:'boot',name:'破皮靴',tool:'awl'},
-  {id:'shield',name:'裂木盾',tool:'mallet'}
-]);
+import {createItemBag} from './items.js';
+
 export const VISITOR=Object.freeze({step:1/60,maxFrame:.1,tossTime:.8,tossRelease:.18,tossLand:.52,collectTime:.68,respawnDelay:1.05});
 export const ROOM_STATES=Object.freeze({empty:'空閒',approaching:'進房中',tossing:'放物品',waiting:'待修',collecting:'取件中',leaving:'離開中'});
 export const INCOMING_LINES=['麻煩你啦！','又壞了…','救救它！','拜託了！','輕一點喔！'];
@@ -39,8 +34,8 @@ function move(v,dt){
 // Pure state machine. Reserve before creating a visitor; release after they leave screen.
 // No timer-based auto-completion: a waiting visitor remains until a valid completion call.
 export class VisitorFlow{
-  constructor({rooms=ROOM_LAYOUT,random=Math.random,onEvent=()=>{}}={}){
-    this.rooms=rooms;this.random=random;this.onEvent=onEvent;this.nextId=1;this.accumulator=0;this.time=0;
+  constructor({rooms=ROOM_LAYOUT,random=Math.random,onEvent=()=>{},nextItem=createItemBag(random)}={}){
+    this.rooms=rooms;this.random=random;this.nextItem=nextItem;this.onEvent=onEvent;this.nextId=1;this.accumulator=0;this.time=0;
     this.slots=new Map(rooms.map((room,i)=>[room.id,{room,visitor:null,delay:.35+i*.65}]));
   }
   get visitors(){return [...this.slots.values()].flatMap(s=>s.visitor?[s.visitor]:[]);}
@@ -50,7 +45,7 @@ export class VisitorFlow{
   emit(kind,v){this.onEvent({kind,visitorId:v.id,roomId:v.room.id,item:v.item,visitorKind:v.kind});}
   spawn(roomId){
     const slot=this.slots.get(roomId);if(!slot||slot.visitor)return null;
-    const room=slot.room,path=visitorRoute(room),kind=this.random()<.5?'guard':'resident',item=DEMO_ITEMS[Math.min(DEMO_ITEMS.length-1,Math.floor(this.random()*DEMO_ITEMS.length))];
+    const room=slot.room,path=visitorRoute(room),kind=this.random()<.5?'guard':'resident',item=this.nextItem();
     const v={id:this.nextId++,room,kind,item,variant:Math.floor(this.random()*3),line:INCOMING_LINES[Math.floor(this.random()*INCOMING_LINES.length)],x:path[0].x,y:path[0].y,path,waypoint:1,
       facing:face(path[1].x-path[0].x,path[1].y-path[0].y),walkDistance:0,speed:47+this.random()*9,state:'approaching',age:0};
     slot.visitor=v;this.emit('reserved',v);return v;

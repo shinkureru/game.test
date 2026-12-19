@@ -49,8 +49,8 @@ function collide(a,b){
 }
 
 export class ToolPhysics{
-  constructor({random=Math.random,onResult=()=>{},rooms=ROOM_LAYOUT}={}){
-    this.random=random;this.onResult=onResult;this.rooms=rooms;
+  constructor({random=Math.random,onResult=()=>{},rooms=ROOM_LAYOUT,chooseType=null}={}){
+    this.random=random;this.onResult=onResult;this.rooms=rooms;this.chooseType=chooseType;
     this.bodies=[];this.flights=[];this.nextId=1;this.spawnClock=0;this.accumulator=0;this.bag=[];this.held=null;
     this.reset();
   }
@@ -61,7 +61,9 @@ export class ToolPhysics{
   }
   makeBody(type,x,y,angle,state){return {id:this.nextId++,type,x,y,vx:0,vy:0,r:PHYSICS.radius,angle,spin:0,state};}
   nextType(){
-    // Four-tool shuffle bag; v0.04 can supply an order-aware chooser without changing physics.
+    // Optional order-aware supply policy, independent of collision and flight.
+    const chosen=this.chooseType?.(this.bodies,this.random);if(TOOLS.includes(chosen))return chosen;
+    // Standalone physics tests retain the original shuffle bag.
     if(!this.bag.length){this.bag=[...TOOLS];for(let i=this.bag.length-1;i>0;i--){const j=Math.floor(this.random()*(i+1));[this.bag[i],this.bag[j]]=[this.bag[j],this.bag[i]];}}
     return this.bag.pop();
   }
