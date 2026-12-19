@@ -53,3 +53,6 @@
 - Genuine sealed ScoreBook result, immutable pending claim and retry, per-page identity, untracked fallback, explicit close. No changes to hit counts or stage score.
 ## v0.15.3 — playable workshop candidate
 - Ready/result entry, separate credited-token summary, purchase confirmation, owned/equipped banners, return to workshop and unchanged portrait frame. Actual two-tab Web Locks, browser gesture/repair/result/settlement/equip/reload tests added; CI pending. Cache chain corrected. No audio assets or first-game code changed.
+
+## v0.16.0
+- Four narrative events and four per-stage achievement candidates; pure selectors and contract tests. No runtime integration or storage changes.
