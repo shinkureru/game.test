@@ -120,3 +120,8 @@
 .order-label[data-match=match]{background:#203040f7;border-color:var(--tool-color);box-shadow:0 0 7px var(--tool-color),0 0 16px color-mix(in srgb,var(--tool-color) 45%,transparent),inset 0 0 8px color-mix(in srgb,var(--tool-color) 35%,transparent),0 2px #101820}
 .order-label[data-match=match] .need-icon{filter:drop-shadow(0 0 3px var(--tool-color))}
 .order-label[data-match=other]{opacity:.81}
+
+/* Patience is a narrow room-order edge gauge, not a new aiming guide. */
+.order-label::after{content:"";position:absolute;left:0;bottom:-3px;height:2px;width:100%;background:#7bbba0;transform-origin:left;transform:scaleX(var(--patience,1));pointer-events:none}
+.order-label[data-patience=warning]::after{background:#ffcd75;height:3px}
+.order-label[data-patience=urgent]::after{background:#ff7474;height:3px;box-shadow:0 0 5px #ff7474}

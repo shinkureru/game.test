@@ -29,7 +29,7 @@ export class StageSession{
     if(this.remaining>1e-8)return false;
     this.remaining=0;this.state=STAGE_STATE.results;
     this.lastResult=Object.freeze({round:this.round,index:this.index,name:this.name,bonus:this.bonus,
-      correct:stats.correct,wrong:stats.wrong,unavailable:stats.unavailable,miss:stats.miss,completed:stats.completed});
+      correct:stats.correct,wrong:stats.wrong,unavailable:stats.unavailable,miss:stats.miss,completed:stats.completed,abandoned:stats.abandoned??0});
     return true;
   }
   next(){

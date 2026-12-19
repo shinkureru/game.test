@@ -2,15 +2,15 @@ import {ROOM_LAYOUT,fitScale} from './layout.js?v=0.10.2';
 import {makeBackdrop,torch,banner,rect,drawTool} from './art.js?v=0.11.5';
 import {createLighting,TORCHES,renderAtmosphere} from './lighting.js?v=0.11.5';
 import {PHYSICS} from './tool-physics.js?v=0.11.2';
-import {createRepairLoop} from './repair-loop.js?v=0.11.2';
+import {createRepairLoop} from './repair-loop.js?v=0.12.3';
 import {bindSwipe} from './tool-input.js?v=0.12.2';
 import {activeImpacts} from './impact-render.js?v=0.11.4';
 import {renderTools} from './tool-render.js?v=0.12.2';
 import {TOOL_CUES,demandMatch} from './tool-cues.js?v=0.11.3';
 import {TOOL_NAMES} from './items.js?v=0.11.3';
-import {OUTCOME} from './repair-system.js?v=0.11.2';
-import {ROOM_STATES} from './visitors.js?v=0.11.2';
-import {renderVisitors,createVisitorBubbles} from './visitor-render.js?v=0.11.4';
+import {OUTCOME} from './repair-system.js?v=0.12.3';
+import {ROOM_STATES} from './visitors.js?v=0.12.3';
+import {renderVisitors,createVisitorBubbles} from './visitor-render.js?v=0.12.3';
 import {RepairEffects,renderRepairEffects} from './repair-effects.js?v=0.11.4';
 import {StageSession,STAGE_STATE} from './stage-system.js?v=0.11.2';
 import {createStageUI} from './stage-render.js?v=0.10.0';
@@ -68,7 +68,7 @@ function prepareStage(){
   input?.dispose();input=null;elapsed=0;last=0;aim=null;effects=[];statusUntil=0;repairFx=new RepairEffects();
   const difficulty=stage.difficulty;
   const token=++stageToken;comboUI.clearTransient();
-  loop=createRepairLoop({difficulty,onVisitor:event=>audio.visitor(event),
+  loop=createRepairLoop({difficulty,onVisitor:event=>{audio.visitor(event);if(event.kind==='abandoned')say('客人等不及了…',1.1);},
     onExchange:event=>{effects.push({...event,time:elapsed});if(!aim)say('補給調度 · '+TOOL_NAMES[event.type],1.1);audio.play('pickup');},
     onRepair:event=>{
     effects.push({...event,time:elapsed});repairFx.add(event,elapsed);updateStats();
@@ -109,6 +109,9 @@ function render(t){
     const queue=queueLabels.get(r.id),count=visitors.queueCount(r.id);if(queue.dataset.count!==String(count)){queue.dataset.count=String(count);queue.textContent='候 '+count;queue.setAttribute('aria-label','排隊 '+count+' 人');}
     const visible=state==='waiting'||state==='collecting';label.hidden=!visible;
     if(visible){
+      const patience=state==='waiting'?Math.max(0,v.patience):10;
+      label.dataset.patience=patience<=3?'urgent':patience<=5?'warning':'normal';
+      label.style.setProperty('--patience',String(Math.ceil(patience*10)/100));
       const points=repairs.progress(r.id),type=v.item.tool,cue=TOOL_CUES[type],match=demandMatch(v,aim?.tool.type);
       if(label.dataset.match!==match)label.dataset.match=match;
       if(label.dataset.tool!==type){
