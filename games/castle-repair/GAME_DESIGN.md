@@ -95,3 +95,7 @@ Prototype v0.10 — timed stage loop, persistent run-wide Combo, licensed audio,
 ### v0.11.5 castle lighting
 - Five darker blue/black stage ambient masks (0.84–0.90), dim cool window fill, larger warm pools around all five actual torches including both corridors, amber bloom/red bounce/white-hot cores; original 204×430 pixel composition remains intact. Flicker uses bounded continuous functions, embers remain tiny; reduced motion uses frozen time.
 - Cached 96×96 light kernels replace repeated per-frame radial-gradient creation. Stage/tray/room HUD remains unshaded, VFX drawn above light, pointer and room geometry unchanged. Light is a stylized 2D compositing effect, not a ray-traced 3D shadow engine.
+
+### v0.11.6 rush audio
+- Replace the active town loop with CC0 Battle Theme A (cynicmusic; pinned GitHub manifest) and 16 short prerecorded Kenney CC0 cues. Local rush directory isolates cache/version and retains previous assets for rollback. Wall contact layers a short bong with per-material pitch over metal/cloth/snipping/wood sounds; misses do not play contact, errors still distinct. Combo 30/50/100 jingles temporarily duck music for progressively longer intervals; music and effects remain independent, pause/visibility/autoplay behavior unchanged, two voices per cue.
+- No audio synthesis. Exact provenance in AUDIO_CREDITS.md. Verified original blob SHA and decodability; audible preference and real-device performance not verified.

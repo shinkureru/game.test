@@ -36,3 +36,31 @@ Local: audio/town.mp3. Original asset page blocked for direct retrieval; license
 
 Playback levels and error playback rate are adjusted in-game; source bytes are unmodified.
 Music uses one loop; no generated audio or separate ambient rain/fire loop in this batch.
+
+## v0.11.6 rush sound set (active)
+The previous v0.09 files remain as legacy assets but are no longer referenced by the runtime. New files in `audio/rush/` are byte-for-byte copies of the pinned GitHub sources. No generated sounds, remote streaming or external audio dependencies. Playback gain, sampled impact pitch, and temporary music ducking are runtime settings only.
+
+**Battle Theme A (redone)** — cynicmusic / The Cynic Project, 95.90 s instrumental battle theme. CC0 according to the pinned Anvil audio manifest above. Original source: https://opengameart.org/content/battle-theme-a (direct verification blocked by robots; license basis is pinned manifest). GitHub file: https://github.com/7etsuo/anvil/blob/699f0f6a07c4d2c649c5a44f97a9a578db5677db/anvil/assets/audio/music/battle_theme_a.mp3 . Local path `audio/rush/battle.mp3`.
+
+Kenney CC0 samples, same pinned mirror and SOURCES.md above. Original pack pages also include https://kenney.nl/assets/interface-sounds and https://kenney.nl/assets/rpg-audio.
+
+| Active local file (under audio/rush/) | Pinned mirror path (under audio/) |
+| --- | --- |
+| pickup.ogg | interface-sounds/select_003.ogg |
+| throw.ogg | ui-audio/rollover5.ogg |
+| hammer.ogg | impact-sounds/impactMetal_heavy_001.ogg |
+| needle.ogg | rpg-audio/cloth2.ogg |
+| awl.ogg | rpg-audio/knifeSlice2.ogg |
+| mallet.ogg | rpg-audio/chop.ogg |
+| impact.ogg | interface-sounds/bong_001.ogg |
+| drop.ogg | rpg-audio/dropLeather.ogg |
+| footstep.ogg | rpg-audio/footstep02.ogg |
+| error.ogg | interface-sounds/error_004.ogg |
+| complete.ogg | music-jingles/jingles_NES06.ogg |
+| tier30.ogg | music-jingles/jingles_HIT05.ogg |
+| tier50.ogg | music-jingles/jingles_STEEL07.ogg |
+| tier100.ogg | music-jingles/jingles_HIT15.ogg |
+| end.ogg | music-jingles/jingles_NES00.ogg |
+| tick.ogg | interface-sounds/tick_002.ogg |
+
+Original SHA-1 Git blob hashes verified against GitHub; files parse with ffprobe. Actual listening and device loudness tuning still require human playtest.
