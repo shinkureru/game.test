@@ -3,16 +3,17 @@ import {rect,poly,worker} from './art.js';
 import {ROOM_LAYOUT} from './layout.js';
 import {VISITOR,itemPose,visitorSpeech} from './visitors.js';
 
+import {drawRepairAction} from './repair-effects.js';
 const PALETTES={
   guard:[['#8ca7bc','#d5e0dc','#4a657a','#b65449'],['#9e9f9a','#e0dfcc','#56666c','#687ea6'],['#899a9e','#ccdcd4','#485d69','#bca357']],
   resident:[['#6d9d8d','#a7bc8f','#385e61','#c69469'],['#b57f65','#e2b092','#704c52','#6e453d'],['#7e83ad','#b3b9d5','#484e7d','#b38a61']]
 };
-function npc(c,v,t,reduced){
+function npc(c,v,t,reduced,reaction=0){
   const x=Math.round(v.x),y=Math.round(v.y),moving=v.state==='approaching'||v.state==='leaving';
   const gait=moving?Math.floor(v.walkDistance/3.5)%4:0,step=moving?(gait===1?2:gait===3?-2:0):0;
   const bob=moving?Math.abs(step)>0?1:0:!reduced&&Math.sin(t*2.7+v.id)>.65?1:0;
   const side=v.facing==='left'||v.facing==='right',dir=v.facing==='right'?1:-1,back=v.facing==='up';
-  const [base,hi,dark,accent]=PALETTES[v.kind][v.variant%3],bodyY=y-14+bob;
+  const [base,hi,dark,accent]=PALETTES[v.kind][v.variant%3],bodyY=y-14+bob-Math.round(reaction);
   poly(c,[[x-7,y-2],[x+6,y-2],[x+10,y+2],[x+3,y+5],[x-5,y+4]],'#0b121b99');
   // Legs alternate, torso dips rather than floating above a fixed shadow.
   const legOffset=side?step:0,legLift=side?0:step;
@@ -47,13 +48,13 @@ function dust(c,v,reduced){
   c.restore();
 }
 
-export function renderVisitors(c,flow,t,reduced,progress=()=>0){
+export function renderVisitors(c,flow,t,reduced,progress=()=>0,fx=null){
   const visitors=flow.visitors;
   // Static tabletop objects sit above the furniture but below nearby actors.
   for(const v of visitors){const p=itemPose(v);if(p?.mode==='table'){rect(c,p.x-7,p.y+3,14,3,'#241e23aa');drawOrderItem(c,v.item.id,p,progress(v.room.id));}dust(c,v,reduced);}
   // Feet are the depth key, including the fixed repairers; NPCs cannot stand in front of a sprite and render behind it.
   const actors=[...ROOM_LAYOUT.map(r=>({y:r.worker.y,r})),...visitors.map(v=>({y:v.y,v}))].sort((a,b)=>a.y-b.y);
-  for(const actor of actors){if(actor.r)worker(c,actor.r,reduced?0:t,false);else{const v=actor.v;npc(c,v,t,reduced);const p=itemPose(v);if(p?.mode==='carried')drawOrderItem(c,v.item.id,p,progress(v.room.id));}}
+  for(const actor of actors){if(actor.r){worker(c,actor.r,reduced?0:t,false);if(!reduced)drawRepairAction(c,actor.r,fx?.pose(actor.r,t));}else{const v=actor.v;npc(c,v,t,reduced,reduced?0:fx?.reaction(v,t)??0);const p=itemPose(v);if(p?.mode==='carried')drawOrderItem(c,v.item.id,p,progress(v.room.id));}}
   for(const v of visitors){const p=itemPose(v);if(p?.mode==='air')drawOrderItem(c,v.item.id,p,progress(v.room.id));}
 }
 

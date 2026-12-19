@@ -8,6 +8,8 @@ import {TOOL_NAMES} from './items.js';
 import {RepairSystem,chooseSupply,OUTCOME} from './repair-system.js';
 import {VisitorFlow,ROOM_STATES} from './visitors.js';
 import {renderVisitors,createVisitorBubbles} from './visitor-render.js';
+import {RepairEffects,renderRepairEffects} from './repair-effects.js';
+const repairFx=new RepairEffects();
 const surface=document.querySelector('#surface');
 const canvas=document.querySelector('#world'),ctx=canvas.getContext('2d',{alpha:false});
 ctx.imageSmoothingEnabled=false;
@@ -24,7 +26,7 @@ const IDLE='看準物品，滑出對應工具';
 const orderLabels=new Map(ROOM_LAYOUT.map(r=>[r.id,document.querySelector('[data-order-room="'+r.id+'"]')]));
 function say(message,seconds=0){if(status.textContent!==message)status.textContent=message;statusUntil=seconds?elapsed+seconds:0;}
 repairs=new RepairSystem(visitors,{onEvent:event=>{
-  effects.push({...event,time:elapsed});
+  effects.push({...event,time:elapsed});repairFx.add(event,elapsed);
   const stats=repairs.stats;
   hitCount.textContent=String(stats.correct);missCount.textContent=String(stats.wrong+stats.unavailable+stats.miss);deliveryCount.textContent=String(stats.completed);
   if(event.outcome===OUTCOME.complete)say('完工！ · '+event.item.name,1.8);
@@ -41,10 +43,11 @@ function fit(){input.cancel();surface.style.setProperty('--fit',String(fitScale(
 function render(t){
   ctx.drawImage(backdrop,0,0);const ambient=reduce.matches?0:t;
   banner(ctx,48,128,ambient);banner(ctx,176,142,ambient,1);banner(ctx,48,286,ambient,1);
-  renderVisitors(ctx,visitors,t,reduce.matches,id=>repairs.progress(id));
+  renderVisitors(ctx,visitors,t,reduce.matches,id=>repairs.progress(id),repairFx);
   light(ctx,ambient);
   for(const [i,p] of TORCHES.entries()){torch(ctx,p.x,p.y,ambient,i*5);for(let n=0;n<4;n++){const phase=(ambient*.72+n*.24+i*.19)%1;ctx.globalAlpha=(1-phase)*.75;rect(ctx,p.x+Math.sin(phase*5+i+n)*4,p.y-5-phase*15,1,1,'#f7ba71');}ctx.globalAlpha=1;}
   renderTools(ctx,physics,aim,effects,t,reduce.matches,(roomId,type)=>repairs.preview(roomId,type));
+  renderRepairEffects(ctx,repairFx,t,reduce.matches);
   showBubbles(visitors);
   for(const r of ROOM_LAYOUT){
     const v=visitors.get(r.id),state=v?.state??'empty',el=roomLabels.get(r.id),label=orderLabels.get(r.id);
@@ -62,7 +65,7 @@ function render(t){
 function tick(now){
   frame=0;if(!tabActive||document.hidden)return;
   const dt=last?Math.min((now-last)/1000,PHYSICS.maxFrame):0;last=now;elapsed+=dt;visitors.advance(dt);physics.advance(dt);
-  effects=effects.filter(e=>elapsed-e.time<.42);
+  effects=effects.filter(e=>elapsed-e.time<.42);repairFx.advance(elapsed);
   if(statusUntil&&elapsed>=statusUntil&&!aim)say(IDLE);
   const count=String(physics.bodies.length);if(toolCount.textContent!==count)toolCount.textContent=count;
   render(elapsed);surface.dataset.frames=String((Number(surface.dataset.frames)||0)+1);frame=requestAnimationFrame(tick);
