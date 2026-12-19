@@ -37,6 +37,27 @@ jobs:
               const canvas=await page.locator('#world').boundingBox();
               assert.ok(canvas && canvas.width>0 && canvas.height>0);
               await page.waitForFunction(()=>document.querySelector('#clockValue').textContent!=='00:30');
+              // Exercise the production input module with actual browser pointer events.
+              await page.evaluate(async()=>{
+                const {bindSwipe}=await import('./tool-input.js?v=0.12.2');
+                const c=document.createElement('canvas');
+                c.style.cssText='position:fixed;left:0;top:0;width:204px;height:430px;z-index:99999;touch-action:none';
+                document.body.append(c);
+                const counts=window.inputProbe={held:0,launched:0,canceled:0};
+                window.probeBinding=bindSwipe(c,{holdAt(){counts.held++;return {type:'hammer'}},release(dx,dy){if(Math.hypot(dx,dy)>12){counts.launched++;return {}}},cancel(){counts.canceled++}});
+              });
+              await page.mouse.move(50,200);
+              await page.mouse.down();
+              await page.mouse.move(100,100,{steps:4});
+              await page.mouse.up();
+              assert.equal(await page.evaluate(()=>window.inputProbe.launched),1);
+              await page.mouse.move(50,200);
+              await page.mouse.down();
+              await page.waitForFunction(()=>window.inputProbe.canceled===1);
+              await page.mouse.move(100,100);
+              await page.mouse.up();
+              assert.equal(await page.evaluate(()=>window.inputProbe.launched),1);
+              await page.evaluate(()=>window.probeBinding.dispose());
               assert.deepEqual(errors,[]);
               await page.close();
             }
