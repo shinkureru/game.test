@@ -41,3 +41,12 @@
 ## v0.14.7 visual acceptance polish
 - v0.14.6 remote regression 50511865730 and browser 50511865801 succeeded. Artifact 17319456885 inspected: three modifier badges and score summary all rendered within portrait; test-only score fixture used ready header, corrected to drive actual stage results UI. Supply arrow looked too much like precision cross, replaced with distinct horizontal arrow. No gameplay changes.
 - Latest v0.14.7 CI status and screenshots recorded in PR #18; physical device and human audio/tuning remain blocked.
+
+## v0.15 workshop candidate
+- Prior v0.14.7 remote regression 50512193250 and browser 50512193312 success (artifact 17318844808 reviewed).
+- Workshop core: 12 local tests cover catalog, reward caps/valid counts, immutable save, duplicate/stale and cross-tab revision fencing, purchase/equip, quota/security/lock failures, corrupt/future schema preserve, balance/revision bounds, immutable retry, explicit no-record mode, real ScoreBook result and unrelated keys. Browser fixture funds cosmetics through actual store + sealed score; subsequent real gesture gameplay must complete repair and persist positive reward. Real two-page Web Locks fencing, portrait/landscape, purchase/equip, return/reload, screenshots; pending remote acceptance.
+- Real hardware and exact audio provenance/audition remain unverified.
+
+- Full local Node regression: 120\/120 passed before remote browser acceptance.
+
+- First v0.15 browser run 50513906383: original pointer, blessings, special tool, and real two-page Web Locks passed; workshop mobile entry assertion failed before panel became visible. Gate ready action by parent visibility and wait actual panel in test; rerun required. Node regression 50513906371 success.

@@ -11,8 +11,9 @@
 | Orchestration | main.js, index.html; root iframe integration | full test suite, browser |
 | Run blessings | blessing-catalog.js, blessing-system.js | blessing |
 | Blessing choice/HUD | blessing-render.js, main.js, index.html, style.css | blessing-ui, browser |
-
 | Royal commissions / special modifiers | royal-catalog.js, special-tools.js, visitors.js, repair-system.js, repair-loop.js | royal, special-tools, supply |
 | Special modifier presentation | tool-render.js, visitor-render.js, main.js, style.css, score-render.js | special-tools, browser-specials |
+| Permanent workshop data and transactions | workshop-catalog.js, workshop-reward.js, workshop-store.js, workshop-run.js | workshop |
+| Workshop presentation / lifecycle | workshop-ui.js, workshop-art.js, main.js, score-render.js, index.html, style.css | workshop, browser-workshop |
 
 Run from root: node --test games/castle-repair/tests/NAME.test.mjs. Full: node --test games/castle-repair/tests/*.test.mjs.

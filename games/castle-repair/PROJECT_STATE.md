@@ -19,3 +19,8 @@ PR #18, branch feature/castle-repair-0.14-commissions. Royal catalog, visitor me
 
 ## v0.14.7 current candidate
 - v0.14.6 local 108/108 and GitHub regression/browser 50511865730/50511865801 both passed. Visual fixture artifact 17319456885 inspected; v0.14.7 improves supply glyph readability and exercises actual result-mode header in score screenshot. No gameplay changes. PR #18 latest CI evidence in PR body. Next v0.15.0 Instant contract/catalog preparation; storage changes require High. Keep release gated.
+
+## v0.15.3 candidate
+- Branch feature/castle-repair-0.15-workshop stacked on PR #18 exact accepted head 10a73467c07cbd5683f4ab9a5aacbd9caa76c043; v0.14.7 GitHub regression/browser runs 50512193250 / 50512193312 both success.
+- v0.15.0 contract, v0.15.1 versioned ledger, v0.15.2 run adapter, v0.15.3 ready/results workshop UI and cosmetic art. Dedicated save key; no old storage modification or migration, local-only; see WORKSHOP.md. Browser missing Web Locks falls back to explicit untracked play. No audio change.
+- v0.15.4 local full regression 120/120 passed; browser acceptance pending. No merge/deploy; inherited audio/device/manual gates remain.

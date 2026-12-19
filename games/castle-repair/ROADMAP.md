@@ -18,3 +18,5 @@
 - v0.14.0–3 catalog/marker complete; v0.14.4 special effect core and v0.14.5 candidate UI, cache, regression complete locally. Final browser gate tracked separately. v0.15 next: permanent progression contract, storage namespace and migration/rollback plan; no implementation until versioned storage design reviewed. Balance backlog: long near-perfect stages, seal rarity and clarity.
 
 - v0.14.6: reserved royal seal & mark-on-correct-hit, improves natural completion; review PR #18 CI and human tuning. Next stage v0.15.0 contract/catalog preparation; storage migration remains a High core task.
+
+- v0.15.0–3: contract, catalog, exclusive versioned ledger, reward settlement and workshop appearance integrated. v0.15.4: full Node and Chromium emulated touch regression, artifact inspection, documented limitations. v0.16 next: events/achievements (separate contract, no new persisted effects until reviewed). Inherited release gates unchanged.
