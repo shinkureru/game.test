@@ -1,4 +1,4 @@
-import {drawOrderItem} from './item-render.js';
+import {drawOrderItem} from './item-render.js?v=0.12.7';
 import {rect,poly,worker} from './art.js?v=0.11.3';
 import {ROOM_LAYOUT} from './layout.js?v=0.10.2';
 import {VISITOR,itemPose,visitorSpeech} from './visitors.js?v=0.12.4';

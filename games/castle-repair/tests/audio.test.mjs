@@ -64,3 +64,13 @@ test('manifest local fallbacks are present, mapped and do not claim unavailable 
   await access(new URL('../'+item.fallback,import.meta.url));
  }
 });
+test('result reveal cue precedes music, cancelled on next stage or paused when hidden',()=>{
+ let timer=null,time=100;const clips=[];
+ const makeAudio=src=>{const clip={src,paused:true,ended:false,currentTime:0,play(){this.paused=false;return Promise.resolve();},pause(){this.paused=true}};clips.push(clip);return clip;};
+ const audio=new CastleAudio({makeAudio,now:()=>time,schedule:fn=>{timer=fn;return 1},unschedule:()=>{timer=null}});
+ audio.setState(true,true);audio.unlock();audio.beginResults(true);
+ assert(audio.bgm.paused&&audio.resultMusic.paused);assert(clips.some(c=>c.src.endsWith('/end.ogg')&&!c.paused));
+ audio.setState(false,false,true);const fire=timer;timer=null;fire();assert(audio.resultMusic.paused);
+ audio.setState(true,false,true);assert(!audio.resultMusic.paused);
+ time+=200;audio.beginResults(true);assert(timer);audio.stageStart();assert.equal(timer,null);assert(audio.resultMusic.paused);
+});

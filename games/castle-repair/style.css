@@ -69,7 +69,7 @@
 .tally-row>span{font-size:12px;font-weight:700;color:#d9d6bd}.tally-row>small{font:11px/1.2 system-ui,sans-serif;color:#a9b6b6;text-align:right;overflow-wrap:anywhere}.tally-row>strong{font:800 15px/1.2 ui-monospace,monospace;text-align:right;color:#efdfb3;overflow-wrap:anywhere}
 .tally-row[data-phase=pending]{opacity:.48}.tally-row[data-phase=active]{border-color:#bd9e62;background:#2b322e;box-shadow:inset 3px 0 #d6ad69}.tally-row[data-phase=active]>strong{color:#ffe8a3}
 #tally-errors>strong{color:#f4a399}
-.result-facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:9px 0}
+.result-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:9px 0}
 .result-facts>div,.score-totals>div{min-width:0;display:grid;gap:3px;padding:6px 4px;background:#101c23;border:1px solid #384b4d;text-align:center}
 .result-facts span,.score-totals span{font-size:10px;line-height:1.3;color:#bfc4b4}.result-facts strong,.score-totals strong{font:800 17px/1.15 ui-monospace,monospace;color:#f3d090;overflow-wrap:anywhere}
 #scoreBonus{color:#a8dfae}#scoreCurrentCombo,#scoreBestCombo{color:#dbb9ff}
@@ -128,7 +128,6 @@
 
 .order-label[data-special=true]{border-top-color:#ffdb80;border-right-color:#ffdb80}
 .order-label[data-special=true] .need-item{color:#ffdc83}
-.result-facts{grid-template-columns:repeat(3,minmax(0,1fr))}
 
 #feverPanel{position:absolute;left:231px;top:636px;width:160px;pointer-events:none;font:800 10px/1.1 system-ui,sans-serif;color:#d4c5a4}
 #feverPanel>span{display:flex;justify-content:space-between;letter-spacing:1px}

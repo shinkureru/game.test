@@ -2,7 +2,7 @@ import {VisitorFlow} from './visitors.js?v=0.12.4';
 import {FeverSystem} from './fever-system.js?v=0.12.5';
 import {RepairSystem} from './repair-system.js?v=0.12.4';
 import {ToolPhysics} from './tool-physics.js?v=0.11.2';
-import {SupplyDirector} from './supply-director.js?v=0.11.2';
+import {SupplyDirector} from './supply-director.js?v=0.12.7';
 
 // The same per-stage composition is used by browser gameplay and stress tests.
 // All actions are deterministic under an injected random generator and dt.

@@ -59,3 +59,7 @@ test('FEVER scoring doubles only active hits/repairs and preserves special bonus
  assert.equal(score.points[0].value,600);assert.equal(score.points[1].value,1000);
  assert.equal(scoreStage({...data,feverHitBonus:400},{correct:3,errors:0,localPeak:3}),null);
 });
+test('a tool arriving after patience expires is unavailable, never repairs abandoned order',()=>{
+ const {flow,repairs,hit}=setup();run(flow,9.99);run(flow,.02);
+ assert.equal(hit().outcome,'unavailable');assert.equal(repairs.stats.completed,0);assert.equal(repairs.progress('forge'),0);
+});

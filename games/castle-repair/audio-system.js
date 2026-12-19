@@ -12,8 +12,8 @@ const safe=fn=>{try{return fn();}catch{return undefined;}};
 const start=el=>{try{Promise.resolve(el.play()).catch(()=>{});}catch{}};
 const stop=el=>{safe(()=>el.pause());safe(()=>{el.currentTime=0;});};
 export class CastleAudio {
-  constructor({makeAudio=src=>new Audio(src),storage,now=()=>performance.now()}={}){
-    this.storage=storage??safe(()=>globalThis.localStorage);this.now=now;
+  constructor({makeAudio=src=>new Audio(src),storage,now=()=>performance.now(),schedule=(fn,ms)=>setTimeout(fn,ms),unschedule=id=>clearTimeout(id)}={}){
+    this.storage=storage??safe(()=>globalThis.localStorage);this.now=now;this.schedule=schedule;this.unschedule=unschedule;this.resultReady=true;this.resultTimer=null;
     const prefs=safe(()=>JSON.parse(this.storage?.getItem(key)||'{}'))||{};
     this.music=prefs.music!==false;this.effects=prefs.effects!==false;
     this.unlocked=false;this.visible=false;this.running=false;this.results=false;this.last=new Map();this.pool=new Map();this.clock=new Set();this.duckUntil=0;
@@ -29,7 +29,7 @@ export class CastleAudio {
   syncMusic(){
     if(this.unlocked&&this.visible&&this.running&&this.music){if(this.bgm.paused)start(this.bgm);}
     else safe(()=>this.bgm.pause());
-    if(this.unlocked&&this.visible&&this.results&&this.music){if(this.resultMusic.paused&&!this.resultMusic.ended)start(this.resultMusic);}
+    if(this.unlocked&&this.visible&&this.results&&this.resultReady&&this.music){if(this.resultMusic.paused&&!this.resultMusic.ended)start(this.resultMusic);}
     else safe(()=>this.resultMusic.pause());
   }
   setState(visible,running,results=false){
@@ -43,7 +43,16 @@ export class CastleAudio {
     this[channel]=!this[channel];safe(()=>this.storage?.setItem(key,JSON.stringify({music:this.music,effects:this.effects})));
     if(!this.effects)this.stopEffects();this.syncMusic();
   }
-  stageStart(){stop(this.resultMusic);this.results=false;this.clock.clear();this.last.clear();this.duckUntil=0;this.bgm.volume=BGM_VOLUME;this.stopEffects();this.play('ui');}
+  beginResults(visible){
+    if(this.resultTimer!==null)this.unschedule(this.resultTimer);
+    this.resultReady=false;this.setState(visible,false,true);
+    const played=this.play('end');
+    if(!played){this.resultReady=true;this.syncMusic();return;}
+    // Let the board reveal cue finish before the result track starts. Guard the
+    // delayed callback from a subsequent stage; visibility/music still apply.
+    this.resultTimer=this.schedule(()=>{this.resultTimer=null;this.resultReady=true;this.syncMusic();},1800);
+  }
+  stageStart(){if(this.resultTimer!==null){this.unschedule(this.resultTimer);this.resultTimer=null;}this.resultReady=true;stop(this.resultMusic);this.results=false;this.clock.clear();this.last.clear();this.duckUntil=0;this.bgm.volume=BGM_VOLUME;this.stopEffects();this.play('ui');}
   play(cue,rateScale=1){
     if(!this.unlocked||!this.visible||!this.effects||!this.pool.has(cue))return false;
     const now=this.now();if(now-(this.last.get(cue)??-Infinity)<65)return false;
