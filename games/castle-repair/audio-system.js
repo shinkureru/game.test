@@ -1,8 +1,9 @@
-// Only prerecorded, vendored CC0 files (see AUDIO_CREDITS.md).
+// Only prerecorded, vendored assets (see AUDIO_CREDITS.md).
+import {AUDIO_PATHS} from "./audio-catalog.js?v=0.12.1";
 const SFX=Object.freeze({
   pickup:[.28,1],throw:[.35,1],hammer:[.58,1],needle:[.45,1],awl:[.45,1],mallet:[.52,1],
   impact:[.36,1],drop:[.32,1],footstep:[.13,1],error:[.42,.92],complete:[.51,1],
-  tier30:[.65,1],tier50:[.74,1],tier100:[.84,1],end:[.55,1],tick:[.25,1]
+  ui:[.32,1],grade:[.8,1],abandon:[.55,1],special:[.65,1],fever:[.74,1],row:[.18,1],tier30:[.65,1],tier50:[.74,1],tier100:[.84,1],end:[.55,1],tick:[.25,1]
 });
 const BGM_VOLUME=.22,DUCK_VOLUME=.11;
 const IMPACT_RATES=Object.freeze({hammer:.82,needle:1.18,awl:1.08,mallet:.94});
@@ -15,11 +16,12 @@ export class CastleAudio {
     this.storage=storage??safe(()=>globalThis.localStorage);this.now=now;
     const prefs=safe(()=>JSON.parse(this.storage?.getItem(key)||'{}'))||{};
     this.music=prefs.music!==false;this.effects=prefs.effects!==false;
-    this.unlocked=false;this.visible=false;this.running=false;this.last=new Map();this.pool=new Map();this.clock=new Set();this.duckUntil=0;
-    this.bgm=makeAudio('./audio/rush/battle.mp3');this.bgm.preload='none';this.bgm.loop=true;this.bgm.volume=BGM_VOLUME;
+    this.unlocked=false;this.visible=false;this.running=false;this.results=false;this.last=new Map();this.pool=new Map();this.clock=new Set();this.duckUntil=0;
+    this.bgm=makeAudio(AUDIO_PATHS.music);this.bgm.preload='none';this.bgm.loop=true;this.bgm.volume=BGM_VOLUME;
+    this.resultMusic=makeAudio(AUDIO_PATHS.results);this.resultMusic.preload='none';this.resultMusic.loop=false;this.resultMusic.volume=.18;
     for(const [cue,[volume,rate]] of Object.entries(SFX)){
       this.pool.set(cue,Array.from({length:2},()=>{
-        const el=makeAudio('./audio/rush/'+cue+'.ogg');el.preload='auto';el.volume=volume;el.playbackRate=rate;return el;
+        const el=makeAudio(AUDIO_PATHS[cue]??(cue==='row'?'./audio/tick.ogg':'./audio/rush/'+cue+'.ogg'));el.preload='auto';el.volume=volume;el.playbackRate=rate;return el;
       }));
     }
   }
@@ -27,9 +29,11 @@ export class CastleAudio {
   syncMusic(){
     if(this.unlocked&&this.visible&&this.running&&this.music){if(this.bgm.paused)start(this.bgm);}
     else safe(()=>this.bgm.pause());
+    if(this.unlocked&&this.visible&&this.results&&this.music){if(this.resultMusic.paused&&!this.resultMusic.ended)start(this.resultMusic);}
+    else safe(()=>this.resultMusic.pause());
   }
-  setState(visible,running){
-    this.visible=!!visible;this.running=!!running;
+  setState(visible,running,results=false){
+    this.visible=!!visible;this.running=!!running;this.results=!!results;
     if(!visible)this.stopEffects();
     this.syncMusic();
   }
@@ -39,7 +43,7 @@ export class CastleAudio {
     this[channel]=!this[channel];safe(()=>this.storage?.setItem(key,JSON.stringify({music:this.music,effects:this.effects})));
     if(!this.effects)this.stopEffects();this.syncMusic();
   }
-  stageStart(){this.clock.clear();this.last.clear();this.duckUntil=0;this.bgm.volume=BGM_VOLUME;this.stopEffects();this.play('pickup');}
+  stageStart(){stop(this.resultMusic);this.results=false;this.clock.clear();this.last.clear();this.duckUntil=0;this.bgm.volume=BGM_VOLUME;this.stopEffects();this.play('ui');}
   play(cue,rateScale=1){
     if(!this.unlocked||!this.visible||!this.effects||!this.pool.has(cue))return false;
     const now=this.now();if(now-(this.last.get(cue)??-Infinity)<65)return false;
@@ -63,9 +67,10 @@ export class CastleAudio {
     }
   }
   visitor(event){
-    if(event.kind==='arrived')this.play('footstep');
+    if(event.kind==='arrived')this.play(event.special?'special':'footstep');
+    if(event.kind==='abandoned')this.play('abandon');
     if(event.kind==='landed')this.play('drop');
-    if(event.kind==='collected')this.play('pickup');
+    if(event.kind==='collected'&&!event.abandoned)this.play('pickup');
   }
   urgency(remaining){
     if(this.duckUntil){const left=this.duckUntil-this.now();this.bgm.volume=DUCK_VOLUME+(BGM_VOLUME-DUCK_VOLUME)*Math.max(0,Math.min(1,1-left/300));if(left<=0)this.duckUntil=0;}
