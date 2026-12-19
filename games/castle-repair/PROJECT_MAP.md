@@ -10,3 +10,4 @@
 | World/HUD | art.js, exterior.js, lighting.js, layout.js, style.css, stage-render.js | presentation |
 | Orchestration | main.js, index.html; root iframe integration | full test suite, browser |
 Run from root: node --test games/castle-repair/tests/NAME.test.mjs. Full: node --test games/castle-repair/tests/*.test.mjs.
+| Run blessings | blessing-catalog.js, blessing-system.js | blessing |

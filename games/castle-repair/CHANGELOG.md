@@ -8,3 +8,7 @@
 - v0.12.5: 31 targeted tests pass; FEVER has 5-completion charge, 8s window, double points, capped refill. Stress: 100 stages end, longest 286s.
 - v0.12.6: five cached original pixel-art outdoor vistas and compact header; presentation tests and native Canvas 5-stage render pass.
 - v0.12.7 RC: cache synchronization, result reveal cue before music, shared tab cue, full automated regression (85/85), native Canvas/simulated DOM runtime smoke; release blocked pending selected audio and real-browser/device checks.
+
+## v0.13.0 — Run blessing core
+- Eight original blessings, three paths, per-card weighted rarity; 3 unique choices, one selection per stage, eight selections per run, bounded levels and immutable effect snapshots.
+- Independently seeded selection, no persistence, no game 01/audio changes. Five focused tests.
