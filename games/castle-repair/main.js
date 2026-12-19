@@ -10,12 +10,14 @@ import {VisitorFlow,ROOM_STATES} from './visitors.js?v=0.09.0';
 import {renderVisitors,createVisitorBubbles} from './visitor-render.js?v=0.07.0';
 import {RepairEffects,renderRepairEffects} from './repair-effects.js?v=0.07.0';
 import {StageSession,STAGE_STATE} from './stage-system.js?v=0.07.0';
-import {createStageUI} from './stage-render.js?v=0.07.0';
-import {ComboTracker} from './combo-system.js?v=0.07.0';
+import {createStageUI} from './stage-render.js?v=0.10.0';
+import {ComboTracker} from './combo-system.js?v=0.10.0';
 import {createComboUI} from './combo-render.js?v=0.07.0';
 import {CastleAudio} from './audio-system.js?v=0.09.0';
+import {ScoreBook} from './score-system.js?v=0.10.0';
+import {createScoreUI} from './score-render.js?v=0.10.0';
 const audio=new CastleAudio();
-const stage=new StageSession(),combo=new ComboTracker();
+const stage=new StageSession(),combo=new ComboTracker(),scores=new ScoreBook();
 const surface=document.querySelector('#surface');
 const canvas=document.querySelector('#world'),ctx=canvas.getContext('2d',{alpha:false});
 ctx.imageSmoothingEnabled=false;
@@ -24,6 +26,9 @@ const embedded=window.parent!==window;
 let tabActive=!embedded,frame=0,last=0,elapsed=0,aim=null,effects=[],statusUntil=0;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const comboUI=createComboUI(surface,combo,()=>reduce.matches);
+const scoreUI=createScoreUI(surface,{reduced:()=>reduce.matches,onCue:(cue,rank)=>{
+  audio.play(cue==='row'?'tick':rank==='SS'?'tier100':rank==='S'?'tier50':rank==='A'||rank==='B'?'tier30':'complete');
+}});
 let comboTime=0,stageToken=0;
 const status=document.querySelector('#status'),hitCount=document.querySelector('#hitCount'),missCount=document.querySelector('#missCount'),toolCount=document.querySelector('#toolCount'),deliveryCount=document.querySelector('#deliveryCount');
 const roomLabels=new Map(ROOM_LAYOUT.map(r=>[r.id,document.querySelector('[data-room-state="'+r.id+'"]')]));
@@ -37,7 +42,7 @@ function updateAudioButtons(){for(const [channel,button] of Object.entries(audio
 for(const [channel,button] of Object.entries(audioButtons))button.addEventListener('click',()=>{audio.toggle(channel);audio.unlock();updateAudioButtons();audio.play('pickup');});
 updateAudioButtons();
 const stageUI=createStageUI(surface,stage,()=>{
-  if(stage.state===STAGE_STATE.results){if(!stage.next())return;prepareStage();}
+  if(stage.state===STAGE_STATE.results){if(!scoreUI.complete||!stage.next())return;scoreUI.hide();prepareStage();}
   if(!stage.start())return;
   if(!combo.beginStage(stageToken))throw new Error('Combo stage lifecycle mismatch');
   stageUI.hide();stageUI.update(elapsed);audio.unlock();sync();audio.stageStart();
@@ -102,8 +107,10 @@ function finishStage(){
   // Unresolved flights and held tools are abandoned, never counted as errors
   // or carried into the next round.
   input?.dispose();input=null;physics.flights.length=0;aim=null;
-  const result=combo.endStage(stageToken);
-  stageUI.update(elapsed);stageUI.results(result);surface.dataset.running='false';audio.setState(tabActive&&!document.hidden,false);audio.play('end');
+  const result=combo.endStage(stageToken),score=scores.record(stage.lastResult,result);
+  if(!score)throw new Error('Score stage lifecycle mismatch');
+  stageUI.update(elapsed);stageUI.results();surface.dataset.running='false';audio.setState(tabActive&&!document.hidden,false);audio.play('end');
+  scoreUI.show(score);
 }
 function tick(now){
   frame=0;if(!tabActive||document.hidden||stage.state!==STAGE_STATE.running)return;
@@ -124,6 +131,7 @@ function tick(now){
 }
 function sync(){
   audio.setState(tabActive&&!document.hidden,stage.state===STAGE_STATE.running);
+  scoreUI.setVisible(tabActive&&!document.hidden);
   if(tabActive&&!document.hidden&&stage.state===STAGE_STATE.running){enableInput();if(!frame){last=0;frame=requestAnimationFrame(tick);}}
   else{input?.dispose();input=null;if(frame)cancelAnimationFrame(frame);frame=0;last=0;}
   surface.dataset.running=String(!!frame);

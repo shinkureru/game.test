@@ -24,7 +24,7 @@ export class ComboTracker{
   beginStage(token){
     if(this.#active!==null||!Number.isSafeInteger(token)||token<=this.#lastToken)return false;
     this.#lastToken=token;this.#active=token;this.#seen.clear();
-    this.#stage={start:this.#count,peak:this.#count,correct:0,errors:0,breaks:0,tierUps:0};
+    this.#stage={start:this.#count,peak:this.#count,correct:0,errors:0,breaks:0,tierUps:0,localCount:0,localPeak:0};
     return true;
   }
   record(token,event){
@@ -34,11 +34,11 @@ export class ComboTracker{
     const previous=this.#count,previousTier=this.tier;
     let kind='hit',milestone=null;
     if(success.has(event.outcome)){
-      this.#stage.correct++;this.#count++;this.#best=Math.max(this.#best,this.#count);
+      this.#stage.correct++;this.#stage.localCount++;this.#stage.localPeak=Math.max(this.#stage.localPeak,this.#stage.localCount);this.#count++;this.#best=Math.max(this.#best,this.#count);
       this.#stage.peak=Math.max(this.#stage.peak,this.#count);
       if(this.tier>previousTier){kind='tier-up';milestone=COMBO_THRESHOLDS[this.tier-1];this.#stage.tierUps++;}
     }else{
-      this.#stage.errors++;this.#count=0;kind=previous>0?'break':'error';
+      this.#stage.errors++;this.#stage.localCount=0;this.#count=0;kind=previous>0?'break':'error';
       if(previous>0){this.#breaks++;this.#stage.breaks++;}
     }
     // 'tier-up' is the single event the future audio layer subscribes to.
@@ -49,7 +49,7 @@ export class ComboTracker{
     if(this.#active===null||token!==this.#active)return null;
     const s=this.#stage;
     this.#lastResult=Object.freeze({token,start:s.start,current:this.#count,stagePeak:s.peak,best:this.#best,
-      correct:s.correct,errors:s.errors,stageBreaks:s.breaks,totalBreaks:this.#breaks,tierUps:s.tierUps,tier:this.tier});
+      correct:s.correct,errors:s.errors,localPeak:s.localPeak,stageBreaks:s.breaks,totalBreaks:this.#breaks,tierUps:s.tierUps,tier:this.tier});
     this.#active=null;this.#stage=null;this.#seen.clear();
     return this.#lastResult;
   }
