@@ -140,3 +140,11 @@
 #feverPanel[data-active=true] #feverFill{background:linear-gradient(90deg,#ff875e,#fff5b6);animation:fever-glow .6s alternate infinite}
 @keyframes fever-glow{to{filter:brightness(1.8)}}
 @media(prefers-reduced-motion:reduce){#feverPanel[data-active=true] #feverFill{animation:none}}
+
+/* Compact translucent header leaves the outdoor vista visible below. */
+.stage{top:8px;left:9px;right:9px;height:78px;grid-template-columns:52px 1fr 69px;grid-template-rows:51px 5px;column-gap:9px;padding:6px 9px;background:linear-gradient(110deg,#18232bdc,#171d25d6);border-color:#a2997d;box-shadow:0 3px 0 #1018229e,inset 0 0 0 1px #101822}
+#portrait{width:50px;height:50px}
+.stage h1{font-size:18px;line-height:1.1;margin:3px 0 4px}
+.stage-index i{height:3px;width:13px}
+.clock strong{font-size:20px;line-height:1.3}
+.timebar{height:5px;padding:0}

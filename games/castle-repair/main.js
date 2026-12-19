@@ -1,4 +1,5 @@
 import {ROOM_LAYOUT,fitScale} from './layout.js?v=0.10.2';
+import {createExterior} from './exterior.js?v=0.12.6';
 import {makeBackdrop,torch,banner,rect,drawTool} from './art.js?v=0.11.5';
 import {createLighting,TORCHES,renderAtmosphere} from './lighting.js?v=0.11.5';
 import {PHYSICS} from './tool-physics.js?v=0.11.2';
@@ -24,7 +25,7 @@ const stage=new StageSession(),combo=new ComboTracker(),scores=new ScoreBook();
 const surface=document.querySelector('#surface');
 const canvas=document.querySelector('#world'),ctx=canvas.getContext('2d',{alpha:false});
 ctx.imageSmoothingEnabled=false;
-const backdrop=makeBackdrop(),light=createLighting();
+const backdrop=makeBackdrop(),light=createLighting(),exterior=createExterior();
 const embedded=window.parent!==window;
 let tabActive=!embedded,frame=0,last=0,elapsed=0,aim=null,effects=[],statusUntil=0;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
@@ -95,6 +96,7 @@ function enableInput(){
 function fit(){input?.cancel();surface.style.setProperty('--fit',String(fitScale(innerWidth,innerHeight)));}
 function render(t){
   ctx.drawImage(backdrop,0,0);const ambient=reduce.matches?0:t;
+  exterior(ctx,ambient,stage.index,reduce.matches);
   for(const [i,r] of ROOM_LAYOUT.entries())banner(ctx,r.x+(i===1?56:12),r.y+5,ambient,i===0?0:1);
   renderVisitors(ctx,visitors,t,reduce.matches,id=>repairs.progress(id),repairFx);
   light(ctx,ambient,stage.index);

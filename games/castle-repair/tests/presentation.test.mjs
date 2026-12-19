@@ -44,3 +44,14 @@ test('all real torches illuminate the scene; dark palettes and flicker remain bo
  for(const p of LIGHT_PALETTES)assert(p.dark>=.83&&p.dark<=.90);
  for(let t=0;t<10;t+=.05)assert(Math.abs(lightFlicker(t,3))<.07);
 });
+
+import {createExterior,EXTERIOR_HEIGHT} from '../exterior.js';
+test('five fixed cached outdoor layers are drawn only above castle wall and reduced motion is deterministic',()=>{
+ const previous=globalThis.document,created=[];
+ globalThis.document={createElement(){const c=recorder(),canvas={getContext:()=>c};created.push(canvas);return canvas;}};
+ try{
+  const draw=createExterior();assert.equal(created.length,5);assert(created.every(c=>c.width===204&&c.height===EXTERIOR_HEIGHT));
+  for(let i=0;i<5;i++){const a=recorder(),b=recorder();draw(a,0,i,true);draw(b,42,i,true);assert.equal(a.depth,0);assert.deepEqual(a.calls,b.calls);assert(a.calls.some(c=>c[0]==='rect'&&c[4]===75));assert.equal(a.calls.find(c=>c[0]==='drawImage')[1],created[i]);}
+  assert.equal(created.length,5);
+ }finally{globalThis.document=previous;}
+});

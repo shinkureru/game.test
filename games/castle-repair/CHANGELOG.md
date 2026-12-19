@@ -6,3 +6,4 @@
 - v0.12.3: 28 relevant tests pass, including 100 simulated stages; patience and queue handoff.
 - v0.12.4: 35 relevant tests pass plus special score assertion; rare NPC cap, bonus and abandonment results.
 - v0.12.5: 31 targeted tests pass; FEVER has 5-completion charge, 8s window, double points, capped refill. Stress: 100 stages end, longest 286s.
+- v0.12.6: five cached original pixel-art outdoor vistas and compact header; presentation tests and native Canvas 5-stage render pass.
