@@ -65,9 +65,13 @@ jobs:
           JS
       - name: Blessing stage transition on desktop and emulated mobile
         run: node games/castle-repair/tests/browser-blessings.mjs
+      - name: Special tool actual emulated touch
+        run: node games/castle-repair/tests/browser-specials.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: blessing-browser-screenshots
-          path: /tmp/castle-blessing-*.png
+          path: |
+            /tmp/castle-blessing-*.png
+            /tmp/castle-special-*.png
           if-no-files-found: ignore

@@ -1,4 +1,4 @@
-import {nextGrade,SCORE_RULES} from './score-system.js?v=0.13.1';
+import {nextGrade,SCORE_RULES} from './score-system.js?v=0.14.4';
 import {TallyPlayback} from './score-timeline.js?v=0.10.0';
 const fmt=n=>n.toLocaleString('en-US');
 const signed=n=>n===0?'0':n<0?'−'+fmt(-n):'+'+fmt(n);
@@ -60,7 +60,9 @@ export function createScoreUI(root,{onCue=()=>{},reduced=()=>false,request=fn=>r
     stop();data=result;playback=new TallyPlayback(result);panel.hidden=false;root.dataset.results='true';
     hero.dataset.rank=result.rank;rank.textContent=result.rank;
     rows[0].qty.textContent=fmt(result.correct)+' × '+SCORE_RULES.hit+((result.feverHitBonus+result.blessingHitBonus)>0?' + '+fmt(result.feverHitBonus+result.blessingHitBonus):'');
-    rows[1].qty.textContent=fmt(result.completed)+' × '+SCORE_RULES.complete+((result.specialCompleted*SCORE_RULES.complete+result.feverRepairBonus+result.blessingRepairBonus)>0?' + '+fmt(result.specialCompleted*SCORE_RULES.complete+result.feverRepairBonus+result.blessingRepairBonus):'');
+    rows[1].qty.textContent=fmt(result.completed)+' × '+SCORE_RULES.complete+((result.specialCompleted*SCORE_RULES.complete+result.feverRepairBonus+result.blessingRepairBonus+(result.royalSealBonus??0))>0?' + '+fmt(result.specialCompleted*SCORE_RULES.complete+result.feverRepairBonus+result.blessingRepairBonus+(result.royalSealBonus??0)):'');
+    rows[1].row.title='皇家完工 '+(result.royalCompleted??0)+' · 王印 +'+(result.royalSealBonus??0)+' 分 · 精準補修 '+(result.precisionPips??0)+' 格';
+    const special=find('#scoreSpecialSummary');if(special){special.hidden=!(result.royalCompleted||result.precisionPips||result.supplyTokens);special.textContent='皇家 '+(result.royalCompleted??0)+' 件 · 王印 +'+(result.royalSealBonus??0)+' · 精準 +'+(result.precisionPips??0)+' 格 · 補給 '+(result.supplyTokens??0)+' 次';}
     rows[2].qty.textContent=fmt(result.localPeak)+'（最多 '+SCORE_RULES.comboCap+'）';
     rows[3].qty.textContent=fmt(result.errors)+' × '+SCORE_RULES.error;
     find('#scoreAccuracy').textContent=result.attempts?result.accuracy+'%':'—';

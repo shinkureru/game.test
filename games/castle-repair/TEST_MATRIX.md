@@ -26,3 +26,9 @@
 ## CI evidence (v0.13.3 code)
 - GitHub Actions regression 50508836352: success; browser 50508836415: success, including original pointer test and new desktop/mobile parent-tab workflow.
 - Artifact 17317839443 inspected: capture occurred during entry animation, so visual acceptance was incomplete. v0.13.4 waits for animations and verifies opacity before recording screenshot; wording clarifies FEVER doubles base score, not blessing points. Await subsequent CI/evidence on PR #17.
+
+## v0.14.5 candidate
+- v0.14.3 baseline 100/100, remote regression 50510182721 success, browser 50510182728 success.
+- Final local regression: 108/108 pass. Final special tests: duplicate, cancellation, wrong/late/miss, stage close, four-per-stage/one-live cap, real sweep with modifier, stock protection, priority refill, score validation. Royal-seal deterministic real-flight test includes active FEVER and maximum blessing effects.
+- Special stress: 24 max-blessing full stages, 3 attempts/s, 3,280 completions, 96 issued, 25 precision pips, 53 supply tokens, 29 royal completions, 0 seal finishes in the seeded natural sample, 0 misses/errors; deterministic seal fixture independently verifies actual grant. Max duration 604s; all terminate, <=6 tray, <=12 visitors, no shared active rooms, exact +2s each. Long high-skill stage duration and natural seal rarity need human tuning; not a claim of physical-device play.
+- Browser CI includes original portrait/landscape and parent-tab checks, special-tool real emulated touch cancel/swipe/swept impact and screenshot; pending latest remote run. Actual device/audio audition and exact selected audio still gated.

@@ -1,29 +1,30 @@
+import {SPECIAL_TOOLS,ROYAL_SEAL_SCORE} from './special-tools.js?v=0.14.4';
 import {ROOM_LAYOUT,fitScale} from './layout.js?v=0.10.2';
 import {createExterior} from './exterior.js?v=0.12.6';
 import {makeBackdrop,torch,banner,rect,drawTool} from './art.js?v=0.11.5';
 import {createLighting,TORCHES,renderAtmosphere} from './lighting.js?v=0.11.5';
-import {PHYSICS} from './tool-physics.js?v=0.11.2';
-import {createRepairLoop} from './repair-loop.js?v=0.13.1';
+import {PHYSICS} from './tool-physics.js?v=0.14.4';
+import {createRepairLoop} from './repair-loop.js?v=0.14.4';
 import {bindSwipe} from './tool-input.js?v=0.12.2';
 import {activeImpacts} from './impact-render.js?v=0.12.7';
-import {renderTools} from './tool-render.js?v=0.12.7';
+import {renderTools} from './tool-render.js?v=0.14.5';
 import {TOOL_CUES,demandMatch} from './tool-cues.js?v=0.11.3';
 import {TOOL_NAMES} from './items.js?v=0.11.3';
-import {OUTCOME} from './repair-system.js?v=0.12.4';
-import {ROOM_STATES} from './visitors.js?v=0.14.1';
-import {renderVisitors,createVisitorBubbles} from './visitor-render.js?v=0.14.2';
+import {OUTCOME} from './repair-system.js?v=0.14.4';
+import {ROOM_STATES} from './visitors.js?v=0.14.4';
+import {renderVisitors,createVisitorBubbles} from './visitor-render.js?v=0.14.5';
 import {RepairEffects,renderRepairEffects} from './repair-effects.js?v=0.11.4';
-import {StageSession,STAGE_STATE} from './stage-system.js?v=0.13.1';
+import {StageSession,STAGE_STATE} from './stage-system.js?v=0.14.4';
 import {createStageUI} from './stage-render.js?v=0.13.1';
 import {ComboTracker} from './combo-system.js?v=0.12.7';
 import {createComboUI} from './combo-render.js?v=0.07.0';
 import {CastleAudio} from './audio-system.js?v=0.12.7';
-import {ScoreBook} from './score-system.js?v=0.13.1';
-import {createScoreUI} from './score-render.js?v=0.13.2';
+import {ScoreBook} from './score-system.js?v=0.14.4';
+import {createScoreUI} from './score-render.js?v=0.14.5';
 import {BlessingRun} from './blessing-system.js?v=0.13.0';
 import {createBlessingUI} from './blessing-render.js?v=0.13.2';
 const audio=new CastleAudio(),blessings=new BlessingRun();
-const stage=new StageSession(),combo=new ComboTracker(),scores=new ScoreBook({recordKey:'castle-repair.blessings.best.v1'});
+const stage=new StageSession(),combo=new ComboTracker(),scores=new ScoreBook({recordKey:'castle-repair.arcade-specials.best.v1'});
 const surface=document.querySelector('#surface');
 const canvas=document.querySelector('#world'),ctx=canvas.getContext('2d',{alpha:false});
 ctx.imageSmoothingEnabled=false;
@@ -42,6 +43,7 @@ const showBubbles=createVisitorBubbles(document.querySelector('#visitorBubbles')
 let loop,repairs,visitors,physics,input,repairFx;
 const feverPanel=document.querySelector('#feverPanel'),feverFill=document.querySelector('#feverFill'),feverText=document.querySelector('#feverText');
 const IDLE='依照房間需求的工具滑出';
+const trayHint=document.querySelector('.tray-label span');
 const queueLabels=new Map(ROOM_LAYOUT.map(r=>[r.id,document.querySelector('[data-queue-room="'+r.id+'"]')]));
 const orderLabels=new Map(ROOM_LAYOUT.map(r=>[r.id,document.querySelector('[data-order-room="'+r.id+'"]')]));
 for(const r of ROOM_LAYOUT){
@@ -86,18 +88,19 @@ function updateStats(){
   hitCount.textContent=String(stats.correct);missCount.textContent=String(stats.wrong+stats.unavailable+stats.miss);deliveryCount.textContent=String(stats.completed);
 }
 function prepareStage(){
-  input?.dispose();input=null;elapsed=0;last=0;aim=null;effects=[];statusUntil=0;repairFx=new RepairEffects();
+  input?.dispose();loop?.close();input=null;elapsed=0;last=0;aim=null;effects=[];statusUntil=0;repairFx=new RepairEffects();
   const difficulty=stage.difficulty;
   const token=++stageToken;comboUI.clearTransient();
-  loop=createRepairLoop({difficulty,blessings:blessings.effects,onFever:event=>{if(event.kind==='start'){audio.play('fever');say('FEVER！ 基礎分數 ×2',1.5);}},onVisitor:event=>{audio.visitor(event);if(event.kind==='abandoned')say('客人等不及了…',1.1);},
+  loop=createRepairLoop({difficulty,specialTools:true,blessings:blessings.effects,onFever:event=>{if(event.kind==='start'){audio.play('fever');say('FEVER！ 基礎分數 ×2',1.5);}},onVisitor:event=>{audio.visitor(event);if(event.kind==='abandoned')say('客人等不及了…',1.1);},
     onExchange:event=>{effects.push({...event,time:elapsed});if(!aim)say('補給調度 · '+TOOL_NAMES[event.type],1.1);audio.play('pickup');},
     onRepair:event=>{
+    if(token!==stageToken||stage.state!==STAGE_STATE.running)return;
     effects.push({...event,time:elapsed});repairFx.add(event,elapsed);updateStats();
     const comboEvent=combo.record(token,event);comboUI.onEvent(comboEvent,comboTime);audio.repair(event,comboEvent);
     if(event.outcome===OUTCOME.complete){
       if(stage.award(event.visitorId))stageUI.flash(elapsed);
-      say((event.special?'特殊委託！ +250分 · ':'完工！ · ')+event.item.name,1.8);
-    }else if(event.outcome===OUTCOME.correct)say(event.item.name+' · '+event.points+'/'+event.required,1.3);
+      say((event.commission?'皇家完工！':event.special?'特殊完工！ +250分':'完工！')+(event.effectApplied==='seal'?' 王印 +'+ROYAL_SEAL_SCORE+'分':event.effectApplied==='precision'?' 精準修補':event.effectApplied==='supply'?' 補給優先':' · '+(event.commission?.name??event.item.name)),1.8);
+    }else if(event.outcome===OUTCOME.correct)say((event.effectApplied==='precision'?'精準 +2格 · ':event.effectApplied==='supply'?'補給優先 · ':'')+event.points+'/'+event.required,1.3);
     else if(event.outcome===OUTCOME.wrong)say('工具不符 · 需要'+TOOL_NAMES[event.item.tool],1.8);
     else if(event.outcome===OUTCOME.unavailable)say('此房間尚未待修',1.5);
     else say('未命中 · 再試一次',1.5);
@@ -109,7 +112,7 @@ function prepareStage(){
 function enableInput(){
   if(input)return;
   input=bindSwipe(canvas,physics,{onAim:next=>{
-    if(next&&!aim)audio.play('pickup');aim=next;if(next)say(TOOL_NAMES[next.tool.type]+' · 立即滑出');else if(!statusUntil)say(IDLE);
+    if(next&&!aim)audio.play('pickup');aim=next;if(next){const effect=SPECIAL_TOOLS[next.tool.effect];say(effect?effect.name+' '+TOOL_NAMES[next.tool.type]+' · '+effect.hint:TOOL_NAMES[next.tool.type]+' · 立即滑出');}else if(!statusUntil)say(IDLE);
   },onLaunch:()=>{audio.play('throw');say('工具飛行中…',.8);},onCancel:()=>say(IDLE)});
 }
 function fit(){input?.cancel();surface.style.setProperty('--fit',String(fitScale(innerWidth,innerHeight)));}
@@ -121,6 +124,9 @@ function render(t){
   light(ctx,ambient,stage.index);
   renderAtmosphere(ctx,ambient,stage.index,reduce.matches);
   for(const [i,p] of TORCHES.entries()){torch(ctx,p.x,p.y,ambient,i*5);for(let n=0;n<4;n++){const phase=(ambient*.72+n*.24+i*.19)%1;ctx.globalAlpha=(1-phase)*.75;rect(ctx,p.x+Math.sin(phase*5+i+n)*4,p.y-5-phase*15,1,1,'#f7ba71');}ctx.globalAlpha=1;}
+  const special=physics.bodies.find(b=>b.effect&&b.state!=='entering'),hint=special?SPECIAL_TOOLS[special.effect].name+' · '+SPECIAL_TOOLS[special.effect].hint:'輕觸即滑 · 500ms 超時取消';
+  if(trayHint.textContent!==hint)trayHint.textContent=hint;
+  trayHint.style.color=special?SPECIAL_TOOLS[special.effect].color:'';
   renderTools(ctx,physics,aim,effects,t,reduce.matches,(roomId,type)=>repairs.preview(roomId,type));
   renderRepairEffects(ctx,repairFx,t,reduce.matches);
   showBubbles(visitors);
@@ -136,7 +142,7 @@ function render(t){
     const visible=state==='waiting'||state==='collecting';label.hidden=!visible;
     if(visible){
       const patience=state==='waiting'?Math.max(0,v.patience):visitors.patienceSeconds;
-      label.dataset.special=String(!!v.special);
+      label.dataset.special=String(!!v.special);label.dataset.royal=String(!!v.commission);
       label.dataset.patience=patience<=3?'urgent':patience<=5?'warning':'normal';
       label.style.setProperty('--patience',String(Math.min(1,patience/visitors.patienceSeconds)));
       const points=repairs.progress(r.id),type=v.item.tool,cue=TOOL_CUES[type],match=demandMatch(v,aim?.tool.type);
@@ -146,10 +152,10 @@ function render(t){
         label.querySelector('.need-tool').textContent=cue.name;
         const icon=label.querySelector('.need-icon').getContext('2d');icon.clearRect(0,0,32,32);drawTool(icon,type,16,16,-.16,1.16);
       }
-      if(label.dataset.visitor!==String(v.id))label.querySelector('.need-item').textContent=v.item.name;
+      if(label.dataset.visitor!==String(v.id))label.querySelector('.need-item').textContent=v.commission?.name??v.item.name;
       if(label.dataset.points!==String(points)||label.dataset.visitor!==String(v.id)){
         label.dataset.points=String(points);
-        label.setAttribute('aria-label',v.item.name+'，需要'+cue.name+'，維修 '+points+'/3');
+        label.setAttribute('aria-label',(v.commission?.name??v.item.name)+'，需要'+cue.name+'，維修 '+points+'/3');
       }
       label.dataset.visitor=String(v.id);
     }
@@ -158,7 +164,7 @@ function render(t){
 function finishStage(){
   // Unresolved flights and held tools are abandoned, never counted as errors
   // or carried into the next round.
-  input?.dispose();input=null;physics.flights.length=0;aim=null;
+  input?.dispose();input=null;loop.close();aim=null;
   const result=combo.endStage(stageToken),score=scores.record(stage.lastResult,result);
   if(!score)throw new Error('Score stage lifecycle mismatch');
   const offer=blessings.open(stageToken);

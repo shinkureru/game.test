@@ -7,3 +7,5 @@
 - FEVER is per stage, independent of run-wide Combo; fifth completion starts FEVER after scoring itself; active window never retriggers.
 
 - 0.13: stacked feature branch on v0.12.7 RC; audio and device release gates remain, never gate independent development. Blessings apply starting next stage, at most eight picks per run. Keep three shots per repair, +2s per completion, no passive repairs or bonus-time stacking. Rarity weights apply per eligible card, not guaranteed rarity quotas.
+
+- 0.14: modifiers are limited to four scheduled refills per stage to preserve finite play under precision +2s extensions; a royal-matching eligible refill favors seal. Seal points are flat; supply priority cannot increase projectile generation. Royal commission names reuse existing item IDs. Best score uses a new namespace to avoid comparing across scoring rules. No new sound assets or audio routing changes.
