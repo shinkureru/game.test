@@ -10,8 +10,15 @@ test('events are deterministic, bounded and immutable',()=>{
  assert.ok(STAGE_EVENTS.every(Object.isFrozen));
 });
 test('achievement candidates use genuine bounded settlement fields',()=>{
- assert.deepEqual(eligibleAchievements({completed:0,specialCompleted:0}),[]);
- assert.deepEqual(eligibleAchievements({completed:10,specialCompleted:1}).map(a=>a.id),['first-repair','ten-repairs','royal-service']);
- assert.throws(()=>eligibleAchievements({completed:1,specialCompleted:2}),RangeError);
+ assert.deepEqual(eligibleAchievements({completed:0,specialCompleted:0,royalCompleted:0}),[]);
+ assert.deepEqual(eligibleAchievements({completed:10,specialCompleted:1,royalCompleted:1}).map(a=>a.id),['first-repair','ten-repairs','royal-service']);
+ assert.throws(()=>eligibleAchievements({completed:1,specialCompleted:2,royalCompleted:0}),RangeError);
  assert.equal(new Set(ACHIEVEMENTS.map(a=>a.id)).size,ACHIEVEMENTS.length);
+});
+
+import {stageEventLabel,achievementSummary} from '../event-presentation.js';
+test('read-only labels distinguish royal from special and never claim ownership',()=>{
+ assert.equal(stageEventLabel(2),'');assert.match(stageEventLabel(3),/王城巡禮/);
+ assert.equal(achievementSummary({completed:0,specialCompleted:0,royalCompleted:0}),'');
+ assert.equal(achievementSummary({completed:1,specialCompleted:1,royalCompleted:0}),'本關達標（未收藏）：初試身手');
 });
