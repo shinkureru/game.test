@@ -1,0 +1,12 @@
+# Fast routing index
+| Area | Source | Tests |
+|---|---|---|
+| Input | tool-input.js, tool-render.js | input, tool-physics, presentation |
+| NPC | visitors.js, visitor-render.js | visitors, arcade |
+| Repair/supply | repair-loop.js, repair-system.js, supply-director.js, tool-physics.js | repair, supply, playability, arcade |
+| Time/score | stage-system.js, score-system.js, score-timeline.js, score-render.js | stage, score, arcade |
+| Streak/FEVER | combo-system.js, combo-render.js, fever-system.js | combo, arcade |
+| Sound | audio-system.js, audio-catalog.js, audio/manifest.json, AUDIO_CREDITS.md | audio |
+| World/HUD | art.js, exterior.js, lighting.js, layout.js, style.css, stage-render.js | presentation |
+| Orchestration | main.js, index.html; root iframe integration | full test suite, browser |
+Run from root: node --test games/castle-repair/tests/NAME.test.mjs. Full: node --test games/castle-repair/tests/*.test.mjs.
