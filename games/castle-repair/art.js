@@ -1,5 +1,5 @@
 import {WIDTH,HEIGHT,ROOM_LAYOUT,TRAY} from './layout.js?v=0.10.2';
-import {TOOL_CUES} from './tool-cues.js?v=0.10.2';
+import {TOOL_CUES} from './tool-cues.js?v=0.11.3';
 export function rect(c,x,y,w,h,color){c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));}
 export function poly(c,pts,color){c.fillStyle=color;c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(Math.round(x),Math.round(y)):c.moveTo(Math.round(x),Math.round(y)));c.closePath();c.fill();}
 function seed(n){return ((Math.sin(n*12.9898+78.233)*43758.5453)%1+1)%1;}
@@ -48,25 +48,57 @@ export function makeBackdrop(){const a=document.createElement('canvas');a.width=
  const {x,y,w,h}=TRAY;rect(c,x-2,y-2,w+4,h+4,'#0b1019');rect(c,x,y,w,h,'#292c31');rect(c,x+3,y+3,w-6,h-6,'#151e29');rect(c,x+5,y+22,w-10,h-26,'#29343d');for(let i=0;i<6;i++)rect(c,x+6,y+25+i*11,w-12,1,'#35464d');rect(c,x,y,w,2,'#b49a6c');rect(c,x,y,2,h,'#7f7561');rect(c,x+w-2,y,2,h,'#817964');rect(c,x,y+h-2,w,2,'#524d43');for(let [xx,yy] of [[x+3,y+3],[x+w-6,y+3],[x+3,y+h-6],[x+w-6,y+h-6]])rect(c,xx,yy,3,3,'#b9a77c');
  rect(c,0,415,204,15,'#111923');rect(c,4,416,196,1,'#45525c');return a;}
 export function drawPortrait(canvas){const c=canvas.getContext('2d');rect(c,0,0,44,44,'#283647');rect(c,0,0,44,19,'#627984');rect(c,2,2,40,12,'#7d9292');rect(c,28,4,7,7,'#d6c9a2');poly(c,[[0,20],[12,12],[21,22],[31,15],[44,24],[44,44],[0,44]],'#354854');rect(c,0,35,44,9,'#26343c');for(let [x,y,w,h] of [[6,17,10,22],[16,23,12,16],[28,12,10,27]]){rect(c,x,y,w,h,'#969185');rect(c,x+2,y+2,w-4,h-2,'#706f6d');for(let i=0;i<w;i+=4)rect(c,x+i,y-3,3,3,'#b1a898');rect(c,x+1,y,1,h,'#c8b8a0');rect(c,x+4,y+6,2,5,'#eac78b');}rect(c,20,30,5,10,'#372f30');poly(c,[[17,23],[30,23],[24,16]],'#4f4140');rect(c,32,5,1,7,'#513f36');rect(c,33,5,7,4,'#b6614c');rect(c,0,40,44,4,'#181f27');}
-// Keep material silhouettes and the same category accent in world and demand icons.
-export function drawTool(c,type,x,y,angle=0){
- c.save();c.translate(Math.round(x),Math.round(y));c.rotate(angle);
+// Original pixel sprites: one hammer, round spool, open scissors and toothed saw.
+// All fit the same physical pickup circle; legacy IDs remain simulation keys.
+export function drawTool(c,type,x,y,angle=0,scale=1){
+ c.save();c.translate(Math.round(x),Math.round(y));c.rotate(angle);c.scale(scale,scale);
  const hue=TOOL_CUES[type].color;
  if(type==='hammer'){
-  rect(c,-2,-2,5,13,'#422e24');rect(c,-1,0,3,10,'#b48454');rect(c,-2,5,5,5,hue);
-  rect(c,-9,-7,18,8,'#293540');rect(c,-8,-6,16,6,'#a1b9c0');rect(c,-8,-6,16,2,'#e7e6d9');rect(c,-8,-4,3,4,'#647781');rect(c,6,-4,2,4,'#627581');
+  rect(c,-3,-3,6,14,'#342b26');rect(c,-2,-1,4,11,'#ad7543');rect(c,-2,4,4,6,hue);rect(c,-2,4,1,6,'#ffe0a0');
+  rect(c,-10,-8,20,9,'#27343e');rect(c,-9,-7,18,7,'#8fa8b4');rect(c,-9,-7,18,2,'#f0e7d5');
+  rect(c,-9,-4,3,4,'#526a78');rect(c,7,-4,2,4,'#536a76');rect(c,-2,-6,4,5,'#c4d4d9');
  }else if(type==='needle'){
-  rect(c,-1,-11,2,16,'#c6dbdf');rect(c,0,-10,1,12,'#fff3da');rect(c,-1,-10,1,3,'#324b60');
-  c.strokeStyle=hue;c.lineWidth=2;c.beginPath();c.moveTo(0,-8);c.bezierCurveTo(10,-13,12,10,3,8);c.bezierCurveTo(-2,6,4,2,7,4);c.stroke();
+  // Round spool, banded thread and small diagonal silver needle.
+  poly(c,[[-8,-6],[-5,-9],[3,-9],[7,-5],[7,5],[3,9],[-5,9],[-8,6]],'#253d59');
+  poly(c,[[-7,-5],[-4,-8],[2,-8],[6,-5],[6,5],[2,8],[-4,8],[-7,5]],hue);
+  rect(c,-6,-5,2,10,'#b7ecff');rect(c,3,-5,2,10,'#3876b1');
+  for(let i=-4;i<=4;i+=3)rect(c,-4,i,8,1,'#2e6298');
+  rect(c,-5,-8,9,2,'#deaf73');rect(c,-5,6,9,2,'#92633f');
+  poly(c,[[5,-10],[8,-9],[1,9],[-1,11],[-1,7]],'#d9e8eb');rect(c,6,-9,1,2,'#456278');
+  c.strokeStyle='#b3e7ff';c.lineWidth=1;c.beginPath();c.moveTo(7,-7);c.quadraticCurveTo(12,-7,9,0);c.quadraticCurveTo(7,5,9,8);c.stroke();
  }else if(type==='awl'){
-  poly(c,[[-2,1],[2,1],[1,-10],[0,-13]],'#d9e5d7');rect(c,-4,1,9,9,'#324f3f');rect(c,-3,2,7,6,hue);rect(c,-3,2,2,6,'#c0eacb');rect(c,-2,8,5,3,'#517853');
- }else{
-  rect(c,-2,0,5,11,'#46312e');rect(c,-1,1,3,9,'#ba9063');rect(c,-2,6,5,4,hue);
-  rect(c,-7,-10,14,12,'#50332b');rect(c,-6,-9,12,10,'#b68d5e');rect(c,-6,-9,12,2,'#e8c286');rect(c,-5,-7,2,8,hue);rect(c,4,-7,2,8,hue);rect(c,-2,-5,4,1,'#856447');
+  // Open scissors: two silver blades fan into an X with two hollow green grips.
+  poly(c,[[-9,-10],[-5,-9],[7,6],[4,7],[-1,1]],'#263c45');
+  poly(c,[[-8,-10],[-5,-8],[6,5],[3,6]],'#cce1de');
+  poly(c,[[9,-10],[6,-9],[-7,6],[-4,7],[1,1]],'#283e47');
+  poly(c,[[8,-10],[6,-8],[-6,5],[-3,6]],'#f0e9d1');
+  for(const dx of [-6,6]){
+   poly(c,[[dx-4,3],[dx+3,3],[dx+5,6],[dx+3,10],[dx-3,10],[dx-5,7]],'#1c443b');
+   poly(c,[[dx-3,4],[dx+3,4],[dx+4,7],[dx+2,9],[dx-2,9],[dx-4,7]],hue);
+   rect(c,dx-2,6,4,2,'#20332e');rect(c,dx-3,4,2,1,'#d5fbe1');
+  }
+  rect(c,-1,-1,3,3,'#677e80');rect(c,0,-1,1,1,'#fff2b9');
+ }else if(type==='mallet'){
+  // Tapered serrated handsaw, not a second hammer. Large D-shaped purple handle.
+  poly(c,[[-11,-5],[4,-8],[6,4],[-11,3]],'#293745');
+  poly(c,[[-10,-4],[4,-6],[5,2],[-10,2]],'#bacbd4');
+  poly(c,[[-10,-4],[4,-6],[4,-4],[-10,-2]],'#f2f7ef');
+  for(let i=-9;i<4;i+=3)poly(c,[[i,1],[i+2,2],[i,5]],'#c4d3d9');
+  poly(c,[[3,-8],[9,-7],[11,-4],[11,4],[8,8],[3,7],[2,3],[2,-5]],'#392f4d');
+  poly(c,[[4,-7],[8,-6],[10,-3],[10,3],[7,6],[4,5],[3,2],[3,-4]],hue);
+  rect(c,6,-3,3,6,'#302e42');rect(c,4,-6,4,1,'#eed8ff');rect(c,4,3,2,1,'#6d4d9e');
  }
  c.restore();
 }
 // Worker sprite: feet remain planted during breathing; torso bends by one pixel.
 export function worker(c,r,t,repair){let {x,y}=r.worker;const phase=t*2.6+r.x*.37,low=Math.sin(phase)>.36?1:0,step=repair?Math.floor(t*9)%3:0;const p=r.theme==='forge'?['#a36338','#d29a5e','#49372d']:r.theme==='cloth'?['#517b83','#79b5ae','#2f4c56']:['#72804e','#a1ad71','#434c37'];poly(c,[[x-7,y-1],[x+6,y-1],[x+10,y+4],[x-4,y+4]],'#0b121a88');rect(c,x-5,y-5,4,5,'#2b252b');rect(c,x+1,y-5,4,5,'#2b252b');rect(c,x-6,y-2,5,2,'#644e42');rect(c,x+1,y-2,5,2,'#644e42');let b=y-14+low;rect(c,x-6,b,12,9-low,p[2]);rect(c,x-5,b,10,6,p[0]);rect(c,x-3,b,6,7,p[1]);rect(c,x-4,b+6,8,2,'#583f34');rect(c,x-8,b+1,3,6,'#d2a175');rect(c,x+5,b+1,3,6,'#d2a175');rect(c,x-6,b-9,12,10,'#3a2c2d');rect(c,x-5,b-7,10,7,'#d8aa81');rect(c,x-5,b-9,10,3,'#84654b');rect(c,x-4,b-10,8,2,'#be9965');rect(c,x-3,b-4,1,1,'#2a2b32');rect(c,x+2,b-4,1,1,'#2a2b32');rect(c,x-3,b-1,6,2,'#6f5141');if(repair){rect(c,x-8,b+1-step*2,4,2,'#e1ba8c');drawTool(c,r.theme==='forge'?'hammer':r.theme==='cloth'?'needle':'mallet',x-10,b+1-step*2,-.8+step*.55);}}
-export function torch(c,x,y,t,offset=0){const k=Math.sin(t*11+offset),j=Math.sin(t*17+offset);rect(c,x-2,y+1,5,2,'#c29c61');rect(c,x,y+2,2,5,'#664a35');poly(c,[[x-3,y],[x-2,y-4],[x-1,y-5-k*2],[x+1,y-3],[x+2,y-7-j*2],[x+4,y-1],[x+2,y+2],[x-2,y+2]],'#e08036');rect(c,x-1,y-4,3,5,'#ffbc53');rect(c,x,y-2,2,3,'#fff1a0');}
+export function torch(c,x,y,t,offset=0){
+ const k=Math.sin(t*8.7+offset),j=Math.sin(t*12.5+offset),h=Math.round(8+k*1.7);
+ // Black iron mount and brass cup, layering orange, amber and a white-hot core.
+ rect(c,x-3,y+1,7,3,'#65432f');rect(c,x-2,y+2,5,1,'#db9956');rect(c,x,y+4,2,5,'#644633');
+ poly(c,[[x-4,y],[x-4,y-4],[x-2,y-h+2],[x+Math.round(j),y-h-2],[x+2,y-5],[x+4,y-3],[x+3,y+1],[x-2,y+2]],'#bd4d26');
+ poly(c,[[x-3,y],[x-3,y-4],[x-1,y-h+2],[x+1,y-4],[x+2,y-h+4],[x+3,y-2],[x+2,y+1],[x-2,y+1]],'#ff9a33');
+ poly(c,[[x-2,y],[x-2,y-3],[x,y-6-Math.round(k)],[x+2,y-2],[x+1,y+1]],'#ffd66f');
+ rect(c,x-1,y-3,2,4,'#fff6c4');rect(c,x,y-4,1,2,'#fff9e1');
+}
 export function banner(c,x,y,t,variant=0){rect(c,x-1,y-1,17,2,'#afa484');for(let i=0;i<15;i++){let d=Math.round(Math.sin(t*3+i*.26)*1.2);rect(c,x+i,y+1+d,1,10-Math.floor(Math.abs(i-7)*.38),variant?'#4f777c':'#825273');if(i%4===2)rect(c,x+i,y+3+d,1,3,variant?'#92c0b6':'#bc9a88');}rect(c,x+6,y+3,3,4,'#d0b578');}

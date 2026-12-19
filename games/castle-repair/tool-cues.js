@@ -1,4 +1,4 @@
-import {TOOL_NAMES} from './items.js';
+import {TOOL_NAMES} from './items.js?v=0.11.3';
 // Same category accent and label for tray, projectile, room demand and aim.
 export const TOOL_CUES=Object.freeze(Object.fromEntries(
   Object.entries({hammer:'#E5A34F',needle:'#65B6EF',awl:'#77C995',mallet:'#B695ED'})
