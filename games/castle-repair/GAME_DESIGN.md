@@ -1,5 +1,5 @@
 # 王城修補匠 / Castle Repair Rush
-Prototype v0.03 — visitor lifecycle and delivery practice. Each room has a fixed repairer; the layout follows the three-room sketch with a top and a middle corridor, and a lower-right tool tray. Practice: hold a tool and swipe toward a room. The first crossed room wall counts as a geometry hit; a waiting visitor accepts any of the four tools as a provisional delivery and collects the item. Other hits do not advance the order. No actual repairs, match rules, timer, score, or Combo yet. Original hand-drawn canvas pixel art; all sound deferred to licensed GitHub sources in v0.09.
+Prototype v0.04 — repair core. Each room has a fixed repairer; the layout follows the three-room sketch with a top and a middle corridor, and a lower-right tool tray. Swipe a matching tool toward a waiting room. First crossed room wall determines the target; the third correct hit completes that order. Incorrect tools, misses, and non-waiting rooms count as errors but retain existing repair progress. No timer, score, Combo or material-specific worker motion yet. Original hand-drawn canvas pixel art; all sound deferred to licensed GitHub sources in v0.09.
 
 ## Core contract
 - 5 stages, 30 s each; each loop increases difficulty. Names are in layout.js. A completed item adds 2 seconds (proposed +30 s per-stage cap; calibrate with playtests). Max one resident/guard and one worker at a time in any room. Visitors walk, toss item to a table with bounce/dust, wait for repair, then leave.
@@ -10,8 +10,8 @@ Prototype v0.03 — visitor lifecycle and delivery practice. Each room has a fix
 ## Batches
 1. v0.01 scene / art / layout / isolated second tab (done)
 2. v0.02 tool spawn, thumb swipe, damping, collisions, flight and room hit tests (done)
-3. v0.03 visitor movement and room reservation, enter/throw/wait/leave (current)
-4. v0.04 tool/item match, repairs 3 hits, event bus
+3. v0.03 visitor movement and room reservation, enter/throw/wait/leave (done)
+4. v0.04 tool/item match, repairs 3 hits, result events (current)
 5. v0.05 repair and visitor animation / feedback
 6. v0.06 timer, stages, increasing difficulty; time bonus
 7. v0.07 combo thresholds and persistent tier effects
@@ -22,11 +22,18 @@ Prototype v0.03 — visitor lifecycle and delivery practice. Each room has a fix
 ## v0.02 physics implementation
 - `tool-physics.js`: independent fixed step 120 Hz, 6 tray tools (including arriving/held), 0.8 s refill interval, four-type shuffle bag, low restitution, strong damping, controlled right-side entry. Swipe threshold 12 logical pixels (6 world); 750–1,100 logical px/s flight speed, scaled by recent swipe velocity. No reverse pull or automatic aim. Swept segment vs expanded room rectangle (2 world px collision allowance), nearest room wins; consume each projectile once. Airborne tools do not collide with each other.
 - `tool-input.js`: single primary pointer, capture, client-to-world conversion from canvas CSS bounds, gesture cancel on pointer cancellation, loss of capture, blur, resize or hidden tab. `tool-render.js`: aiming guide, actual first-hit outline, flight trail and impact feedback.
-- Tool tray shapes are approximated by equal circles; arrivals use a shuffle bag until order-aware matching is introduced. Tight approach angle to the upper-left room from the lower-left tray is intentional first-wall geometry for now; the aim guide helps, evaluate playability before adjusting the room layout.
+- Tool tray shapes are approximated by equal circles; standalone arrivals use a shuffle bag; v0.04 runtime injects a demand-aware chooser. Tight approach angle to the upper-left room from the lower-left tray is intentional first-wall geometry for now; the aim guide helps, evaluate playability before adjusting the room layout.
 - Test with `node --test games/castle-repair/tests/tool-physics.test.mjs` from repository root. No external dependencies. Browser interaction is also checked separately.
 
 ## v0.03 visitor flow
 - `visitors.js`: independent 60 Hz step, one visitor slot reserved per room before entering; staggered arrivals use the upper corridor from left/right and middle corridor from left. Routes go through the room doorway to the assigned waiting point. No second visitor enters until the previous visitor leaves the scene. States: approaching, tossing, waiting, collecting, leaving, empty. Waiting never times out in this batch.
-- `visitor-render.js`: original pixel soldiers/residents, directional walking and bobbing, material-specific item silhouettes (armor, cloak, boot, shield), carry/toss/bounce/collect poses, dust and short Chinese speech bubbles. Actor depth uses foot position. The four items are temporary representatives of the eventual twenty-item catalog.
-- `complete(roomId, visitorId)` accepts only the current waiting visitor once; mismatches and stale IDs are rejected. In this batch, a geometric hit triggers this function regardless of tool type. HUD tracks hits, misses and deliveries separately. Next batch replaces this temporary rule with three correctly matched hits; actual repairs will not be considered complete before the third valid hit.
+- `visitor-render.js`: original pixel soldiers/residents, directional walking and bobbing, material-specific item silhouettes (armor, cloak, boot, shield), carry/toss/bounce/collect poses, dust and short Chinese speech bubbles. Actor depth uses foot position. The original four example items are replaced by the twenty-item catalog in v0.04.
+- `complete(roomId, visitorId)` accepts only the current waiting visitor once; mismatches and stale IDs are rejected. The v0.03 provisional one-hit delivery was removed in v0.04. Only the repair system invokes completion after exactly three correct hits.
 - Hidden-tab suspension pauses NPCs and physics together. Run all tests with `node --test games/castle-repair/tests/*.test.mjs` from repository root. The visitor tests include more than 100 consecutive deliveries across all rooms.
+
+## v0.04 repair core
+- `items.js`: immutable 20-item catalog, five distinct items per tool; room-independent shuffled bag includes all 20 before reshuffling. `item-render.js` draws 20 distinct silhouettes and three progressive damage marks; order strip shows the item name and three pips. Tool type does not depend on room theme.
+- `repair-system.js`: DOM-free state, per-room progress scoped to visitor ID, projectile ID dedupe, exact tool matching and one-time completion. Wrong/missed/empty-room hits count as separate internal errors (combined on HUD) without reducing repair points. Only completed waiting orders can trigger collection. Emits immutable result events (correct, complete, wrong, unavailable, miss), with item/order IDs and progress for downstream effects, timers and scoring. No timer, Combo or score implemented yet.
+- `chooseSupply`: counts tray/held/entering inventory, excludes flights; prioritizes absent types, then weights unmet material demand. A full six-slot tray always includes all four types; bonus slots lean toward pending orders (including approaching visitors). No forced replacement of a visible/held tool. A recently thrown last copy can be temporarily absent until refill arrives. Physics geometry and hand tracking unchanged.
+- Aim preview only changes the first-wall outline color (green correct, red wrong, gray unavailable); no snapping, speed boost or control assistance. Hit flash distinguishes result. Material-specific repairer actions and particle/sound choreography remain for later batches.
+- Tests: 27 node tests, including all 20 exact match rules, three-hit lifecycle, invalid and duplicate results, room isolation, future-demand supply, repeat refill and integrated physics/order simulation. Pixel silhouettes inspected as a sprite sheet. Real phones still require manual testing.

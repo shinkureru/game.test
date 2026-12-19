@@ -1,3 +1,4 @@
+import {drawOrderItem} from './item-render.js';
 import {rect,poly,worker} from './art.js';
 import {ROOM_LAYOUT} from './layout.js';
 import {VISITOR,itemPose,visitorSpeech} from './visitors.js';
@@ -39,25 +40,6 @@ function npc(c,v,t,reduced){
   }
 }
 
-export function drawOrderItem(c,id,pose,damaged){
-  const {x,y,z,angle,mode}=pose,scale=mode==='carried'?.7:1;
-  c.save();c.translate(Math.round(x),Math.round(y-z));c.rotate(angle);c.scale(scale,scale);
-  if(id==='armor'){
-    poly(c,[[-8,-6],[-4,-8],[4,-8],[8,-6],[10,-1],[7,2],[5,0],[5,6],[-5,6],[-5,0],[-7,2],[-10,-1]],'#2e3b46');
-    poly(c,[[-7,-5],[-3,-7],[3,-7],[7,-5],[8,-1],[6,0],[4,-2],[4,5],[-4,5],[-4,-2],[-6,0],[-8,-1]],'#9aafb9');rect(c,-4,-6,8,2,'#dbe2d9');rect(c,-4,1,8,2,'#647984');
-    if(damaged){rect(c,-1,-2,2,3,'#4f3938');rect(c,1,0,2,3,'#4f3938');rect(c,3,2,1,2,'#4f3938');}
-  }else if(id==='cloak'){
-    poly(c,[[-6,-7],[6,-7],[9,6],[4,7],[1,5],[-3,7],[-9,6]],'#4c3449');poly(c,[[-5,-6],[5,-6],[7,5],[4,6],[1,4],[-3,6],[-7,5]],'#ad7296');rect(c,-4,-6,8,2,'#e0adbf');rect(c,-4,-3,1,7,'#c993ac');rect(c,4,-3,1,7,'#714e78');
-    if(damaged){rect(c,0,2,3,2,'#4c3449');rect(c,1,4,2,2,'#4c3449');}
-  }else if(id==='boot'){
-    poly(c,[[-4,-8],[4,-8],[5,1],[9,3],[9,6],[-6,6],[-7,3],[-4,1]],'#452e29');poly(c,[[-3,-7],[3,-7],[4,2],[8,3],[8,5],[-5,5],[-5,2],[-3,1]],'#ac7750');rect(c,-3,-7,6,2,'#ddad74');rect(c,-3,-3,6,1,'#6a4434');rect(c,4,3,3,1,'#d7a16b');
-    if(damaged){rect(c,-1,0,2,3,'#46352d');rect(c,0,3,3,1,'#46352d');}
-  }else{
-    poly(c,[[-8,-7],[8,-7],[8,2],[5,6],[0,9],[-5,6],[-8,2]],'#493c31');poly(c,[[-7,-6],[7,-6],[7,2],[4,5],[0,7],[-4,5],[-7,2]],'#c6a368');poly(c,[[-5,-4],[5,-4],[5,1],[3,4],[0,5],[-3,4],[-5,1]],'#8f6b47');rect(c,-1,-4,2,9,'#b38d5a');rect(c,-2,-1,4,3,'#a5afa6');
-    if(damaged){rect(c,2,-4,1,4,'#4c352c');rect(c,3,-1,2,1,'#4c352c');rect(c,4,0,1,3,'#4c352c');}
-  }c.restore();
-}
-
 function dust(c,v,reduced){
   if(v.state!=='tossing'||v.age<VISITOR.tossLand)return;
   const q=Math.min(1,(v.age-VISITOR.tossLand)/.28);if(q>=1)return;const {x,y}=v.room.work;c.save();c.globalAlpha=(1-q)*.9;
@@ -65,14 +47,14 @@ function dust(c,v,reduced){
   c.restore();
 }
 
-export function renderVisitors(c,flow,t,reduced){
+export function renderVisitors(c,flow,t,reduced,progress=()=>0){
   const visitors=flow.visitors;
   // Static tabletop objects sit above the furniture but below nearby actors.
-  for(const v of visitors){const p=itemPose(v);if(p?.mode==='table'){rect(c,p.x-7,p.y+3,14,3,'#241e23aa');drawOrderItem(c,v.item.id,p,v.state!=='collecting');}dust(c,v,reduced);}
+  for(const v of visitors){const p=itemPose(v);if(p?.mode==='table'){rect(c,p.x-7,p.y+3,14,3,'#241e23aa');drawOrderItem(c,v.item.id,p,progress(v.room.id));}dust(c,v,reduced);}
   // Feet are the depth key, including the fixed repairers; NPCs cannot stand in front of a sprite and render behind it.
   const actors=[...ROOM_LAYOUT.map(r=>({y:r.worker.y,r})),...visitors.map(v=>({y:v.y,v}))].sort((a,b)=>a.y-b.y);
-  for(const actor of actors){if(actor.r)worker(c,actor.r,reduced?0:t,false);else{const v=actor.v;npc(c,v,t,reduced);const p=itemPose(v);if(p?.mode==='carried')drawOrderItem(c,v.item.id,p,v.state!=='leaving'&&v.state!=='collecting');}}
-  for(const v of visitors){const p=itemPose(v);if(p?.mode==='air')drawOrderItem(c,v.item.id,p,v.state!=='collecting');}
+  for(const actor of actors){if(actor.r)worker(c,actor.r,reduced?0:t,false);else{const v=actor.v;npc(c,v,t,reduced);const p=itemPose(v);if(p?.mode==='carried')drawOrderItem(c,v.item.id,p,progress(v.room.id));}}
+  for(const v of visitors){const p=itemPose(v);if(p?.mode==='air')drawOrderItem(c,v.item.id,p,progress(v.room.id));}
 }
 
 export function createVisitorBubbles(container){

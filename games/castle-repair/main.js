@@ -3,7 +3,9 @@ import {makeBackdrop,drawPortrait,torch,banner,rect} from './art.js';
 import {createLighting,TORCHES} from './lighting.js';
 import {ToolPhysics,PHYSICS} from './tool-physics.js';
 import {bindSwipe} from './tool-input.js';
-import {renderTools,TOOL_NAMES} from './tool-render.js';
+import {renderTools} from './tool-render.js';
+import {TOOL_NAMES} from './items.js';
+import {RepairSystem,chooseSupply,OUTCOME} from './repair-system.js';
 import {VisitorFlow,ROOM_STATES} from './visitors.js';
 import {renderVisitors,createVisitorBubbles} from './visitor-render.js';
 const surface=document.querySelector('#surface');
@@ -11,25 +13,27 @@ const canvas=document.querySelector('#world'),ctx=canvas.getContext('2d',{alpha:
 ctx.imageSmoothingEnabled=false;
 const backdrop=makeBackdrop(),light=createLighting();drawPortrait(document.querySelector('#portrait'));
 const embedded=window.parent!==window;
-let tabActive=!embedded,frame=0,last=0,elapsed=0,aim=null,effects=[],hits=0,misses=0,deliveries=0,statusUntil=0;
+let tabActive=!embedded,frame=0,last=0,elapsed=0,aim=null,effects=[],statusUntil=0;
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const status=document.querySelector('#status'),hitCount=document.querySelector('#hitCount'),missCount=document.querySelector('#missCount'),toolCount=document.querySelector('#toolCount'),deliveryCount=document.querySelector('#deliveryCount');
 const roomLabels=new Map(ROOM_LAYOUT.map(r=>[r.id,document.querySelector('[data-room-state="'+r.id+'"]')]));
 const showBubbles=createVisitorBubbles(document.querySelector('#visitorBubbles'));
-const visitors=new VisitorFlow();
-const ROOM_NAMES={forge:'兵器修繕室',cloth:'織物修補室',wood:'工匠維修室'};
-const IDLE='等顧客放下物品，再將工具滑向房間';
+let repairs;
+const visitors=new VisitorFlow({onEvent:event=>repairs?.onVisitorEvent(event)});
+const IDLE='看準物品，滑出對應工具';
+const orderLabels=new Map(ROOM_LAYOUT.map(r=>[r.id,document.querySelector('[data-order-room="'+r.id+'"]')]));
 function say(message,seconds=0){if(status.textContent!==message)status.textContent=message;statusUntil=seconds?elapsed+seconds:0;}
-const physics=new ToolPhysics({onResult:result=>{
-  effects.push({...result,time:elapsed});
-  if(result.kind==='hit'){
-    hits++;hitCount.textContent=String(hits);
-    const order=visitors.waitingOrder(result.roomId);
-    if(order&&visitors.complete(result.roomId,order.id)){deliveries++;deliveryCount.textContent=String(deliveries);say('交付 · '+ROOM_NAMES[result.roomId],1.8);}
-    else say('命中 · 此房間尚未待修',1.5);
-  }
-  else{misses++;missCount.textContent=String(misses);say('未命中 · 再試一次',1.5);}
+repairs=new RepairSystem(visitors,{onEvent:event=>{
+  effects.push({...event,time:elapsed});
+  const stats=repairs.stats;
+  hitCount.textContent=String(stats.correct);missCount.textContent=String(stats.wrong+stats.unavailable+stats.miss);deliveryCount.textContent=String(stats.completed);
+  if(event.outcome===OUTCOME.complete)say('完工！ · '+event.item.name,1.8);
+  else if(event.outcome===OUTCOME.correct)say(event.item.name+' · '+event.points+'/'+event.required,1.3);
+  else if(event.outcome===OUTCOME.wrong)say('工具不符 · 需要'+TOOL_NAMES[event.item.tool],1.8);
+  else if(event.outcome===OUTCOME.unavailable)say('此房間尚未待修',1.5);
+  else say('未命中 · 再試一次',1.5);
 }});
+const physics=new ToolPhysics({chooseType:(bodies,random)=>chooseSupply(bodies,repairs.demand(),random),onResult:result=>repairs.resolve(result)});
 const input=bindSwipe(canvas,physics,{onAim:next=>{
   aim=next;if(next){say(TOOL_NAMES[next.tool.type]+' · 朝目標滑開');}else if(!statusUntil)say(IDLE);
 },onLaunch:()=>say('工具飛行中…',.8),onCancel:()=>say(IDLE)});
@@ -37,12 +41,23 @@ function fit(){input.cancel();surface.style.setProperty('--fit',String(fitScale(
 function render(t){
   ctx.drawImage(backdrop,0,0);const ambient=reduce.matches?0:t;
   banner(ctx,48,128,ambient);banner(ctx,176,142,ambient,1);banner(ctx,48,286,ambient,1);
-  renderVisitors(ctx,visitors,t,reduce.matches);
+  renderVisitors(ctx,visitors,t,reduce.matches,id=>repairs.progress(id));
   light(ctx,ambient);
   for(const [i,p] of TORCHES.entries()){torch(ctx,p.x,p.y,ambient,i*5);for(let n=0;n<4;n++){const phase=(ambient*.72+n*.24+i*.19)%1;ctx.globalAlpha=(1-phase)*.75;rect(ctx,p.x+Math.sin(phase*5+i+n)*4,p.y-5-phase*15,1,1,'#f7ba71');}ctx.globalAlpha=1;}
-  renderTools(ctx,physics,aim,effects,t,reduce.matches);
+  renderTools(ctx,physics,aim,effects,t,reduce.matches,(roomId,type)=>repairs.preview(roomId,type));
   showBubbles(visitors);
-  for(const r of ROOM_LAYOUT){const state=visitors.state(r.id),el=roomLabels.get(r.id);if(el.dataset.state!==state){el.dataset.state=state;el.textContent=ROOM_STATES[state];}}
+  for(const r of ROOM_LAYOUT){
+    const v=visitors.get(r.id),state=v?.state??'empty',el=roomLabels.get(r.id),label=orderLabels.get(r.id);
+    if(el.dataset.state!==state){el.dataset.state=state;el.textContent=ROOM_STATES[state];}
+    const visible=state==='waiting'||state==='collecting';label.hidden=!visible;
+    if(visible){
+      const points=repairs.progress(r.id),name=label.querySelector('b');
+      if(name.textContent!==v.item.name)name.textContent=v.item.name;
+      if(label.dataset.points!==String(points)){label.dataset.points=String(points);label.setAttribute('aria-label',v.item.name+'，維修 '+points+'/3');}
+      else if(label.dataset.visitor!==String(v.id))label.setAttribute('aria-label',v.item.name+'，維修 '+points+'/3');
+      label.dataset.visitor=String(v.id);
+    }
+  }
 }
 function tick(now){
   frame=0;if(!tabActive||document.hidden)return;
