@@ -32,3 +32,8 @@
 - Final local regression: 108/108 pass. Final special tests: duplicate, cancellation, wrong/late/miss, stage close, four-per-stage/one-live cap, real sweep with modifier, stock protection, priority refill, score validation. Royal-seal deterministic real-flight test includes active FEVER and maximum blessing effects.
 - Special stress: 24 max-blessing full stages, 3 attempts/s, 3,280 completions, 96 issued, 25 precision pips, 53 supply tokens, 29 royal completions, 0 seal finishes in the seeded natural sample, 0 misses/errors; deterministic seal fixture independently verifies actual grant. Max duration 604s; all terminate, <=6 tray, <=12 visitors, no shared active rooms, exact +2s each. Long high-skill stage duration and natural seal rarity need human tuning; not a claim of physical-device play.
 - Browser CI includes original portrait/landscape and parent-tab checks, special-tool real emulated touch cancel/swipe/swept impact and screenshot; pending latest remote run. Actual device/audio audition and exact selected audio still gated.
+
+## v0.14.6 tuning verification
+- v0.14.5 remote Node regression 50511454530 success; browser 50511454584 success (all original, blessing and emulated actual touch checks). Artifact 17319171970 inspected; precision badge fixture distinct.
+- Revised 24 full stages: 3,245 completions, 90 modifiers issued, 20 precision pips, 39 supply tokens, 24 royal completions including 11 paid seals, zero errors, max 596s. Added seal mark persistence/abandonment check and assert natural seal grants. All stages end, caps and score consistency hold.
+- v0.14.6 full regression 108 tests; latest CI and visual artifacts tracked in PR #18. Actual mobile hand feel and audio still unverified.

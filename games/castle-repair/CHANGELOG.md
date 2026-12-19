@@ -40,3 +40,6 @@
 ## v0.14.5 — Arcade modifiers candidate
 - Pixel badges retain base silhouettes, persistent tray hint, royal order names/gold highlight, compact special score summary, separate best-record namespace and cache propagation. Added real emulated touch browser fixture.
 - Local full regression and CI evidence in TEST_MATRIX. Draft only; no audio replacement or deployment.
+
+## v0.14.6 — Royal seal usability
+- Reserve one of four modifier slots for a matching royal refill, mark on any correct hit and award +150 only on completion. Natural stress now 11 seal finishes; remain bounded and preserve true combo/score. Add actual browser score summary and all three badge screenshots.

@@ -1,16 +1,16 @@
-import {SPECIAL_TOOLS,ROYAL_SEAL_SCORE} from './special-tools.js?v=0.14.4';
+import {SPECIAL_TOOLS,ROYAL_SEAL_SCORE} from './special-tools.js?v=0.14.6';
 import {ROOM_LAYOUT,fitScale} from './layout.js?v=0.10.2';
 import {createExterior} from './exterior.js?v=0.12.6';
 import {makeBackdrop,torch,banner,rect,drawTool} from './art.js?v=0.11.5';
 import {createLighting,TORCHES,renderAtmosphere} from './lighting.js?v=0.11.5';
 import {PHYSICS} from './tool-physics.js?v=0.14.4';
-import {createRepairLoop} from './repair-loop.js?v=0.14.4';
+import {createRepairLoop} from './repair-loop.js?v=0.14.6';
 import {bindSwipe} from './tool-input.js?v=0.12.2';
 import {activeImpacts} from './impact-render.js?v=0.12.7';
-import {renderTools} from './tool-render.js?v=0.14.5';
+import {renderTools} from './tool-render.js?v=0.14.6';
 import {TOOL_CUES,demandMatch} from './tool-cues.js?v=0.11.3';
 import {TOOL_NAMES} from './items.js?v=0.11.3';
-import {OUTCOME} from './repair-system.js?v=0.14.4';
+import {OUTCOME} from './repair-system.js?v=0.14.6';
 import {ROOM_STATES} from './visitors.js?v=0.14.4';
 import {renderVisitors,createVisitorBubbles} from './visitor-render.js?v=0.14.5';
 import {RepairEffects,renderRepairEffects} from './repair-effects.js?v=0.11.4';
@@ -19,8 +19,8 @@ import {createStageUI} from './stage-render.js?v=0.13.1';
 import {ComboTracker} from './combo-system.js?v=0.12.7';
 import {createComboUI} from './combo-render.js?v=0.07.0';
 import {CastleAudio} from './audio-system.js?v=0.12.7';
-import {ScoreBook} from './score-system.js?v=0.14.4';
-import {createScoreUI} from './score-render.js?v=0.14.5';
+import {ScoreBook} from './score-system.js?v=0.14.6';
+import {createScoreUI} from './score-render.js?v=0.14.6';
 import {BlessingRun} from './blessing-system.js?v=0.13.0';
 import {createBlessingUI} from './blessing-render.js?v=0.13.2';
 const audio=new CastleAudio(),blessings=new BlessingRun();
@@ -99,8 +99,8 @@ function prepareStage(){
     const comboEvent=combo.record(token,event);comboUI.onEvent(comboEvent,comboTime);audio.repair(event,comboEvent);
     if(event.outcome===OUTCOME.complete){
       if(stage.award(event.visitorId))stageUI.flash(elapsed);
-      say((event.commission?'皇家完工！':event.special?'特殊完工！ +250分':'完工！')+(event.effectApplied==='seal'?' 王印 +'+ROYAL_SEAL_SCORE+'分':event.effectApplied==='precision'?' 精準修補':event.effectApplied==='supply'?' 補給優先':' · '+(event.commission?.name??event.item.name)),1.8);
-    }else if(event.outcome===OUTCOME.correct)say((event.effectApplied==='precision'?'精準 +2格 · ':event.effectApplied==='supply'?'補給優先 · ':'')+event.points+'/'+event.required,1.3);
+      say((event.commission?'皇家完工！':event.special?'特殊完工！ +250分':'完工！')+(event.royalSealAwarded?' 王印 +'+ROYAL_SEAL_SCORE+'分':event.effectApplied==='precision'?' 精準修補':event.effectApplied==='supply'?' 補給優先':' · '+(event.commission?.name??event.item.name)),1.8);
+    }else if(event.outcome===OUTCOME.correct)say((event.effectApplied==='precision'?'精準 +2格 · ':event.effectApplied==='supply'?'補給優先 · ':event.effectApplied==='seal'?'王印已加持 · ':'')+event.points+'/'+event.required,1.3);
     else if(event.outcome===OUTCOME.wrong)say('工具不符 · 需要'+TOOL_NAMES[event.item.tool],1.8);
     else if(event.outcome===OUTCOME.unavailable)say('此房間尚未待修',1.5);
     else say('未命中 · 再試一次',1.5);
@@ -142,7 +142,7 @@ function render(t){
     const visible=state==='waiting'||state==='collecting';label.hidden=!visible;
     if(visible){
       const patience=state==='waiting'?Math.max(0,v.patience):visitors.patienceSeconds;
-      label.dataset.special=String(!!v.special);label.dataset.royal=String(!!v.commission);
+      label.dataset.special=String(!!v.special);label.dataset.royal=String(!!v.commission);label.dataset.sealed=String(repairs.sealed(r.id));
       label.dataset.patience=patience<=3?'urgent':patience<=5?'warning':'normal';
       label.style.setProperty('--patience',String(Math.min(1,patience/visitors.patienceSeconds)));
       const points=repairs.progress(r.id),type=v.item.tool,cue=TOOL_CUES[type],match=demandMatch(v,aim?.tool.type);

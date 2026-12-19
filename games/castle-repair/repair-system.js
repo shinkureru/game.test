@@ -1,4 +1,4 @@
-import {SPECIAL_TOOL_LIMIT} from './special-tools.js?v=0.14.4';
+import {SPECIAL_TOOL_LIMIT} from './special-tools.js?v=0.14.6';
 import {TOOLS} from './layout.js';
 export const REQUIRED_HITS=3;
 export const OUTCOME=Object.freeze({correct:'correct',complete:'complete',wrong:'wrong',unavailable:'unavailable',miss:'miss'});
@@ -16,6 +16,7 @@ export class RepairSystem{
     const v=this.flow.get(roomId),order=this.orders.get(roomId);
     return v&&order?.visitorId===v.id?order.points:0;
   }
+  sealed(roomId){const v=this.flow.get(roomId),o=this.orders.get(roomId);return !!(v&&o?.visitorId===v.id&&o.sealed);}
   onVisitorEvent(event){
     if(event.kind==='abandoned')this.stats.abandoned++;
     if(event.kind==='reserved'||event.kind==='released'||event.kind==='abandoned'){
@@ -33,14 +34,16 @@ export class RepairSystem{
     this.resolved.add(result.id);
     const order=result.kind==='hit'?this.flow.waitingOrder(result.roomId):null;
     let outcome=result.kind==='miss'?OUTCOME.miss:this.preview(result.roomId,result.type),points=order?this.progress(result.roomId):0;
-    let effectApplied=null;
+    let effectApplied=null,royalSealAwarded=false;
     const effect=this.specialTools&&this.effectsUsed<SPECIAL_TOOL_LIMIT&&['precision','seal','supply'].includes(result.effect)?result.effect:null;
     if(effect)this.effectsUsed++;
     if(outcome===OUTCOME.correct){
       points++;
       if(effect==='precision'&&points<REQUIRED_HITS){points++;this.stats.precisionPips++;effectApplied=effect;}
       if(effect==='supply'){this.stats.supplyTokens++;effectApplied=effect;}
-      this.orders.set(result.roomId,{visitorId:order.id,points});
+      let sealed=this.sealed(result.roomId);
+      if(effect==='seal'&&order.commission&&order.special&&!sealed){sealed=true;effectApplied=effect;}
+      this.orders.set(result.roomId,{visitorId:order.id,points,sealed});
       this.stats.correct++;
       this.flow.refreshPatience?.(result.roomId,order.id);
       if(points===REQUIRED_HITS){
@@ -49,12 +52,12 @@ export class RepairSystem{
         this.stats.completed++;if(order.special)this.stats.specialCompleted++;
         if(this.specialTools&&order.commission&&order.special){
           this.stats.royalCompleted++;
-          if(effect==='seal'){this.stats.royalSeals++;effectApplied=effect;}
+          if(sealed){this.stats.royalSeals++;royalSealAwarded=true;}
         }
         outcome=OUTCOME.complete;
       }
     }else this.stats[outcome]++;
-    const event=Object.freeze({...result,outcome,visitorId:order?.id??null,item:order?.item??null,special:order?.special??null,commission:order?.commission??null,effectApplied,points,required:REQUIRED_HITS});
+    const event=Object.freeze({...result,outcome,visitorId:order?.id??null,item:order?.item??null,special:order?.special??null,commission:order?.commission??null,effectApplied,royalSealAwarded,points,required:REQUIRED_HITS});
     this.onEvent(event);return event;
   }
   // Includes orders on their way to the table, so supplies can arrive early.

@@ -1,7 +1,7 @@
 import {TOOLS} from './layout.js?v=0.10.2';
 import {ITEMS} from './items.js';
 import {PHYSICS,firstRoomHit} from './tool-physics.js?v=0.14.4';
-import {REQUIRED_HITS} from './repair-system.js?v=0.14.4';
+import {REQUIRED_HITS} from './repair-system.js?v=0.14.6';
 
 const zero=()=>Object.fromEntries(TOOLS.map(type=>[type,0]));
 const weighted=(types,weight,random)=>{

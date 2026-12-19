@@ -8,7 +8,11 @@ Next: v0.14 special tools and royal commissions; first establish content rules a
 ## v0.14 stacked candidate
 PR #18, branch feature/castle-repair-0.14-commissions. Royal catalog, visitor metadata, speech and visual markers committed. Special tool contract proposed in SPECIAL_TOOLS.md; runtime not implemented. CI and visual acceptance pending. Inherited release gates remain. Next: verify CI and cache chain, then High review of special tool core.
 
-## v0.14.5 current candidate (2026-12-20)
+## v0.14.5 candidate (2026-12-20)
 - PR #18 stays stacked on #17; candidate includes v0.14.4 bounded modifier engine and v0.14.5 runtime UI/score/cache. Four modifiers/stage max; one live modifier; no change to four tool types or .70s floor. Royal only on eligible special visitor items. See SPECIAL_TOOLS.md.
 - v0.14.3 baseline local 100/100; prior remote Node and browser CI passed. Final regression and browser evidence in TEST_MATRIX.
 - Next: v0.15 permanent progression preparation (data/contract, no migration yet). Human tuning: rare seal usability and high-skill stage duration. Inherited audio archive/source/device/manual mix release gates remain; no merge/deploy. First game protected.
+
+## v0.14.6 current candidate
+- v0.14.5 remote regression run 50511454530 and browser run 50511454584 passed; screenshot artifact 17319171970 inspected (precision badge clearly visible). Improved real-play seal accessibility: guaranteed reserved slot on eligible refill, mark on correct hit, pay only on completion; seeded 24-stage stress now 11 paid seals / 24 royal completions, zero errors, max 596s. See SPECIAL_TOOLS.md and TEST_MATRIX.
+- Next Instant: v0.15 data catalog/contract and visible progression design preparation, then High for persisted transaction/migration. No release until inherited gate.

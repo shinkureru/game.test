@@ -30,7 +30,7 @@ test('wrong, missed, unavailable or stale results cannot trigger any effect',()=
  assert.equal(f.hit('seal').effectApplied,null);f.repair.close();assert.equal(f.hit('precision'),null);
  assert.equal(f.repair.stats.correct,1);assert.equal(f.repair.stats.precisionPips,0);assert.equal(f.repair.stats.supplyTokens,0);
 });
-test('royal seal awards only on the finishing projectile, no multiplier or extra time',()=>{
+test('royal seal awards only on completion of a marked order, no multiplier or extra time',()=>{
  for(const royal of [false,true]){
   const f=fixture(royal);const e=[f.hit(null),f.hit(null),f.hit('seal')];assert.equal(e[2].effectApplied,royal?'seal':null);
   const combo=new ComboTracker();combo.beginStage(1);for(const hit of e)combo.record(1,hit);
@@ -39,19 +39,23 @@ test('royal seal awards only on the finishing projectile, no multiplier or extra
   assert.equal(score.total-scoreStage({...snap,royalSeals:0},c).total,royal?ROYAL_SEAL_SCORE:0);
   assert.equal(scoreStage({...snap,royalSeals:2},c),null);assert.equal(scoreStage({...snap,precisionPips:5},c),null);
  }
- const f=fixture(true);assert.equal(f.hit('seal').effectApplied,null);f.hit(null);assert.equal(f.hit(null).effectApplied,null);assert.equal(f.repair.stats.royalSeals,0);
+ const f=fixture(true);assert.equal(f.hit('seal').effectApplied,'seal');assert.equal(f.repair.stats.royalSeals,0);
+ assert(f.repair.sealed('forge'));f.hit(null);assert(f.hit(null).royalSealAwarded);assert.equal(f.repair.stats.royalSeals,1);
+ const abandoned=fixture(true);abandoned.hit('seal');abandoned.repair.onVisitorEvent({kind:'abandoned',roomId:'forge',visitorId:1});assert(!abandoned.repair.sealed('forge'));assert.equal(abandoned.repair.stats.royalSeals,0);
 });
 test('at most one special in tray or flight, four issued per stage, seal only with matching royal demand',()=>{
  const physics={bodies:[],flights:[]},flow={activeVisitors:[]};
  const d=new SpecialToolDirector({random:()=>0,flow,physics});
- for(let i=0;i<SPECIAL_TOOL_LIMIT;i++){
+ for(let i=0;i<SPECIAL_TOOL_LIMIT-1;i++){
   assert.equal(d.select('hammer'),'precision');physics.bodies.push({effect:'precision'});assert.equal(d.select('hammer'),null);
   physics.bodies.length=0;physics.flights.push({effect:'precision'});assert.equal(d.select('hammer'),null);physics.flights.length=0;
  }
  assert.equal(d.select('hammer'),null);
+ flow.activeVisitors=[{state:'waiting',commission:commissionFor('armor'),item:ITEM_BY_ID.armor}];
+ assert.equal(d.select('hammer'),'seal');assert.equal(d.issued,SPECIAL_TOOL_LIMIT);assert.equal(d.select('hammer'),null);
  const draws=[0,.99,0,.99];const seal=new SpecialToolDirector({random:()=>draws.shift(),flow,physics});
  flow.activeVisitors=[{state:'waiting',commission:commissionFor('armor'),item:ITEM_BY_ID.armor}];
- assert.equal(seal.select('awl'),'supply');assert.equal(seal.select('hammer'),'seal');
+ assert.equal(seal.select('awl'),'supply');assert.equal(seal.select('hammer'),'seal');assert.equal(seal.select('hammer'),'supply');
 });
 test('actual physics preserves metadata across cancel, release, and swept impact; exchange protects special stock',()=>{
  const hits=[],p=new ToolPhysics({random:()=>.5,chooseEffect:()=>'precision',onResult:e=>hits.push(e)});
@@ -86,7 +90,7 @@ test('issued royal seal travels through real physics and adds flat 150 under act
  // Isolate the order for this real swept-flight fixture. No automatic spawns.
  p.spawnInterval=100;
  fire(p.bodies.find(b=>b.type==='hammer'));
- const normal=p.spawn('hammer');for(let i=0;i<90;i++)p.advance(PHYSICS.step);fire(normal);
+ const normal=p.spawn('hammer',{specialEligible:false});for(let i=0;i<90;i++)p.advance(PHYSICS.step);fire(normal);
  assert.equal(l.repairs.progress('forge'),2);
  l.specialDirector.random=()=>0;const seal=p.spawn('hammer');assert.equal(seal.effect,'seal');
  for(let i=0;i<90;i++)p.advance(PHYSICS.step);fire(seal);

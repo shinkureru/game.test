@@ -175,3 +175,5 @@
 .order-label[data-royal=true]{border-top:2px solid #ffe0a0;box-shadow:0 0 7px #e1ae5877}
 .order-label[data-royal=true][data-match=match]{box-shadow:0 0 10px var(--tool-color),0 0 16px #e1ae5888}
 #scoreSpecialSummary{color:#f3d090;font-size:10px;line-height:1.25;text-align:center;margin:0 0 7px;white-space:normal}
+
+.order-label[data-sealed=true] .need-tool::after{content:'印';margin-left:3px;padding:0 2px;background:#edc778;color:#302315;font-size:9px;vertical-align:middle}

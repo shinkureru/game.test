@@ -1,5 +1,5 @@
 // v0.10 scoring contract. Gameplay never reads scores or rank.
-import {SPECIAL_TOOL_LIMIT,ROYAL_SEAL_SCORE} from './special-tools.js?v=0.14.4';
+import {SPECIAL_TOOL_LIMIT,ROYAL_SEAL_SCORE} from './special-tools.js?v=0.14.6';
 import {STAGES} from './layout.js';
 import {BASE_EFFECTS,validEffects} from './blessing-catalog.js?v=0.13.0';
 export const SCORE_RULES=Object.freeze({hit:100,complete:250,combo:20,comboCap:30,error:60});

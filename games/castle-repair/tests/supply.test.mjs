@@ -96,7 +96,7 @@ function smartThrow(loop){
     .sort((a,b)=>repairs.progress(b.room.id)-repairs.progress(a.room.id));
   for(const v of orders){
     const candidates=p.bodies.filter(b=>b.state==='tray'&&b.type===v.item.tool);
-    const b=(v.commission&&repairs.progress(v.room.id)===2?candidates.find(b=>b.effect==='seal'):candidates.find(b=>b.effect!=='seal'))??candidates[0];if(!b)continue;
+    const b=(v.commission&&!repairs.sealed(v.room.id)?candidates.find(b=>b.effect==='seal'):candidates.find(b=>b.effect!=='seal'))??candidates[0];if(!b)continue;
     const r=v.room,dx=r.x+r.w/2-b.x,dy=r.y+r.h/2-b.y;
     if(firstRoomHit(b.x,b.y,b.x+dx,b.y+dy)?.room.id!==r.id)continue;
     if(p.holdAt(b.x,b.y)?.id===b.id)return !!p.release(dx,dy,800);
@@ -191,5 +191,5 @@ test('24 special-tool stages with maximum blessings, real flights and sealed sco
   maximum=Math.max(maximum,n/120);issued+=l.specialDirector.issued;precision+=stats.precisionPips;royals+=stats.royalCompleted;seals+=stats.royalSeals;supply+=stats.supplyTokens;done+=stats.completed;errors+=score.errors;
   stage.next();
  }
- assert(precision>0&&supply>0&&royals>0);assert.equal(errors,0);t.diagnostic(JSON.stringify({stages:24,maximum,issued,precision,royals,seals,supply,done,errors}));
+ assert(precision>0&&supply>0&&royals>0&&seals>0);assert.equal(errors,0);t.diagnostic(JSON.stringify({stages:24,maximum,issued,precision,royals,seals,supply,done,errors}));
 });
