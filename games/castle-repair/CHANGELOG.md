@@ -59,3 +59,5 @@
 
 ## v0.16.1
 - Stage event title, result achievement summary explicitly not collected; royal count correction; iframe cache update only in parent.
+
+- v0.16.2: atomic permanent achievement collection in workshop schema 2; lazy v1 migration, no extra currency or score changes. Targeted workshop/events 20/20.

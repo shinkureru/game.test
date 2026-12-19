@@ -6,3 +6,7 @@
 - Event cadence, names and thresholds are provisional prototype decisions. Preserve all inherited release gates.
 
 - v0.16.1 uses royalCompleted <= specialCompleted <= completed. Read-only labels in stage header and score panel. No ownership or reward granted.
+
+## v0.16.2 durable collection contract
+- Schema 2 adds only bounded `achievementIds` (four stable catalog IDs). Same storage key and Web Lock name as schema 1; a valid schema-1 envelope is normalized in memory without a write, then upgraded by the first successful explicit transaction under the existing lock/revision fence. No retroactive grants, no reset, no old score/audio key writes. An old schema-1 writer refuses schema 2; do not downgrade without understanding the read-only behavior.
+- A genuine settled stage grants newly eligible IDs in the same atomic single-key write as reward and stage ordinal; zero-credit capped stages may still grant an achievement. No additional currency, gameplay bonus or cloud sync. Duplicate, stale, skipped, invalid, read-only and failed claims cannot grant ownership. The latest immutable failed claim can retry under the existing rules.

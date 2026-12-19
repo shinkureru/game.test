@@ -30,3 +30,6 @@ Base PR #19 head fa15a14da66f889757f3720e85704652b82dbf49; Node 120/120 and remo
 
 ## v0.16.1
 Read-only stage event title and settled achievement summary integrated. Royal thresholds use royalCompleted, not specialCompleted. v0.16.0 regression 50555383452 passed. Latest CI pending. Next High for durable ownership and atomic settlement; no storage changes yet.
+
+## v0.16.2
+Schema-2 collection transaction implemented; 20/20 targeted workshop/event tests pass. Legacy strict read, lazy migration, atomic ownership and reward, quota/retry and stale-run fences covered. Next v0.16.3 collection presentation. No production release.
