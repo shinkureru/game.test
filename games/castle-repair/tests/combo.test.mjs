@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import {ComboTracker,COMBO_THRESHOLDS,comboTier} from '../combo-system.js';
 import {ScoreBook} from '../score-system.js';
 import {createComboUI,drawComboFX} from '../combo-render.js';
-import {RepairSystem,OUTCOME,chooseSupply} from '../repair-system.js';
+import {RepairSystem,OUTCOME} from '../repair-system.js';
 import {VisitorFlow} from '../visitors.js';
+import {createRepairLoop} from '../repair-loop.js';
 import {ITEM_BY_ID} from '../items.js';
 import {StageSession,STAGE_STATE} from '../stage-system.js';
-import {ToolPhysics,PHYSICS,firstRoomHit} from '../tool-physics.js';
+import {PHYSICS,firstRoomHit} from '../tool-physics.js';
 
 const e=(id,outcome=OUTCOME.correct)=>({id,outcome});
 const streak=(combo,token,start,end)=>{const events=[];for(let id=start;id<=end;id++)events.push(combo.record(token,e(id)));return events;};
@@ -72,13 +73,12 @@ test('real flight simulation over five stages crosses all three thresholds, pres
   const s=new StageSession(),c=new ComboTracker(),book=new ScoreBook({storage:{}});let seed=45,total=0,totalScore=0;
   const random=()=>((seed=Math.imul(1664525,seed)+1013904223|0)>>>0)/4294967296,ups=[];
   for(let token=1;token<=5;token++){
-    assert(s.start());assert(c.beginStage(token));let repair;const d=s.difficulty;
-    const visitors=new VisitorFlow({random,arrivalSpeed:d.arrivalSpeed,respawnScale:d.respawnScale,onEvent:ev=>repair?.onVisitorEvent(ev)});
-    repair=new RepairSystem(visitors,{onEvent:ev=>{const event=c.record(token,ev);if(event?.kind==='tier-up')ups.push(event.milestone);if(ev.outcome===OUTCOME.complete)assert(s.award(ev.visitorId));}});
-    const p=new ToolPhysics({random,spawnInterval:d.spawnInterval,chooseType:(b,r)=>chooseSupply(b,repair.demand(),r,d.demandWeight),onResult:r=>repair.resolve(r)});
+    assert(s.start());assert(c.beginStage(token));const d=s.difficulty;
+    const loop=createRepairLoop({difficulty:d,random,onRepair:ev=>{const event=c.record(token,ev);if(event?.kind==='tier-up')ups.push(event.milestone);if(ev.outcome===OUTCOME.complete)assert(s.award(ev.visitorId));}});
+    const {visitors,repairs:repair,physics:p}=loop;
     let n=0;
-    while(s.state===STAGE_STATE.running&&n<120*200){
-      const dt=s.slice(PHYSICS.step);visitors.advance(dt);p.advance(dt);s.advance(dt,repair.stats);n++;
+    while(s.state===STAGE_STATE.running&&n<120*340){
+      const dt=s.slice(PHYSICS.step);loop.advance(dt);s.advance(dt,repair.stats);n++;
       if(s.state===STAGE_STATE.running&&n%24===0&&!p.flights.length){
         outer:for(const v of visitors.visitors.filter(v=>v.state==='waiting'))for(const b of p.bodies.filter(b=>b.state==='tray'&&b.type===v.item.tool)){
           for(let a=0;a<360;a++){const dx=Math.cos(a*Math.PI/180)*100,dy=Math.sin(a*Math.PI/180)*100;

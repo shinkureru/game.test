@@ -7,7 +7,7 @@ export function stageDifficulty(round,index){
   const level=(round-1)*STAGES.length+index;
   const capped=Math.min(level,24);
   return Object.freeze({level,arrivalSpeed:1+Math.min(capped*.035,.40),respawnScale:Math.max(.58,1-capped*.023),
-    spawnInterval:Math.min(1.22,.8+capped*.019),demandWeight:Math.max(.35,3-capped*.13)});
+    spawnInterval:Math.min(.93,.75+capped*.009),demandWeight:Math.max(.35,3-capped*.13)});
 }
 
 // A round clock measures active simulation time, never hidden/wall-clock time.

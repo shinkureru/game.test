@@ -1,6 +1,6 @@
 import {drawTool,rect,poly} from './art.js?v=0.10.2';
 import {ROOM_LAYOUT,TRAY} from './layout.js?v=0.10.2';
-import {firstRoomHit,PHYSICS} from './tool-physics.js?v=0.10.2';
+import {firstRoomHit,PHYSICS} from './tool-physics.js?v=0.11.2';
 import {OUTCOME} from './repair-system.js';
 import {TOOL_CUES} from './tool-cues.js?v=0.10.2';
 function circle(ctx,x,y,r,color,line=1){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.strokeStyle=color;ctx.lineWidth=line;ctx.stroke();}
@@ -55,7 +55,11 @@ export function renderTools(ctx,physics,aim,effects,t,reduced,preview=()=>OUTCOM
   for(const e of effects){
     const age=t-e.time,duration=.42;if(age>=duration)continue;const k=age/duration;
     ctx.save();ctx.globalAlpha=1-k;
-    if(e.kind==='hit'){
+    if(e.kind==='exchange'){
+      // Visible one-for-one supply dispatch; never a miss or score event.
+      const hue=TOOL_CUES[e.type].color;circle(ctx,e.x,e.y,12+8*k,hue,1);
+      if(!reduced){for(let i=0;i<5;i++)rect(ctx,e.x+Math.cos(i*1.26)*15*k,e.y+Math.sin(i*1.26)*15*k,2,2,hue);}
+    }else if(e.kind==='hit'){
       const r=ROOM_LAYOUT.find(r=>r.id===e.roomId),ok=e.outcome===OUTCOME.correct||e.outcome===OUTCOME.complete||!e.outcome;
       const hue=ok?(e.outcome===OUTCOME.complete?'#a4edb1':TOOL_CUES[e.type].color):e.outcome===OUTCOME.wrong?'#ee8e80':'#9ca8b0';
       if(r){ctx.lineWidth=1;ctx.strokeStyle=hue;ctx.strokeRect(r.x+.5,r.y+.5,r.w-1,r.h-1);}

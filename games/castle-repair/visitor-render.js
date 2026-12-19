@@ -1,7 +1,7 @@
 import {drawOrderItem} from './item-render.js';
 import {rect,poly,worker} from './art.js?v=0.10.2';
 import {ROOM_LAYOUT} from './layout.js?v=0.10.2';
-import {VISITOR,itemPose,visitorSpeech} from './visitors.js?v=0.10.2';
+import {VISITOR,itemPose,visitorSpeech} from './visitors.js?v=0.11.2';
 
 import {drawRepairAction} from './repair-effects.js?v=0.10.2';
 const PALETTES={
@@ -9,7 +9,7 @@ const PALETTES={
   resident:[['#6d9d8d','#a7bc8f','#385e61','#c69469'],['#b57f65','#e2b092','#704c52','#6e453d'],['#7e83ad','#b3b9d5','#484e7d','#b38a61']]
 };
 function npc(c,v,t,reduced,reaction=0){
-  const x=Math.round(v.x),y=Math.round(v.y),moving=v.state==='approaching'||v.state==='leaving';
+  const x=Math.round(v.x),y=Math.round(v.y),moving=['approaching','leaving','queuing'].includes(v.state);
   const gait=moving?Math.floor(v.walkDistance/3.5)%4:0,step=moving?(gait===1?2:gait===3?-2:0):0;
   const bob=moving?Math.abs(step)>0?1:0:!reduced&&Math.sin(t*2.7+v.id)>.65?1:0;
   const side=v.facing==='left'||v.facing==='right',dir=v.facing==='right'?1:-1,back=v.facing==='up';
@@ -21,7 +21,8 @@ function npc(c,v,t,reduced,reaction=0){
   rect(c,x-6-legOffset,y-2-legLift,5,2,'#625245');rect(c,x+1+legOffset,y-2+legLift,5,2,'#625245');
   // Arms, chest, belt, cape/coat folds.
   const toss=v.state==='tossing'&&v.age<VISITOR.tossLand,reach=v.state==='collecting'&&v.age<.45;
-  const swing=toss||reach?Math.round(Math.sin(Math.min(1,v.age/.3)*Math.PI/2)*4):step;
+  const inspect=v.state==='queued'&&!reduced&&Math.sin(t*1.5+v.id*2)>.86;
+  const swing=toss||reach?Math.round(Math.sin(Math.min(1,v.age/.16)*Math.PI/2)*4):inspect?2:step;
   rect(c,x-8,bodyY+2-swing,3,7,v.kind==='guard'?dark:'#cf9e79');rect(c,x+5,bodyY+2+swing,3,7,v.kind==='guard'?dark:'#cf9e79');
   rect(c,x-6,bodyY,12,10-bob,dark);rect(c,x-5,bodyY,10,7,base);rect(c,x-4,bodyY+1,8,2,hi);
   if(v.kind==='guard'){
@@ -43,19 +44,19 @@ function npc(c,v,t,reduced,reaction=0){
 
 function dust(c,v,reduced){
   if(v.state!=='tossing'||v.age<VISITOR.tossLand)return;
-  const q=Math.min(1,(v.age-VISITOR.tossLand)/.28);if(q>=1)return;const {x,y}=v.room.work;c.save();c.globalAlpha=(1-q)*.9;
+  const q=Math.min(1,(v.age-VISITOR.tossLand)/(VISITOR.tossTime-VISITOR.tossLand));if(q>=1)return;const {x,y}=v.room.work;c.save();c.globalAlpha=(1-q)*.9;
   for(let i=0;i<(reduced?3:8);i++){const a=i*2.399+v.id;rect(c,x+Math.cos(a)*(3+q*13),y+Math.sin(a)*(2+q*7)-q*3,2+(i%2),2,'#d5ba8b');}
   c.restore();
 }
 
 export function renderVisitors(c,flow,t,reduced,progress=()=>0,fx=null){
-  const visitors=flow.visitors;
+  const visitors=flow.visitors,points=v=>v.state==='leaving'?3:flow.get(v.room.id)?.id===v.id?progress(v.room.id):0;
   // Static tabletop objects sit above the furniture but below nearby actors.
-  for(const v of visitors){const p=itemPose(v);if(p?.mode==='table'){rect(c,p.x-7,p.y+3,14,3,'#241e23aa');drawOrderItem(c,v.item.id,p,progress(v.room.id));}dust(c,v,reduced);}
+  for(const v of visitors){const p=itemPose(v);if(p?.mode==='table'){rect(c,p.x-7,p.y+3,14,3,'#241e23aa');drawOrderItem(c,v.item.id,p,points(v));}dust(c,v,reduced);}
   // Feet are the depth key, including the fixed repairers; NPCs cannot stand in front of a sprite and render behind it.
   const actors=[...ROOM_LAYOUT.map(r=>({y:r.worker.y,r})),...visitors.map(v=>({y:v.y,v}))].sort((a,b)=>a.y-b.y);
-  for(const actor of actors){if(actor.r){worker(c,actor.r,reduced?0:t,false);if(!reduced)drawRepairAction(c,actor.r,fx?.pose(actor.r,t));}else{const v=actor.v;npc(c,v,t,reduced,reduced?0:fx?.reaction(v,t)??0);const p=itemPose(v);if(p?.mode==='carried')drawOrderItem(c,v.item.id,p,progress(v.room.id));}}
-  for(const v of visitors){const p=itemPose(v);if(p?.mode==='air')drawOrderItem(c,v.item.id,p,progress(v.room.id));}
+  for(const actor of actors){if(actor.r){worker(c,actor.r,reduced?0:t,false);if(!reduced)drawRepairAction(c,actor.r,fx?.pose(actor.r,t));}else{const v=actor.v;npc(c,v,t,reduced,reduced?0:fx?.reaction(v,t)??0);const p=itemPose(v);if(p?.mode==='carried')drawOrderItem(c,v.item.id,p,points(v));}}
+  for(const v of visitors){const p=itemPose(v);if(p?.mode==='air')drawOrderItem(c,v.item.id,p,points(v));}
 }
 
 export function createVisitorBubbles(container){
