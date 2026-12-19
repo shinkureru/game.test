@@ -1,5 +1,5 @@
 # 王城修補匠 / Castle Repair Rush
-Prototype v0.02 — tray physics and swipe practice. Each room has a fixed repairer; the layout follows the three-room sketch with a top and a middle corridor, and a lower-right tool tray. Practice: hold a tool and swipe toward a room. The first crossed room wall counts as a geometry hit; any of the four tools is valid in v0.02. No actual repairs, match rules, timer, score, or Combo yet. Original hand-drawn canvas pixel art; all sound deferred to licensed GitHub sources in v0.09.
+Prototype v0.03 — visitor lifecycle and delivery practice. Each room has a fixed repairer; the layout follows the three-room sketch with a top and a middle corridor, and a lower-right tool tray. Practice: hold a tool and swipe toward a room. The first crossed room wall counts as a geometry hit; a waiting visitor accepts any of the four tools as a provisional delivery and collects the item. Other hits do not advance the order. No actual repairs, match rules, timer, score, or Combo yet. Original hand-drawn canvas pixel art; all sound deferred to licensed GitHub sources in v0.09.
 
 ## Core contract
 - 5 stages, 30 s each; each loop increases difficulty. Names are in layout.js. A completed item adds 2 seconds (proposed +30 s per-stage cap; calibrate with playtests). Max one resident/guard and one worker at a time in any room. Visitors walk, toss item to a table with bounce/dust, wait for repair, then leave.
@@ -9,8 +9,8 @@ Prototype v0.02 — tray physics and swipe practice. Each room has a fixed repai
 
 ## Batches
 1. v0.01 scene / art / layout / isolated second tab (done)
-2. v0.02 tool spawn, thumb swipe, damping, collisions, flight and room hit tests (current)
-3. v0.03 visitor movement and room reservation, enter/throw/wait/leave
+2. v0.02 tool spawn, thumb swipe, damping, collisions, flight and room hit tests (done)
+3. v0.03 visitor movement and room reservation, enter/throw/wait/leave (current)
 4. v0.04 tool/item match, repairs 3 hits, event bus
 5. v0.05 repair and visitor animation / feedback
 6. v0.06 timer, stages, increasing difficulty; time bonus
@@ -24,3 +24,9 @@ Prototype v0.02 — tray physics and swipe practice. Each room has a fixed repai
 - `tool-input.js`: single primary pointer, capture, client-to-world conversion from canvas CSS bounds, gesture cancel on pointer cancellation, loss of capture, blur, resize or hidden tab. `tool-render.js`: aiming guide, actual first-hit outline, flight trail and impact feedback.
 - Tool tray shapes are approximated by equal circles; arrivals use a shuffle bag until order-aware matching is introduced. Tight approach angle to the upper-left room from the lower-left tray is intentional first-wall geometry for now; the aim guide helps, evaluate playability before adjusting the room layout.
 - Test with `node --test games/castle-repair/tests/tool-physics.test.mjs` from repository root. No external dependencies. Browser interaction is also checked separately.
+
+## v0.03 visitor flow
+- `visitors.js`: independent 60 Hz step, one visitor slot reserved per room before entering; staggered arrivals use the upper corridor from left/right and middle corridor from left. Routes go through the room doorway to the assigned waiting point. No second visitor enters until the previous visitor leaves the scene. States: approaching, tossing, waiting, collecting, leaving, empty. Waiting never times out in this batch.
+- `visitor-render.js`: original pixel soldiers/residents, directional walking and bobbing, material-specific item silhouettes (armor, cloak, boot, shield), carry/toss/bounce/collect poses, dust and short Chinese speech bubbles. Actor depth uses foot position. The four items are temporary representatives of the eventual twenty-item catalog.
+- `complete(roomId, visitorId)` accepts only the current waiting visitor once; mismatches and stale IDs are rejected. In this batch, a geometric hit triggers this function regardless of tool type. HUD tracks hits, misses and deliveries separately. Next batch replaces this temporary rule with three correctly matched hits; actual repairs will not be considered complete before the third valid hit.
+- Hidden-tab suspension pauses NPCs and physics together. Run all tests with `node --test games/castle-repair/tests/*.test.mjs` from repository root. The visitor tests include more than 100 consecutive deliveries across all rooms.
