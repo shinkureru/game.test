@@ -3,25 +3,27 @@ import {createExterior} from './exterior.js?v=0.12.6';
 import {makeBackdrop,torch,banner,rect,drawTool} from './art.js?v=0.11.5';
 import {createLighting,TORCHES,renderAtmosphere} from './lighting.js?v=0.11.5';
 import {PHYSICS} from './tool-physics.js?v=0.11.2';
-import {createRepairLoop} from './repair-loop.js?v=0.12.7';
+import {createRepairLoop} from './repair-loop.js?v=0.13.1';
 import {bindSwipe} from './tool-input.js?v=0.12.2';
 import {activeImpacts} from './impact-render.js?v=0.12.7';
 import {renderTools} from './tool-render.js?v=0.12.7';
 import {TOOL_CUES,demandMatch} from './tool-cues.js?v=0.11.3';
 import {TOOL_NAMES} from './items.js?v=0.11.3';
 import {OUTCOME} from './repair-system.js?v=0.12.4';
-import {ROOM_STATES} from './visitors.js?v=0.12.4';
+import {ROOM_STATES} from './visitors.js?v=0.13.1';
 import {renderVisitors,createVisitorBubbles} from './visitor-render.js?v=0.12.7';
 import {RepairEffects,renderRepairEffects} from './repair-effects.js?v=0.11.4';
-import {StageSession,STAGE_STATE} from './stage-system.js?v=0.12.5';
-import {createStageUI} from './stage-render.js?v=0.12.7';
+import {StageSession,STAGE_STATE} from './stage-system.js?v=0.13.1';
+import {createStageUI} from './stage-render.js?v=0.13.1';
 import {ComboTracker} from './combo-system.js?v=0.12.7';
 import {createComboUI} from './combo-render.js?v=0.07.0';
 import {CastleAudio} from './audio-system.js?v=0.12.7';
-import {ScoreBook} from './score-system.js?v=0.12.5';
-import {createScoreUI} from './score-render.js?v=0.12.5';
-const audio=new CastleAudio();
-const stage=new StageSession(),combo=new ComboTracker(),scores=new ScoreBook();
+import {ScoreBook} from './score-system.js?v=0.13.1';
+import {createScoreUI} from './score-render.js?v=0.13.2';
+import {BlessingRun} from './blessing-system.js?v=0.13.0';
+import {createBlessingUI} from './blessing-render.js?v=0.13.2';
+const audio=new CastleAudio(),blessings=new BlessingRun();
+const stage=new StageSession(),combo=new ComboTracker(),scores=new ScoreBook({recordKey:'castle-repair.blessings.best.v1'});
 const surface=document.querySelector('#surface');
 const canvas=document.querySelector('#world'),ctx=canvas.getContext('2d',{alpha:false});
 ctx.imageSmoothingEnabled=false;
@@ -56,12 +58,29 @@ function updateAudioButtons(){for(const [channel,button] of Object.entries(audio
 for(const [channel,button] of Object.entries(audioButtons))button.addEventListener('click',()=>{audio.toggle(channel);audio.unlock();updateAudioButtons();});
 updateAudioButtons();
 surface.addEventListener('click',e=>{if(e.target.closest('button:not(:disabled)')){audio.unlock();audio.play('ui');}},true);
+const isVisible=()=>tabActive&&!document.hidden;
+const blessingUI=createBlessingUI(surface,{onChoose:(token,id)=>{
+  if(!isVisible()||stage.state!==STAGE_STATE.results||!blessingUI.active||!blessings.choose(token,id))return;
+  blessingUI.hide();blessingUI.update(blessings);nextStage();
+}});
 const stageUI=createStageUI(surface,stage,()=>{
-  if(stage.state===STAGE_STATE.results){if(!scoreUI.complete||!stage.next())return;scoreUI.hide();prepareStage();}
+  if(!isVisible()||blessingUI.active)return;
+  if(stage.state===STAGE_STATE.results){
+    if(!scoreUI.complete)return;
+    if(blessings.pending){scoreUI.hide();blessingUI.show(blessings.pending,blessings);return;}
+    nextStage();return;
+  }
+  startStage();
+});
+function startStage(){
   if(!stage.start())return;
   if(!combo.beginStage(stageToken))throw new Error('Combo stage lifecycle mismatch');
   stageUI.hide();stageUI.update(elapsed);audio.unlock();sync();audio.stageStart();
-});
+}
+function nextStage(){
+  if(blessings.pending||!stage.next())return;
+  scoreUI.hide();prepareStage();startStage();
+}
 function updateStats(){
   const stats=repairs.stats;
   hitCount.textContent=String(stats.correct);missCount.textContent=String(stats.wrong+stats.unavailable+stats.miss);deliveryCount.textContent=String(stats.completed);
@@ -70,7 +89,7 @@ function prepareStage(){
   input?.dispose();input=null;elapsed=0;last=0;aim=null;effects=[];statusUntil=0;repairFx=new RepairEffects();
   const difficulty=stage.difficulty;
   const token=++stageToken;comboUI.clearTransient();
-  loop=createRepairLoop({difficulty,onFever:event=>{if(event.kind==='start'){audio.play('fever');say('FEVER！ 分數 ×2',1.5);}},onVisitor:event=>{audio.visitor(event);if(event.kind==='abandoned')say('客人等不及了…',1.1);},
+  loop=createRepairLoop({difficulty,blessings:blessings.effects,onFever:event=>{if(event.kind==='start'){audio.play('fever');say('FEVER！ 分數 ×2',1.5);}},onVisitor:event=>{audio.visitor(event);if(event.kind==='abandoned')say('客人等不及了…',1.1);},
     onExchange:event=>{effects.push({...event,time:elapsed});if(!aim)say('補給調度 · '+TOOL_NAMES[event.type],1.1);audio.play('pickup');},
     onRepair:event=>{
     effects.push({...event,time:elapsed});repairFx.add(event,elapsed);updateStats();
@@ -109,17 +128,17 @@ function render(t){
   const {fever}=loop;feverPanel.dataset.active=String(fever.active);
   const feverLabel=fever.active?'×2 · '+Math.ceil(fever.remaining)+'s':fever.chain+'/5';
   if(feverText.textContent!==feverLabel)feverText.textContent=feverLabel;
-  feverFill.style.transform='scaleX('+(fever.active?fever.remaining/8:fever.chain/5)+')';
+  feverFill.style.transform='scaleX('+(fever.active?fever.remaining/fever.duration:fever.chain/5)+')';
   for(const r of ROOM_LAYOUT){
     const v=visitors.get(r.id),state=v?.state??'empty',el=roomLabels.get(r.id),label=orderLabels.get(r.id);
     if(el.dataset.state!==state){el.dataset.state=state;el.textContent=ROOM_STATES[state];}
     const queue=queueLabels.get(r.id),count=visitors.queueCount(r.id);if(queue.dataset.count!==String(count)){queue.dataset.count=String(count);queue.textContent='候 '+count;queue.setAttribute('aria-label','排隊 '+count+' 人');}
     const visible=state==='waiting'||state==='collecting';label.hidden=!visible;
     if(visible){
-      const patience=state==='waiting'?Math.max(0,v.patience):10;
+      const patience=state==='waiting'?Math.max(0,v.patience):visitors.patienceSeconds;
       label.dataset.special=String(!!v.special);
       label.dataset.patience=patience<=3?'urgent':patience<=5?'warning':'normal';
-      label.style.setProperty('--patience',String(Math.ceil(patience*10)/100));
+      label.style.setProperty('--patience',String(Math.min(1,patience/visitors.patienceSeconds)));
       const points=repairs.progress(r.id),type=v.item.tool,cue=TOOL_CUES[type],match=demandMatch(v,aim?.tool.type);
       if(label.dataset.match!==match)label.dataset.match=match;
       if(label.dataset.tool!==type){
@@ -142,7 +161,8 @@ function finishStage(){
   input?.dispose();input=null;physics.flights.length=0;aim=null;
   const result=combo.endStage(stageToken),score=scores.record(stage.lastResult,result);
   if(!score)throw new Error('Score stage lifecycle mismatch');
-  stageUI.update(elapsed);stageUI.results();surface.dataset.running='false';audio.setState(tabActive&&!document.hidden,false);
+  const offer=blessings.open(stageToken);
+  stageUI.update(elapsed);stageUI.results();if(offer)document.querySelector('#stageAction').textContent='選擇祝福 · 下一關';surface.dataset.running='false';audio.setState(tabActive&&!document.hidden,false);
   audio.beginResults(tabActive&&!document.hidden);scoreUI.show(score);
 }
 function tick(now){
@@ -171,4 +191,4 @@ function sync(){
 }
 window.addEventListener('message',e=>{if(e.source!==window.parent||e.origin!==location.origin||e.data?.type!=='castle-repair:visibility'||typeof e.data.active!=='boolean')return;tabActive=e.data.active;sync();});
 window.addEventListener('resize',fit);window.addEventListener('blur',()=>input?.cancel());document.addEventListener('visibilitychange',sync);
-fit();prepareStage();stageUI.ready();sync();
+fit();blessingUI.update(blessings);prepareStage();stageUI.ready();sync();

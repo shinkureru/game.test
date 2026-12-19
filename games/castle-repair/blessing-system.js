@@ -1,4 +1,4 @@
-import {BLESSINGS,RARITY,MAX_PICKS,OFFER_SIZE,BASE_EFFECTS,describe} from './blessing-catalog.js';
+import {BLESSINGS,RARITY,MAX_PICKS,OFFER_SIZE,BASE_EFFECTS,describe} from './blessing-catalog.js?v=0.13.0';
 // One offer per completed stage token; retries return the same immutable offer.
 // One choice per offer; no saved state, no effects on the stage that just ended.
 export class BlessingRun{

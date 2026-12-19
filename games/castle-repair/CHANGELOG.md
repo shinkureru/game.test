@@ -16,3 +16,7 @@
 ## v0.13.1 — Runtime effects
 - Score bonuses, visitor patience/speed, refill cadence, FEVER duration/gap connected to the stage composition. Score snapshot is sealed; a separate local-best namespace is available for blessing mode.
 - Refill interval ≥0.70s, patience ≤14s, FEVER ≤12s/7s gap, unchanged 3-hit/+2s rules; 42 focused/regression tests pass.
+
+## v0.13.2 — Selection and HUD
+- After tally, 3 large portrait choice cards show rarity/path/level/exact cumulative effect; one click starts the next stage. No selection after eight picks; hidden-tab actions ignored, no duplicate pick. HUD shows build counts; results show blessing bonus separately.
+- New record namespace; legacy best preserved. Original game root changed only at game 02 iframe cache.

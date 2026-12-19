@@ -68,6 +68,7 @@ export function createScoreUI(root,{onCue=()=>{},reduced=()=>false,request=fn=>r
     find('#scoreAbandoned').textContent=fmt(result.abandoned??0);
     find('#scoreCurrentCombo').textContent=fmt(result.currentCombo);
     find('#scoreBestCombo').textContent=fmt(result.runBestCombo);
+    find('#scoreBlessingBonus').textContent='+'+fmt(result.blessingHitBonus+result.blessingRepairBonus);
     find('#scoreRunTotal').textContent=fmt(result.runTotal);
     find('#scoreRoundTotal').textContent=fmt(result.roundTotal);
     find('#scoreRecord').textContent=fmt(result.best.total)+' · '+result.best.rank;
