@@ -102,3 +102,32 @@ test('balance saturates and credited amount matches persisted cap; overflow revi
  assert.equal((await store.beginRun(Number.MAX_SAFE_INTEGER,null)).status,'revision-limit');assert.equal(storage.writes,0);
  assert.equal(validWorkshopSave({...base,revision:1,activeRunId:2}),false);
 });
+
+import {WorkshopRun} from '../workshop-run.js';
+test('page session begins once, retries the same immutable score, then rejects stale and duplicate results',async()=>{
+ const {store,storage}=setup();const run=new WorkshopRun(store);
+ assert.equal((await run.begin(store.read().snapshot)).status,'ok');
+ assert.equal((await run.begin(store.read().snapshot)).status,'busy-local');
+ const mutable={...score()};storage.failWrite=true;
+ assert.equal((await run.settle(mutable)).status,'storage-error');assert(run.retryable);mutable.completed=0;storage.failWrite=false;
+ assert.equal((await run.retry()).credited,24);assert(!run.retryable);
+ assert.equal((await run.settle(score())).status,'invalid');assert.equal((await run.settle(score(2,1,0))).credited,1);
+ assert.equal((await run.close()).status,'ok');assert.equal(store.read().snapshot.balance,25);
+ assert.equal((await run.settle(score(3))).status,'invalid');
+});
+test('untracked fallback plays without any durable writes',async()=>{
+ const {store,storage}=setup();const run=new WorkshopRun(store);
+ assert.equal((await run.begin(null,{untracked:true})).status,'untracked');assert.equal((await run.settle(score())).status,'untracked');assert(!run.retryable);
+ assert.equal((await run.close()).status,'untracked');assert.equal(storage.writes,0);
+});
+
+import {ScoreBook} from '../score-system.js';
+test('real sealed ScoreBook result drives reward independently of score and preserves unrelated keys',async()=>{
+ const {store,storage}=setup({'castle-repair.arcade-specials.best.v1':'legacy-score','castle-repair.audio.v1':'legacy-audio','castle-repair.best-score.v1':'older-score'});
+ const book=new ScoreBook({storage:memory(),recordKey:'test-score'});
+ const sealed=book.record({round:1,index:0,correct:5,completed:2,wrong:0,unavailable:0,miss:0,bonus:4,specialCompleted:1,royalCompleted:1,royalSeals:1,precisionPips:1,supplyTokens:1},
+  {token:1,correct:5,errors:0,localPeak:5,current:5,best:5,stageBreaks:0});
+ assert(sealed&&Object.isFrozen(sealed));assert.equal(workshopReward(sealed),4);
+ const run=new WorkshopRun(store);await run.begin(store.read().snapshot);assert.equal((await run.settle(sealed)).credited,4);await run.close();
+ assert.equal(storage.data.get('castle-repair.arcade-specials.best.v1'),'legacy-score');assert.equal(storage.data.get('castle-repair.audio.v1'),'legacy-audio');assert.equal(storage.data.get('castle-repair.best-score.v1'),'older-score');
+});
