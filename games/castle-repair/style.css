@@ -17,3 +17,25 @@
 .stage-modal{position:absolute;inset:0;z-index:12;background:#080e18b8;display:grid;place-items:center;padding:24px;touch-action:manipulation}.stage-modal[hidden]{display:none}
 .stage-card{width:100%;padding:25px 22px 22px;text-align:center;background:linear-gradient(145deg,#2e3639,#172028 65%);border:2px solid #b3935a;box-shadow:0 0 0 4px #121920,0 12px 45px #000a,inset 0 0 0 3px #242c2f;color:#f5dfad;animation:stage-enter .24s ease-out}
 .modal-kicker{font-size:12px;color:#c5b58d;letter-spacing:.12em;margin:0 0 12px}.stage-card h2{font-size:27px;line-height:1.25;margin:0 0 12px;text-shadow:0 2px #070c13}.stage-card p#modalDescription{font-size:13px;color:#bfc9c5;line-height:1.6;margin:0 0 22px}.result-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:22px}.result-stats[hidden]{display:none}.result-stats>div{display:grid;gap:5px;background:#111a22;border:1px solid #49564e;padding:10px}.result-stats span{font-size:11px;color:#b8bdb3}.result-stats strong{font:700 24px/1.25 ui-monospace,monospace;color:#f3d090}.result-stats>div:nth-child(2) strong{color:#a8dfae}.stage-card button{width:100%;padding:13px 10px;border:2px solid #e4c389;border-bottom:4px solid #9a703c;background:#b88e50;color:#171b20;font:800 17px system-ui,sans-serif;cursor:pointer}.stage-card button:active{transform:translateY(2px)}.stage-card button:focus-visible{outline:3px solid #fff0be;outline-offset:4px}@keyframes stage-enter{from{transform:scale(.96);opacity:0}to{transform:scale(1);opacity:1}}@media(prefers-reduced-motion:reduce){.stage-card{animation:none}.stage-card button:active{transform:none}}
+
+
+/* Combo HUD: contained inside the otherwise empty lower-right corridor. The
+   canvas is decorative and cannot consume pointer input or cover the tools. */
+.combo{left:224px;top:509px;width:176px;height:96px;padding:6px 7px 5px;isolation:isolate;overflow:hidden;text-align:left;pointer-events:none;font-variant-numeric:tabular-nums}
+#comboFx{position:absolute;inset:0;width:100%;height:100%;z-index:-1;image-rendering:pixelated;pointer-events:none}
+.combo-heading{display:flex;align-items:center;justify-content:space-between;gap:4px;height:14px;white-space:nowrap}
+.combo-heading span{display:block;font:800 11px/1.2 system-ui,sans-serif;letter-spacing:1.5px;color:#d4d9ce}
+.combo-heading span:last-child{font-size:10px;letter-spacing:0;color:#afbebc;overflow:hidden;text-overflow:ellipsis}
+.combo-heading b{color:inherit;font-weight:800}
+.combo-value{display:flex;gap:3px;align-items:center;height:48px;min-width:0}
+.combo strong#comboCount{display:block;font:900 var(--combo-size,44px)/1 ui-monospace,monospace;letter-spacing:-2px;color:#e3dfca;min-width:0;max-width:120px;transform:scale(var(--combo-scale,1));transform-origin:left center;text-shadow:2px 3px #0b1119;white-space:nowrap}
+#comboNotice{font:800 10px/1.2 system-ui,sans-serif;letter-spacing:0;color:#e7dfc5;text-align:right;min-width:32px;flex:1}
+.combo small{display:flex;gap:3px;align-items:center;justify-content:flex-start;font:10px/1.25 system-ui,sans-serif;letter-spacing:0;margin:0;white-space:nowrap;color:#c6c9c5}
+.combo small span{display:inline;font:inherit;color:#75828a;letter-spacing:0}.combo small b{color:#efdfb1}
+.combo[data-tier="1"] #comboCount{color:#ffe3a3;text-shadow:2px 3px #362718,0 0 var(--combo-glow,8px) #eeb34f}
+.combo[data-tier="2"] #comboCount{color:#e2ccff;text-shadow:2px 3px #37214e,0 0 var(--combo-glow,10px) #bd77ff,0 0 8px #61cfff}
+.combo[data-tier="3"] #comboCount{color:#fff1cf;text-shadow:2px 3px #4d222d,0 0 var(--combo-glow,13px) #ff5c58,0 0 9px #ffca75}
+.combo[data-tier="1"] #comboNotice{color:#ffe3a3}.combo[data-tier="2"] #comboNotice{color:#e2ccff}.combo[data-tier="3"] #comboNotice{color:#fff1cf}
+.combo[data-broken="true"] #comboNotice{color:#ff9b91}
+.status{left:230px;top:610px;min-height:26px;line-height:1.4;font-size:11px}
+.result-stats>div:nth-child(n+5) strong{color:#e1c5ff;overflow-wrap:anywhere}

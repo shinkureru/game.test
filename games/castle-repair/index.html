@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>王城修補匠 · Castle Repair Rush</title>
-<link rel="stylesheet" href="style.css?v=0.06.1">
+<link rel="stylesheet" href="style.css?v=0.07.0">
 </head>
 <body>
 <main id="surface" aria-label="王城修補匠 維修玩法試玩">
@@ -21,10 +21,15 @@
   <div class="order-label order-a" data-order-room="forge" hidden><b></b><span class="repair-pips" aria-hidden="true"><i></i><i></i><i></i></span></div>
   <div class="order-label order-b" data-order-room="cloth" hidden><b></b><span class="repair-pips" aria-hidden="true"><i></i><i></i><i></i></span></div>
   <div class="order-label order-c" data-order-room="wood" hidden><b></b><span class="repair-pips" aria-hidden="true"><i></i><i></i><i></i></span></div>
-  <aside class="combo" aria-label="維修統計"><span>REPAIR · 正確維修</span><strong id="hitCount">0</strong><small>失誤 <b id="missCount">0</b>　完工 <b id="deliveryCount">0</b></small></aside>
+  <aside class="combo" id="comboPanel" data-tier="0" aria-label="連擊與維修統計">
+    <canvas id="comboFx" width="88" height="48" aria-hidden="true"></canvas>
+    <div class="combo-heading"><span>COMBO</span><span>最高 <b id="comboBest">0</b></span></div>
+    <div class="combo-value"><strong id="comboCount">0</strong><span id="comboNotice" role="status"></span></div>
+    <small>正確 <b id="hitCount">0</b> <span>·</span> 失誤 <b id="missCount">0</b> <span>·</span> 完工 <b id="deliveryCount">0</b></small>
+  </aside>
   <div class="tray-label">工具投擲區 <small><b id="toolCount">4</b>/6</small><span>按住工具 · 往房間方向滑</span></div>
   <div id="visitorBubbles" aria-hidden="true"></div>
-  <footer><span>維修試玩 · 正確工具 ×3 · 完工 +2s</span><span>v0.06</span></footer>
+  <footer><span>維修試玩 · 正確工具 ×3 · 完工 +2s</span><span>v0.07</span></footer>
   <p class="status" id="status" aria-live="polite">看準物品，滑出對應工具</p>
   <section id="stageModal" class="stage-modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden>
     <div id="stageCard" class="stage-card">
@@ -36,11 +41,13 @@
         <div><span>加時</span><strong id="resultBonus">+0s</strong></div>
         <div><span>正確</span><strong id="resultCorrect">0</strong></div>
         <div><span>失誤</span><strong id="resultErrors">0</strong></div>
+        <div><span>延續連擊</span><strong id="resultCombo">0</strong></div>
+        <div><span>本局最高連擊</span><strong id="resultBestCombo">0</strong></div>
       </div>
       <button id="stageAction" type="button">開始修繕</button>
     </div>
   </section>
 </main>
-<script type="module" src="main.js?v=0.06.1"></script>
+<script type="module" src="main.js?v=0.07.0"></script>
 </body>
 </html>

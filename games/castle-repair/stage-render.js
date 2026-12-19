@@ -1,6 +1,6 @@
 import {rect} from './art.js';
 import {STAGES} from './layout.js';
-import {ROUND_DURATION,STAGE_STATE} from './stage-system.js?v=0.06.1';
+import {ROUND_DURATION,STAGE_STATE} from './stage-system.js?v=0.07.0';
 
 // Five small original pixel vignettes, each with a unique silhouette/palette.
 const PALETTES=[
@@ -46,9 +46,9 @@ export function createStageUI(root,session,onAction){
     reset();modal.hidden=false;card.dataset.mode='ready';find('#modalKicker').textContent='第 '+session.round+' 輪 · 第 '+(session.index+1)+' 關';find('#modalTitle').textContent=session.name;
     find('#modalDescription').textContent='30 秒內修繕物品，每件完工延長 2 秒。';find('#resultStats').hidden=true;button.textContent='開始修繕';button.focus({preventScroll:true});
   }
-  function results(){
+  function results(combo){
     reset();const s=session.lastResult;modal.hidden=false;card.dataset.mode='results';find('#modalKicker').textContent='第 '+s.round+' 輪 · 第 '+(s.index+1)+' 關';find('#modalTitle').textContent='時間到！';find('#modalDescription').textContent=s.name+' · 本關修繕紀錄';
-    find('#resultStats').hidden=false;find('#resultCorrect').textContent=s.correct;find('#resultErrors').textContent=s.wrong+s.unavailable+s.miss;find('#resultCompleted').textContent=s.completed;find('#resultBonus').textContent='+'+s.bonus+'s';
+    find('#resultStats').hidden=false;find('#resultCorrect').textContent=s.correct;find('#resultErrors').textContent=s.wrong+s.unavailable+s.miss;find('#resultCompleted').textContent=s.completed;find('#resultBonus').textContent='+'+s.bonus+'s';find('#resultCombo').textContent=String(combo?.current??0);find('#resultBestCombo').textContent=String(combo?.best??0);
     button.textContent=s.index===STAGES.length-1?'進入第 '+(s.round+1)+' 輪':'下一關';button.focus({preventScroll:true});
   }
   return {update,flash,reset,ready,results,hide(){modal.hidden=true;}};
