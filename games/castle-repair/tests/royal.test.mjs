@@ -10,3 +10,14 @@ test('royal catalog maps unique commissions to existing material and art',()=>{
 test('royal contract preserves existing special visitor bounds',()=>{
  assert.deepEqual(ROYAL_RULES,{chance:.08,maxActive:1,hits:3,timeBonus:2,completionMultiplier:2});
 });
+
+import {VisitorFlow,visitorSpeech} from '../visitors.js';
+test('royal metadata preserves stock-aware item identity and ordinary orders',()=>{
+ const item=ITEM_BY_ID.armor;
+ const flow=new VisitorFlow({random:()=>0,nextItem:()=>item});
+ flow.prime();
+ assert.ok(flow.visitors.every(v=>!v.commission));
+ const v=flow.spawn('forge');
+ assert.ok(v?.special);assert.equal(v.item,item);assert.equal(v.commission,commissionFor(item.id));
+ v.state='waiting';v.age=0;assert.match(visitorSpeech(v),/王室儀典胸甲/);
+});
