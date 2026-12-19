@@ -77,8 +77,8 @@ function syncWorkshopActions(){
  const ready=stage.state===STAGE_STATE.ready,results=stage.state===STAGE_STATE.results,shown=results&&scoreUI.complete&&!blessingUI.active;
  if(ready){
   const save=workshopUI.read.snapshot;
-  stageAction.disabled=workshopRun.busy||workshopUI.busy||workshopUI.active;
-  entryButton.disabled=workshopRun.busy||workshopRun.active;
+  stageAction.disabled=!isVisible()||workshopRun.busy||workshopUI.busy||workshopUI.active;
+  entryButton.disabled=!isVisible()||workshopRun.busy||workshopRun.active;
   stageAction.textContent=useUntracked()?'開始修繕（不記錄）':save?.activeRunId&&!workshopRun.active?'開始新局':'開始修繕';
   readyHint.textContent=readyError||(useUntracked()?(untrackedFallback?'永久存檔暫時無法寫入。':workshopMessage(workshopUI.read.status==='ok'?'lock-unavailable':workshopUI.read.status))+' 本局可不記錄遊玩。':save?.activeRunId&&!workshopRun.active?'前次遊戲未結束；開始新局會取代舊局，已結算代幣保留。':'工坊代幣 '+(save?.balance??0));
  }
@@ -249,7 +249,8 @@ function sync(){
   scoreUI.setVisible(tabActive&&!document.hidden);
   if(tabActive&&!document.hidden&&stage.state===STAGE_STATE.running){enableInput();if(!frame){last=0;frame=requestAnimationFrame(tick);}}
   else{input?.dispose();input=null;if(frame)cancelAnimationFrame(frame);frame=0;last=0;}
-  surface.dataset.running=String(!!frame);
+  surface.dataset.running=String(!!frame);surface.dataset.visible=String(isVisible());
+  if(stage.state===STAGE_STATE.ready)syncWorkshopActions();
   if(returnToWorkshop&&isVisible()&&stage.state===STAGE_STATE.ready){returnToWorkshop=false;try{history.replaceState(null,'',location.pathname+location.search);}catch{}workshopUI.open();}
 }
 window.addEventListener('message',e=>{if(e.source!==window.parent||e.origin!==location.origin||e.data?.type!=='castle-repair:visibility'||typeof e.data.active!=='boolean')return;tabActive=e.data.active;sync();});

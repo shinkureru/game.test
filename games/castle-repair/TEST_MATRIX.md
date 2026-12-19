@@ -48,3 +48,5 @@
 - Real hardware and exact audio provenance/audition remain unverified.
 
 - Full local Node regression: 120\/120 passed before remote browser acceptance.
+
+- First v0.15 browser run 50513906383: original pointer, blessings, special tool, and real two-page Web Locks passed; workshop mobile entry assertion failed before panel became visible. Gate ready action by parent visibility and wait actual panel in test; rerun required. Node regression 50513906371 success.

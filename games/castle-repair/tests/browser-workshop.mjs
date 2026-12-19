@@ -4,12 +4,12 @@ const browser=await chromium.launch(),base='http://127.0.0.1:8765/';
 const key='castle-repair.workshop.v1';
 async function scenario(mobile){
  const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1280,height:720},hasTouch:mobile,isMobile:mobile,reducedMotion:'reduce'});
- const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const page=await context.newPage();const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error(mobile?'mobile':'desktop','page error',e.message);});
  const action=l=>mobile?l.tap():l.click();
  await page.goto(mobile?base:base+'games/castle-repair/',{waitUntil:'domcontentloaded'});
  if(mobile)await action(page.locator('[data-tab="2"]'));
  const game=mobile?page.frameLocator('#castleFrame'):page,find=s=>game.locator(s);
- await find('#stageAction').waitFor({state:'visible'});
+ await find('#stageAction').waitFor({state:'visible'});await find('#surface[data-visible=true]').waitFor({state:'visible'});
  const frame=mobile?page.frames().find(f=>f.url().includes('/games/castle-repair/')):page.mainFrame();
  assert(frame);
  // Use production score and store modules to fund the cosmetic UI fixture.
@@ -26,7 +26,7 @@ async function scenario(mobile){
   const paid=await store.settle(run.runId,result);if(paid.credited!==20)throw Error('fixture payment');
   if((await store.endRun(run.runId)).status!=='ok')throw Error('fixture close');
  });
- await action(find('#workshopEntry'));assert.equal(await find('#workshopBalance').textContent(),'20');
+ await action(find('#workshopEntry'));await find('#workshopPanel').waitFor({state:'visible'});assert.equal(await find('#workshopBalance').textContent(),'20');
  await action(find('[data-item="forge-1"]'));assert.match(await find('#workshopStatus').textContent(),/確認使用 10/);
  await action(find('[data-item="forge-1"]'));await find('[data-item="forge-1"]').filter({hasText:/^裝備$/}).waitFor();
  assert.equal(await find('#workshopBalance').textContent(),'10');await action(find('[data-item="forge-1"]'));
