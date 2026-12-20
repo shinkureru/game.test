@@ -70,5 +70,5 @@ export function renderVisitors(c,flow,t,reduced,progress=()=>0,fx=null){
 
 export function createVisitorBubbles(container){
   const nodes=new Map();for(const r of ROOM_LAYOUT){const el=document.createElement('span');el.className='visitor-bubble';el.hidden=true;container.append(el);nodes.set(r.id,el);}
-  return flow=>{for(const r of ROOM_LAYOUT){const v=flow.get(r.id),el=nodes.get(r.id),line=v&&visitorSpeech(v);el.hidden=!line;if(line){if(el.textContent!==line)el.textContent=line;el.style.left=Math.round(Math.max(22,Math.min(182,v.x))*2)+'px';el.style.top=Math.round((v.y-27)*2)+'px';}}};
+  return flow=>{for(const r of ROOM_LAYOUT){const v=flow.get(r.id),el=nodes.get(r.id),line=v&&visitorSpeech(v);if(el.hidden===!!line)el.hidden=!line;if(line){if(el.textContent!==line)el.textContent=line;const x=Math.round(Math.max(22,Math.min(182,v.x))*2)+'px',y=Math.round((v.y-27)*2)+'px';if(el.style.left!==x)el.style.left=x;if(el.style.top!==y)el.style.top=y;}}};
 }

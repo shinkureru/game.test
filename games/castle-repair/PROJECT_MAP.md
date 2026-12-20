@@ -27,3 +27,5 @@ Run from root: node --test games/castle-repair/tests/NAME.test.mjs. Full: node -
 - tools/balance-sim.mjs / tests/balance.test.mjs — deterministic genuine-flight skill proxies, not human telemetry.
 - stage-system.js / stage-render.js — active countdown closing rush and display; keep simulation step unchanged.
 - workshop-reward.js — bounded post-20 diminishing return, independent of score; workshop-store retains exactly existing ownership/schema/locks.
+
+| Render cadence and diagnostics | render-budget.js, main.js | render-budget |

@@ -30,7 +30,7 @@ export function paintStage(canvas,index){
 const fmt=n=>{const s=Math.max(0,Math.ceil(n-1e-8));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');};
 export function createStageUI(root,session,onAction){
   const find=s=>root.querySelector(s),modal=find('#stageModal'),card=find('#stageCard'),button=find('#stageAction'),clock=find('#clockValue'),bar=find('#timeFill'),bonus=find('#timeBonus'),portrait=find('#portrait'),dots=[...root.querySelectorAll('.stage-index i')];
-  let lastStage='',bonusUntil=0;
+  let lastStage='',bonusUntil=0,lastWidth='';
   button.addEventListener('click',onAction);
   function update(t){
     const key=session.round+':'+session.index;
@@ -41,7 +41,7 @@ export function createStageUI(root,session,onAction){
       find('#clockCaption').textContent=session.closingRush?'收工 ×'+CLOSING_RUSH.rate:'關卡時間';
     }
     const value=fmt(session.remaining);if(clock.textContent!==value)clock.textContent=value;
-    const width=Math.min(100,session.remaining/ROUND_DURATION*100).toFixed(2)+'%';if(bar.style.width!==width)bar.style.width=width;
+    const width=Math.min(100,session.remaining/ROUND_DURATION*100).toFixed(2)+'%';if(lastWidth!==width){lastWidth=width;bar.style.width=width;}
     const urgent=String(session.state===STAGE_STATE.running&&session.remaining<=8);if(root.dataset.urgent!==urgent)root.dataset.urgent=urgent;
     const hideBonus=t>=bonusUntil;if(bonus.hidden!==hideBonus)bonus.hidden=hideBonus;
   }
