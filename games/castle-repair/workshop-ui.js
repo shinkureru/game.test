@@ -1,4 +1,4 @@
-import {renderJournal} from './journal-render.js?v=0.17.1';
+import {renderJournal} from './journal-render.js?v=0.17.2';
 import {renderCollection} from './achievement-render.js?v=0.16.3';
 import {WORKSHOP_TRACKS,WORKSHOP_ITEMS} from './workshop-catalog.js?v=0.15.1';
 import {drawWorkshopBanner} from './workshop-art.js?v=0.15.3';
