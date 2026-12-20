@@ -42,7 +42,7 @@ export function renderTools(ctx,physics,aim,effects,t,reduced,preview=()=>OUTCOM
   // Draw arriving objects at the tray's right opening, then the held object on top.
   ctx.save();ctx.beginPath();ctx.rect(TRAY.x+3,TRAY.y+21,TRAY.w-3,TRAY.h-24);ctx.clip();
   for(const b of physics.bodies){if(b.state==='held')continue;
-    const color=TOOL_CUES[b.type].color,hover=reduced?0:Math.round(Math.sin(t*3+b.id)*1),angle=reduced?0:Math.sin(b.angle)*.38;
+    const color=TOOL_CUES[b.type].color,hover=0,angle=b.angle;
     rect(ctx,b.x-8,b.y+10,16,2,'#101821');ctx.globalAlpha=.16;circle(ctx,b.x,b.y+hover,12,color,3);
     ctx.globalAlpha=.75;circle(ctx,b.x,b.y+hover,12,color);
     if(b.state==='entering'&&!reduced){for(let i=1;i<=5;i++){ctx.globalAlpha=(6-i)*.11;rect(ctx,b.x+i*5,b.y+hover-1,5,2,color);}}
