@@ -38,8 +38,9 @@ export function createLighting(){
  const cool=LIGHT_SOURCES.filter(l=>!l.warm),coolKernels=LIGHT_PALETTES.map(p=>kernel(p.cool,auraStops));
  const core=kernel([255,220,139],[[0,1],[.2,.88],[.52,.45],[1,0]]);
  const halo=kernel([250,98,24],[[0,.75],[.3,.65],[.65,.22],[1,0]]);
- let maskKey='';
- return (target,t,stageIndex=0)=>{
+ const glow=document.createElement('canvas');glow.width=WIDTH;glow.height=HEIGHT;const g=glow.getContext('2d');
+ let maskKey='',glowKey='';
+ return (target,t,stageIndex=0,quality='high')=>{
   const idx=stageIndex%LIGHT_PALETTES.length,p=LIGHT_PALETTES[idx]||LIGHT_PALETTES[0];
   const key=idx+':'+Math.floor(t*30);
   if(key!==maskKey){maskKey=key;
@@ -50,17 +51,23 @@ export function createLighting(){
   for(const l of cool)paint(c,mask,l,l.r,.60,l.stretch);
   c.globalAlpha=1;c.globalCompositeOperation='source-over';}
   target.drawImage(a,0,0);
-  target.save();target.beginPath();target.rect(0,75,WIDTH,340);target.clip();
-  target.globalCompositeOperation='screen';
-  for(const l of cool)paint(target,coolKernels[idx]||coolKernels[0],l,l.r,.13,l.stretch);
+  if(quality==='fast')return;
+  const cached=quality==='balanced',keyGlow=idx+':'+Math.floor(t*15);
+  if(!cached||glowKey!==keyGlow){
+  const dest=cached?g:target;
+  if(cached){g.clearRect(0,0,WIDTH,HEIGHT);glowKey=keyGlow;}
+  dest.save();dest.beginPath();dest.rect(0,75,WIDTH,340);dest.clip();
+  dest.globalCompositeOperation='screen';
+  for(const l of cool)paint(dest,coolKernels[idx]||coolKernels[0],l,l.r,.13,l.stretch);
   for(const l of warm){
     const f=lightFlicker(t,l.phase);
     // Amber pool, hot inner bloom, and reddish lower bounce.
-    paint(target,l.aura,l,l.r*(.88+f),.43+f,l.stretch);
-    paint(target,halo,{x:l.x,y:l.y+8},l.r*.60,.30+f,1.26);
-    paint(target,core,l,16*(1+f),.62+f);
+    paint(dest,l.aura,l,l.r*(.88+f),.43+f,l.stretch);
+    paint(dest,halo,{x:l.x,y:l.y+8},l.r*.60,.30+f,1.26);
+    paint(dest,core,l,16*(1+f),.62+f);
   }
-  target.restore();
+  dest.restore();}
+  if(cached){target.save();target.globalCompositeOperation='screen';target.drawImage(glow,0,0);target.restore();}
  };
 }
 

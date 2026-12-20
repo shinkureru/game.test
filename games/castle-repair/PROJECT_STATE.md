@@ -92,3 +92,6 @@ User reports severe lag after starting game 02 on iPhone 13 Pro Safari. Cache da
 
 ## v0.20.3 presentation cadence
 60Hz target render scheduler, simulation unchanged; rolling render FPS and CPU draw time (not GPU frame time), optional FPS toggle, ambient motion freezes after two slow windows and restores after five healthy windows. No persistence. Physical Safari validation pending. Prior v0.20.2 Node passed; browser pending at implementation. 
+
+## v0.20.4 Safari diagnostic candidate
+Physical iPhone 13 Pro feedback C: still severe lag. Three session-only quality modes, default balanced; high retains live screen passes, balanced caches screen glow at 15Hz, fast retains darkness mask but skips glow and ambient particles, disables CSS animations. FPS panel adds last-frame CPU segment timings, not GPU timing. No simulation changes. Sprite cache deferred pending profiling; physical device improvement unverified. CI pending.

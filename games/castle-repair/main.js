@@ -9,7 +9,7 @@ import {SPECIAL_TOOLS,ROYAL_SEAL_SCORE} from './special-tools.js?v=0.14.6';
 import {ROOM_LAYOUT,fitScale} from './layout.js?v=0.10.2';
 import {createExterior} from './exterior.js?v=0.12.6';
 import {makeBackdrop,torch,rect,drawTool} from './art.js?v=0.11.5';
-import {createLighting,TORCHES,renderAtmosphere} from './lighting.js?v=0.20.2';
+import {createLighting,TORCHES,renderAtmosphere} from './lighting.js?v=0.20.4';
 import {PHYSICS} from './tool-physics.js?v=0.14.4';
 import {createRepairLoop} from './repair-loop.js?v=0.18.0';
 import {bindSwipe} from './tool-input.js?v=0.12.2';
@@ -40,6 +40,10 @@ const embedded=window.parent!==window;
 let tabActive=!embedded,frame=0,last=0,elapsed=0,aim=null,effects=[],statusUntil=0;
 const budget=createRenderBudget();
 const perf=document.querySelector('#perfReadout');
+const qualityButton=document.querySelector('#qualityToggle'),qualityModes=['high','balanced','fast'],qualityNames=['高畫質','平衡','極速'];let qualityIndex=1;
+const timings={physics:0,world:0,visitors:0,light:0,tools:0,ui:0};
+function setQuality(){surface.dataset.quality=qualityModes[qualityIndex];qualityButton.textContent=qualityNames[qualityIndex];}
+qualityButton.addEventListener('click',()=>{qualityIndex=(qualityIndex+1)%3;setQuality();if(loop)render(elapsed);});setQuality();
 document.querySelector('#perfToggle').addEventListener('click',()=>{perf.hidden=!perf.hidden;document.querySelector('#perfToggle').setAttribute('aria-pressed',String(!perf.hidden));});
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const comboUI=createComboUI(surface,combo,()=>reduce.matches);
@@ -192,20 +196,25 @@ function fit(){
   surface.style.top=(visible?v.offsetTop+h/2:h/2)+'px';
 }
 function render(t){
-  ctx.drawImage(backdrop,0,0);const ambient=reduce.matches?0:t;
+  const quality=qualityModes[qualityIndex],fast=quality==='fast',quiet=reduce.matches||fast||budget.low;let mark=performance.now();
+  ctx.drawImage(backdrop,0,0);const ambient=quiet?0:t;
   exterior(ctx,ambient,stage.index,reduce.matches);
   const equipped=(workshopRun.active?workshopRun.beginResult?.snapshot:workshopUI.read.snapshot)?.equippedByTrack;
   for(const [i,r] of ROOM_LAYOUT.entries())drawWorkshopBanner(ctx,r.x+(i===1?56:12),r.y+5,ambient,i===0?0:1,equipped?.[r.id]);
+  timings.world=performance.now()-mark;mark=performance.now();
   renderVisitors(ctx,visitors,t,reduce.matches,id=>repairs.progress(id),repairFx);
-  light(ctx,ambient,stage.index);
-  renderAtmosphere(ctx,ambient,stage.index,reduce.matches||budget.low);
-  for(const [i,p] of TORCHES.entries()){torch(ctx,p.x,p.y,ambient,i*5);for(let n=0;n<4;n++){const phase=(ambient*.72+n*.24+i*.19)%1;ctx.globalAlpha=(1-phase)*.75;rect(ctx,p.x+Math.sin(phase*5+i+n)*4,p.y-5-phase*15,1,1,'#f7ba71');}ctx.globalAlpha=1;}
+  timings.visitors=performance.now()-mark;mark=performance.now();
+  light(ctx,ambient,stage.index,quality);
+  timings.light=performance.now()-mark;mark=performance.now();
+  if(!fast)renderAtmosphere(ctx,ambient,stage.index,quiet);
+  for(const [i,p] of TORCHES.entries()){torch(ctx,p.x,p.y,ambient,i*5);for(let n=0;n<(fast?0:4);n++){const phase=(ambient*.72+n*.24+i*.19)%1;ctx.globalAlpha=(1-phase)*.75;rect(ctx,p.x+Math.sin(phase*5+i+n)*4,p.y-5-phase*15,1,1,'#f7ba71');}ctx.globalAlpha=1;}
   const special=physics.bodies.find(b=>b.effect&&b.state!=='entering'),hint=special?SPECIAL_TOOLS[special.effect].name+' · '+SPECIAL_TOOLS[special.effect].hint:'輕觸即滑 · 500ms 超時取消';
   if(trayHint.textContent!==hint)trayHint.textContent=hint;
   const hintColor=special?SPECIAL_TOOLS[special.effect].color:'';
   if(trayHint.dataset.color!==hintColor){trayHint.dataset.color=hintColor;trayHint.style.color=hintColor;}
   renderTools(ctx,physics,aim,effects,t,reduce.matches,(roomId,type)=>repairs.preview(roomId,type));
   renderRepairEffects(ctx,repairFx,t,reduce.matches);
+  timings.tools=performance.now()-mark;mark=performance.now();
   showBubbles(visitors);
   comboUI.render(comboTime);
   const {fever}=loop;if(feverPanel.dataset.active!==String(fever.active))feverPanel.dataset.active=String(fever.active);
@@ -237,6 +246,7 @@ function render(t){
       if(label.dataset.visitor!==String(v.id))label.dataset.visitor=String(v.id);
     }
   }
+  timings.ui=performance.now()-mark;
 }
 function finishStage(){
   // Unresolved flights and held tools are abandoned, never counted as errors
@@ -253,18 +263,20 @@ function tick(now){
   let dt=last?Math.min((now-last)/1000,PHYSICS.maxFrame):0;last=now;
   // Advance both systems and the clock in lockstep. Only time inside the
   // deadline can produce a repair bonus; a last-moment completion extends it.
+  const physicsStart=performance.now();
   while(dt>1e-9&&stage.state===STAGE_STATE.running){
     const step=stage.slice(Math.min(dt,PHYSICS.step));if(step<=0)break;
     elapsed+=step;comboTime+=step;loop.advance(step);dt-=step;
     if(stage.advance(step,repairs.stats)){finishStage();break;}
   }
+  timings.physics=performance.now()-physicsStart;
   effects=activeImpacts(effects,elapsed);repairFx.advance(elapsed);
   if(statusUntil&&elapsed>=statusUntil&&!aim)say(IDLE);
   audio.urgency(stage.remaining,stage.clockRate);
   const count=String(physics.bodies.length);if(toolCount.textContent!==count)toolCount.textContent=count;
   if(budget.due(now)||stage.state!==STAGE_STATE.running){
     const began=performance.now();stageUI.update(elapsed);render(elapsed);surface.dataset.frames=String((Number(surface.dataset.frames)||0)+1);
-    const stats=budget.sample(now,performance.now()-began);if(stats&&!perf.hidden)perf.textContent=Math.round(stats.fps)+' FPS · '+stats.mean.toFixed(1)+' ms 繪製 · '+(stats.low?'節能':'標準');
+    const stats=budget.sample(now,performance.now()-began);if(stats&&!perf.hidden)perf.textContent=Math.round(stats.fps)+' FPS · '+stats.mean.toFixed(1)+' ms 繪製 · '+(stats.low?'節能':'標準')+' | '+Object.entries(timings).map(([k,v])=>k+':'+v.toFixed(1)).join(' ');
   }
   if(stage.state===STAGE_STATE.running)frame=requestAnimationFrame(tick);
 }
