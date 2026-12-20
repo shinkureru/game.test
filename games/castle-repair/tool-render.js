@@ -1,4 +1,5 @@
 import {SPECIAL_TOOLS} from './special-tools.js?v=0.14.6';
+import {BADGE_HALF,specialBadgeCenter} from './tool-badge.js';
 import {drawTool,rect} from './art.js?v=0.21-layout';
 import {ROOM_LAYOUT,TRAY,trayPolygon} from './layout.js?v=0.21-layout';
 import {OUTCOME} from './repair-system.js?v=0.14.6';
@@ -22,11 +23,11 @@ export function drawTargetHighlights(ctx,aim,preview,t,reduced){
 }
 // A small pixel badge, not a fifth material silhouette or a new hitbox.
 export function drawSpecialBadge(ctx,tool,t,reduced){
-  const effect=SPECIAL_TOOLS[tool.effect];if(!effect)return;
-  const x=Math.round(tool.x+8),y=Math.round(tool.y-10);
+  const center=specialBadgeCenter(tool);if(!center)return;
+  const {x,y}=center,effect=SPECIAL_TOOLS[tool.effect];
   ctx.save();ctx.globalAlpha=reduced?1:.82+.18*Math.sin(t*6);
   ctx.shadowColor=effect.color;ctx.shadowBlur=reduced?0:5;
-  rect(ctx,x-5,y-5,10,10,effect.color);ctx.shadowBlur=0;
+  rect(ctx,x-BADGE_HALF,y-BADGE_HALF,BADGE_HALF*2,BADGE_HALF*2,effect.color);ctx.shadowBlur=0;
   rect(ctx,x-4,y-4,8,8,'#172332');
   if(tool.effect==='precision'){rect(ctx,x-1,y-3,2,6,effect.color);rect(ctx,x-3,y-1,6,2,effect.color);}
   else if(tool.effect==='seal'){rect(ctx,x-3,y+1,6,2,effect.color);for(let i=0;i<3;i++)rect(ctx,x-3+i*2,y-3,1,4,effect.color);}

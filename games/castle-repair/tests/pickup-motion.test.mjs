@@ -36,3 +36,27 @@ test('incoming tools cannot be selected before entering the collision tray; a he
  p.noteRenderedPose();assert.equal(p.holdAt(140,370),a);p.step(PHYSICS.step);assert.equal(p.holdAt(b.x,b.y),null);assert.equal(p.held,a);
  p.cancel();assert.equal(p.held,null);
 });
+
+test('visible special badge selects its own moving tool without extending the surrounding hitbox',()=>{
+ const {p,add}=fixture(),a=add(140,370,'hammer');
+ const ordinary={...a};
+ a.effect='precision';const badge={x:152,y:356};
+ assert(pickupDistance(ordinary,badge.x,badge.y)>PICK_TOLERANCE.outline);
+ assert.equal(pickupDistance(a,badge.x,badge.y),0);
+ assert.equal(pickupDistance(a,153.5,355.5),pickupDistance(ordinary,153.5,355.5),'no extra invisible padding around badge');
+ p.noteRenderedPose();a.x=134;a.y=375;p.poseTime=.02;
+ assert.equal(p.holdAt(badge.x,badge.y),a,'actual drawn badge wins after collision motion');
+ p.cancel();
+ const f=fixture(),lower=f.add(140,370,'hammer'),upper=f.add(151,362,'needle');
+ lower.effect='seal';f.p.noteRenderedPose();
+ assert.equal(f.p.holdAt(150,360),upper,'a later visible sprite wins over a covered badge');
+});
+
+test('clipped badge pixels outside the chamfered tray cannot become a direct pick',()=>{
+ const {p,add}=fixture(),a=add(185,341,'hammer');
+ a.effect='supply';
+ const plain={...a,effect:null};
+ assert.equal(pickupDistance(a,193,327),pickupDistance(plain,193,327));
+ assert.equal(pickupDistance(a,193,332),0);
+ p.noteRenderedPose();assert.equal(p.holdAt(193,332),a);
+});

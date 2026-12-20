@@ -7,9 +7,9 @@ try{
  await page.goto('http://127.0.0.1:8765/games/castle-repair/',{waitUntil:'domcontentloaded'});
  // Playwright fixture drives the actual modules, not a production debug route.
  await page.evaluate(async()=>{
-  const {ToolPhysics,PHYSICS}=await import('./tool-physics.js?v=0.21-pick-motion');
+  const {ToolPhysics,PHYSICS}=await import('./tool-physics.js?v=0.21-pick-badge');
   const {bindSwipe}=await import('./tool-input.js?v=0.12.2');
-  const {renderTools}=await import('./tool-render.js?v=0.21-layout');
+  const {renderTools}=await import('./tool-render.js?v=0.21-pick-badge');
   const {makeBackdrop}=await import('./art.js?v=0.21-layout');
   const c=document.createElement('canvas');c.width=204;c.height=430;
   c.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:374px;height:788.333px;z-index:99999;image-rendering:pixelated;touch-action:none';

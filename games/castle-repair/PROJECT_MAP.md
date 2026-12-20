@@ -37,3 +37,4 @@ Run from root: node --test games/castle-repair/tests/NAME.test.mjs. Full: node -
 | NEXT reservations (isolated) | next-queue.js | next-queue |
 
 | Live NEXT | next-queue.js, next-ui.js, supply-director.js, tool-physics.js | next-live, next-queue, browser-workshop |
+| Visible special badge pickup geometry | tool-badge.js, tool-physics.js, tool-render.js | pickup-motion, special-tools, input |

@@ -5,8 +5,8 @@ import {VisitorFlow} from './visitors.js?v=0.21-layout';
 import {stageEventRule} from './stage-event-rules.js?v=0.18.0';
 import {FeverSystem} from './fever-system.js?v=0.13.1';
 import {RepairSystem} from './repair-system.js?v=0.14.6';
-import {ToolPhysics} from './tool-physics.js?v=0.21-pick-motion';
-import {SupplyDirector} from './supply-director.js?v=0.21-pick-motion';
+import {ToolPhysics} from './tool-physics.js?v=0.21-pick-badge';
+import {SupplyDirector} from './supply-director.js?v=0.21-pick-badge';
 
 // The same per-stage composition is used by browser gameplay and stress tests.
 // All actions are deterministic under an injected random generator and dt.

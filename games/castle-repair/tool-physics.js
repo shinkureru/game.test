@@ -1,4 +1,5 @@
 import {WIDTH,HEIGHT,ROOM_LAYOUT,TRAY,TOOLS} from './layout.js?v=0.21-layout';
+import {specialBadgeContains} from './tool-badge.js';
 
 // World units are 1/2 the logical screen pixels. Time is measured in seconds.
 // Tray physics has a fixed step; flight uses a swept segment to prevent tunnelling.
@@ -12,6 +13,9 @@ const lerp=(a,b,t)=>a+(b-a)*t;
 export const PICK_TOLERANCE=Object.freeze({outline:5,recentOutline:2,age:.075,travel:8,sample:.033});
 const PICK_SHAPES={hammer:[[-10,-8,10,1],[-3,-3,3,11]],needle:[[-8,-9,7,9],[-1,-10,8,11]],awl:[[-10,3,-1,10],[1,3,11,10],[-8,-10,8,4]],mallet:[[-11,-6,5,5],[2,-8,11,8]]};
 export function pickupDistance(b,x,y){
+  // The badge is painted above the tool, but clipped to the tray. Only its
+  // visible pixels count as a direct hit; no extra tolerance around it.
+  if(b.effect&&containsTrayCenter(x,y,0)&&specialBadgeContains(b,x,y))return 0;
   const a=b.angle||0,dx=x-b.x,dy=y-b.y,u=dx*Math.cos(a)+dy*Math.sin(a),v=-dx*Math.sin(a)+dy*Math.cos(a);
   const shapes=PICK_SHAPES[b.type];
   if(!shapes)return Math.max(0,Math.hypot(dx,dy)-PHYSICS.radius);
@@ -141,9 +145,9 @@ export class ToolPhysics{
   noteRenderedPose(){
     for(const b of this.bodies){
       if(b.state!=='tray')continue;
-      if(!b.shown){b.shown={type:b.type,x:b.x,y:b.y,angle:b.angle,time:this.poseTime};continue;}
+      if(!b.shown){b.shown={type:b.type,effect:b.effect,x:b.x,y:b.y,angle:b.angle,time:this.poseTime};continue;}
       if(!b.recent||this.poseTime-b.recent.time>=PICK_TOLERANCE.sample){
-        b.recent??={type:b.type};b.recent.x=b.shown.x;b.recent.y=b.shown.y;b.recent.angle=b.shown.angle;b.recent.time=b.shown.time;
+        b.recent??={type:b.type,effect:b.effect};b.recent.x=b.shown.x;b.recent.y=b.shown.y;b.recent.angle=b.shown.angle;b.recent.time=b.shown.time;
       }
       b.shown.x=b.x;b.shown.y=b.y;b.shown.angle=b.angle;b.shown.time=this.poseTime;
     }
