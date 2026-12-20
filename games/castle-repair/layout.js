@@ -5,6 +5,7 @@ export const ROOM_LAYOUT=Object.freeze([
   {id:'cloth',x:120,y:139,w:82,h:100,theme:'cloth',worker:{x:177,y:204},work:{x:151,y:205},light:{x:173,y:157,r:64,color:[255,187,107]},entry:{x:162,y:139},wait:{x:163,y:187},portal:{x:216,y:119}},
   {id:'wood',x:6,y:310,w:76,h:103,theme:'wood',worker:{x:63,y:375},work:{x:33,y:378},light:{x:28,y:340,r:68,color:[255,178,80]},entry:{x:43,y:310},wait:{x:43,y:363},portal:{x:-12,y:290}}
 ]);
+export const ROOM_MULTIPLIERS=Object.freeze({forge:1.1,cloth:1.2,wood:1});
 export const STAGES=Object.freeze([
   '王城晨間整備','騎士團緊急召集','暴雨中的歸途','城牆告急','血月最後防線'
 ]);
