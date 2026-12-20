@@ -58,6 +58,19 @@ async function scenario(mobile){
    return result;
   };
   const original=ToolPhysics.prototype.advance;ToolPhysics.prototype.advance=function(dt){window.workshopPhysics=this;return original.call(this,dt);};
+  // Read the actual animated DOM during genuine repairs; do not synthesize
+  // combo increments or replace animation methods.
+  const number=document.querySelector('#comboCount'),word=document.querySelector('.combo-word');
+  const probe={squash:false,stretch:false,ghost:false,wordStable:true,word:getComputedStyle(word).transform};
+  const observer=new MutationObserver(()=>{
+   const match=number.style.transform.match(/scale\(([^,]+),\s*([^\)]+)\)/);
+   if(match){const x=Number(match[1]),y=Number(match[2]);if(x>1.01&&y<.99)probe.squash=true;if(x<.99&&y>1.01)probe.stretch=true;}
+   const ghost=number.parentElement.querySelector('[aria-hidden=true]');
+   if(Number(ghost?.style.opacity)>.05)probe.ghost=true;
+   if(getComputedStyle(word).transform!==probe.word)probe.wordStable=false;
+  });
+  observer.observe(number.parentElement,{attributes:true,subtree:true,childList:true});
+  window.comboMotionProof=()=>{observer.disconnect();return probe;};
   window.workshopTarget=()=>{
    const p=window.workshopPhysics;if(!p||p.flights.length||p.held)return null;
    for(const r of p.rooms){
@@ -128,6 +141,12 @@ async function scenario(mobile){
   await page.waitForTimeout(350);
  }
  assert(Number(await find('#deliveryCount').textContent())>0,'genuine repair completed through gameplay');
+ // Let the final real hit animate before reading the test-only observation.
+ await page.waitForTimeout(380);
+ const motion=await frame.evaluate(()=>window.comboMotionProof());
+ assert(motion.wordStable,'COMBO text never animates');
+ if(mobile)assert(!motion.squash&&!motion.stretch&&!motion.ghost,'reduced motion suppresses jelly and afterimage');
+ else assert(motion.squash&&motion.stretch&&motion.ghost,'real combat increments animate number-only jelly and afterimage: '+JSON.stringify(motion));
  for(const path of ['pickup.wav','throw.wav','impact.wav','complete.mp3']){try{await frame.waitForFunction(path=>window.castleAudioProbe.events.some(e=>e.kind==='playing'&&e.src.endsWith('/audio/selected/'+path)),path,{timeout:6000});}catch(e){throw Error('Missing actual cue '+path+'; observed '+JSON.stringify(await frame.evaluate(()=>window.castleAudioProbe.events)),{cause:e});}}
 
  await find('#scorePanel').waitFor({state:'visible',timeout:65000});

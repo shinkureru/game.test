@@ -119,3 +119,23 @@ test('effects are bounded and reduced-motion draws static tiers without per-fram
   for(let tier=0;tier<=3;tier++){const a=render(5,tier,true),b=render(30,tier,true);assert.deepEqual(a,b);assert(a.length<400);}
   assert.notDeepEqual(render(5,3,false),render(6,3,false));assert(render(5,3,false).length<400);
 });
+
+test('each increment restarts the same centered jelly, ghost and flash; no queued bounce or motion under reduced preference',()=>{
+ const tracker=new ComboTracker();tracker.beginStage(1);
+ const nodes=new Map(),parent={style:{},insertBefore(node){this.ghost=node;}};
+ const context=new Proxy({},{get:()=>()=>{},set:()=>true});
+ const node=()=>({textContent:'',dataset:{},style:{setProperty(k,v){this[k]=v;},getPropertyValue(k){return this[k]||'';}},getContext:()=>context,parentElement:parent,cloneNode:()=>node(),removeAttribute(){},setAttribute(){}});
+ const root={querySelector:id=>{if(!nodes.has(id))nodes.set(id,node());return nodes.get(id);}};
+ let reduced=false;const ui=createComboUI(root,tracker,()=>reduced),number=root.querySelector('#comboCount');
+ ui.onEvent(tracker.record(1,e(1)),1);ui.render(1.0432);
+ assert.equal(number.style.transform,'scale(1.240,0.760)');assert.equal(number.style.transformOrigin,'center center');
+ assert(Number(parent.ghost.style.opacity)>0);assert.match(number.style.filter,/brightness/);
+ ui.render(1.1224);assert.equal(number.style.transform,'scale(0.840,1.320)');
+ // An increment within the previous animation must restart immediately.
+ ui.onEvent(tracker.record(1,e(2)),1.14);ui.render(1.14);
+ assert.equal(number.textContent,'2');assert.equal(number.style.transform,'scale(1.000,1.000)');
+ ui.render(1.1832);assert.equal(number.style.transform,'scale(1.240,0.760)');
+ ui.render(1.54);assert.equal(number.style.transform,'scale(1.000,1.000)');assert.equal(parent.ghost.style.opacity,'0');assert.equal(number.style.filter,'');
+ reduced=true;ui.onEvent(tracker.record(1,e(3)),1.55);ui.render(1.5932);
+ assert.equal(number.textContent,'3');assert.equal(number.style.transform,'scale(1.000,1.000)');assert.equal(parent.ghost.style.opacity,'0');assert.equal(number.style.filter,'');
+});

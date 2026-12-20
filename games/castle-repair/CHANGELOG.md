@@ -144,3 +144,7 @@ Physical iPhone Safari A/B both 60 FPS with music/effects off, versus 2–3 enab
 ## v0.21 UX R3
 - Distinguish actual NEXT reordering from already-correct/no-demand priority and emergency exchanges. Preserve original queue behavior.
 - Test empty-demand, head-already-correct, changed/unchanged reservations, and genuine special-tool flight feedback. 58 paired runtime rows identical.
+
+## v0.21 UX R4
+- Strengthen browser proof for badge-edge touch, genuine gameplay combo animation and large-number compact portrait geometry; explicitly test reduced motion and rapid restart.
+- Consolidate manual release checks in UX_021.md. Test/documentation only; no runtime balance, audio or storage changes.
