@@ -75,6 +75,19 @@ export function drawComboFX(c,t,tier,lastHit,milestone,lastBreak,reduced){
   }
   const hitAge=age(t,lastHit),upAge=age(t,milestone),breakAge=age(t,lastBreak);
   if(hitAge<.19&&!reduced){const a=(1-hitAge/.19)*.5;outline(c,1,1,w-2,h-2,theme.spark,a);}
+  // Bounded, transient hit effects; reuse the existing HUD canvas.
+  if(!reduced&&hitAge<.36){
+    const q=hitAge/.36,alpha=1-q;
+    const cx=25,cy=24;
+    c.globalAlpha=alpha*.65;c.strokeStyle=theme.spark;
+    c.beginPath();c.ellipse(cx,cy,5+q*29,4+q*19,0,0,Math.PI*2);c.stroke();
+    for(let i=0;i<(tier>=2?12:6);i++){
+      const a=i*2.39996,d=7+q*26;
+      c.globalAlpha=alpha*.85;
+      rect(c,cx+Math.cos(a)*d,cy+Math.sin(a)*d*.65,i%3===0?2:1,2,i%2?theme.spark:theme.edge);
+    }
+    c.globalAlpha=1;
+  }
   if(upAge<.92&&milestone.tier===tier){
     const q=upAge/.92;
     if(reduced)outline(c,1,1,w-2,h-2,theme.ink,.8);
@@ -100,6 +113,9 @@ export function createComboUI(root,tracker,reduced=()=>false){
   const panel=root.querySelector('#comboPanel'),number=root.querySelector('#comboCount'),best=root.querySelector('#comboBest'),notice=root.querySelector('#comboNotice');
   const canvas=root.querySelector('#comboFx'),c=canvas.getContext('2d');
   let hit=null,milestone=null,broken=null;
+  const ghost=number.cloneNode(false);ghost.removeAttribute('id');ghost.setAttribute('aria-hidden','true');
+  Object.assign(ghost.style,{position:'absolute',left:'0',top:'0',pointerEvents:'none',opacity:'0',transformOrigin:'center',font:'inherit',whiteSpace:'nowrap'});
+  number.parentElement.style.position='relative';number.parentElement.insertBefore(ghost,number);
   function onEvent(event,t){
     if(!event)return;
     if(event.kind==='hit'||event.kind==='tier-up'){
@@ -128,6 +144,17 @@ export function createComboUI(root,tracker,reduced=()=>false){
     if(number.style.transform!==transform)number.style.transform=transform;
     if(number.style.transformOrigin!=='center center')number.style.transformOrigin='center center';
     number.style.setProperty('--combo-glow',lowMotion?'7px':(5+tier*3+wave(t*6)*5)+'px');
+    const active=!lowMotion&&hitAge<.33;
+    if(active){
+      const q=hitAge/.33;
+      setText(ghost,count);
+      ghost.style.font=getComputedStyle(number).font;
+      ghost.style.color=COLORS[tier].ink;
+      ghost.style.opacity=String((1-q)*.48);
+      ghost.style.transform='scale('+(1+q*.55)+')';
+    }else if(ghost.style.opacity!=='0')ghost.style.opacity='0';
+    const flash=!lowMotion&&hitAge<.16?'brightness('+(1+(1-hitAge/.16)*.65)+')':'';
+    if(number.style.filter!==flash)number.style.filter=flash;
     setText(notice,tierActive?'突破 '+milestone.threshold:breakAge<.55?'連擊中斷':'');
     panel.dataset.broken=String(breakAge<.55);
     drawComboFX(c,t,tier,hit,milestone,broken,lowMotion);
