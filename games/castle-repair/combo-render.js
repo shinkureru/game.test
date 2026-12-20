@@ -114,11 +114,19 @@ export function createComboUI(root,tracker,reduced=()=>false){
     setText(number,count);setText(best,String(tracker.best));panel.dataset.tier=String(tier);
     const lowMotion=reduced(),hitAge=age(t,hit),upAge=age(t,milestone),breakAge=age(t,broken);
     const tierActive=milestone&&milestone.tier===tier&&upAge<.92;
-    const impact=lowMotion?0:Math.max(0,1-hitAge/.22)*.13+(tierActive?Math.max(0,1-upAge/.6)*.17:0);
-    const pulse=lowMotion||!tier?0:Math.sin(t*4)*.025*tier/3;
+    const frames=[[0,1,1],[.0432,1.24,.76],[.1224,.84,1.32],[.2016,1.12,.91],[.2808,.96,1.06],[.36,1,1]];
+    let sx=1,sy=1;
+    if(!lowMotion&&hitAge<.36){
+      for(let i=1;i<frames.length;i++){
+        const a=frames[i-1],b=frames[i];
+        if(hitAge<=b[0]){const q=(hitAge-a[0])/(b[0]-a[0]);sx=a[1]+(b[1]-a[1])*q;sy=a[2]+(b[2]-a[2])*q;break;}
+      }
+    }
     const baseSize=Math.min(44,Math.floor(115/(Math.max(2,count.length)*.64)));
     number.style.setProperty('--combo-size',baseSize+'px');
-    number.style.setProperty('--combo-scale',String(1+impact+pulse));
+    const transform=`scale(${sx.toFixed(3)},${sy.toFixed(3)})`;
+    if(number.style.transform!==transform)number.style.transform=transform;
+    if(number.style.transformOrigin!=='center center')number.style.transformOrigin='center center';
     number.style.setProperty('--combo-glow',lowMotion?'7px':(5+tier*3+wave(t*6)*5)+'px');
     setText(notice,tierActive?'突破 '+milestone.threshold:breakAge<.55?'連擊中斷':'');
     panel.dataset.broken=String(breakAge<.55);
