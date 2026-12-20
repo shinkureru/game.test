@@ -219,3 +219,7 @@
 .collection-state{font-size:11px;color:#9da9ab;text-align:right;font-weight:700}
 .collection-item[data-owned=true] .collection-state{color:#f3cf84}
 #achievementSummary{font-size:11px;line-height:1.35;color:#f0cb85;margin:4px 0;text-align:center;overflow-wrap:anywhere}
+
+#workshopTabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+.journal-entry{padding:8px;background:#101c24;border:1px solid #465255;min-width:0}
+.journal-entry strong,.journal-entry small{display:block;overflow-wrap:anywhere}.journal-entry strong{font-size:14px;color:#e0c58e}.journal-entry small{font-size:12px;line-height:1.5;color:#b2c0bd;margin-top:4px}
