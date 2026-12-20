@@ -83,3 +83,6 @@ Event entrance uses isolated DOM presenter, pointer-transparent CSS animation an
 - R1 85082953f6bc252181fe15207cc942ab58f30214 regression 50563966495 passed. Browser 50563966546 passed resized/fresh compact bounds; manually inspected both 320×568 screenshots from artifact 17339749773: top, bottom and labels visible. Workshop native audio check exposed intermittent result-track overlap (timer measured from play request, not actual clip end).
 - R2 listens for actual end-cue completion before starting result music; stale events cancelled, hidden/muted reveal stopped, bounded 5s failure watchdog stops clip before release. Browser verifies native playing → ended → result playing and expected fallback duration. No new audio bytes, no numerical or game-01 changes.
 - Final exact-head CI remains required; do not treat pending or previous-head tests as final evidence.
+
+## v0.20.1 presentation polish
+- Base PR #24 exact 01a14a7143811f47e55a6c6f7aa154f47819dda8; remote regression 50564564711 and browser 50564564739 passed. Ready instructions clarify swipe, three hits and active closing rush. HUD avoids redundant urgent/bonus writes and rounds timebar to 0.01%. No simulation, storage or audio changes. Exact-head CI pending; physical device, human tuning and two source holds remain. No merge/deploy.

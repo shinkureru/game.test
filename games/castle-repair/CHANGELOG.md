@@ -87,3 +87,8 @@
 - 608s max → 95.43s sample; all 15 novice rows unchanged. No new sound assets or new mechanics outside clock pressure.
 - v0.20.0-r1: fix mobile visible viewport placement discovered through screenshot inspection, add full viewport bounds and fresh compact screenshot checks. No balance changes.
 - v0.20.0-r2: sequence result music from native reveal cue completion instead of elapsed time since play request; stop on failure/timeout, remove obsolete observers. Strengthen real browser audio ordering test. No balance or asset changes.
+
+## v0.20.1
+- Clarify ready-screen swipe instructions and closing rush timing.
+- Avoid redundant HUD attribute writes; quantize visual timebar only.
+- Preserve all gameplay and persistence; update cache/version.
