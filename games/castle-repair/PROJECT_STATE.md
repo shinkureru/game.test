@@ -105,3 +105,5 @@ Physical iPhone Safari A/B both 60 FPS with music/effects off, versus 2–3 enab
 R1: exact initial regression passed; browser failed at old HTML media-only short-cue assertion after genuine repair. Observe actual AudioBufferSourceNode.start and ended via test-only decoder/source instrumentation, retain native BGM checks. Voice saturation is not a decode error and must not change selected asset. CI pending.
 
 R2: R1 regression passed but short-cue browser assertion still timed out. Await pending context resume before starting decoded cue; suspended context no longer triggers asset fallback. Warm six common clips on first gesture; retain bounded voices. Test records decoded source before returning buffer and reports missing cue and observed events. No assertion removed. CI pending.
+
+R3: R2 browser log shows native BGM only, missing pickup.wav. Correct default fetch receiver (Window rather than BufferAudio instance) and test fetch wrapper receiver. This is a concrete possible illegal-invocation failure; actual playback still gated by CI. No playback assertion removed.

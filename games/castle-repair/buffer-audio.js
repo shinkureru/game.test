@@ -1,6 +1,6 @@
 // Shared decoded short clips; no HTML media elements for gameplay SFX.
 export class BufferAudio {
- constructor({context,fetcher=globalThis.fetch,maxVoices=8}={}){
+ constructor({context,fetcher=(...args)=>globalThis.fetch(...args),maxVoices=8}={}){
   this.context=context;this.fetcher=fetcher;this.maxVoices=maxVoices;this.cache=new Map();this.active=new Set();
  }
  unlock(){if(this.context.state!=='running')this.resumePending=Promise.resolve(this.context.resume()).catch(()=>{});}
