@@ -33,5 +33,5 @@ export function createRepairLoop({difficulty={},stageOrdinal=1,blessings=BASE_EF
   if(specialTools)specialDirector=new SpecialToolDirector({random,flow:visitors,physics});
   const baseInterval=physics.spawnInterval;
   visitors.prime();
-  return {visitors,repairs,physics,director,fever,specialDirector,eventRule,close(){closed=true;repairs.close();physics.cancel();physics.flights.length=0;},advance(dt){if(closed)return;fever.advance(dt);physics.spawnInterval=fever.interval(baseInterval);visitors.advance(dt);physics.advance(dt);director.advance(dt);}};
+  return {visitors,repairs,physics,director,fever,specialDirector,eventRule,close(){closed=true;repairs.close();physics.cancel();physics.flights.length=0;},advance(dt,profile){if(closed)return;let t=profile?performance.now():0;const mark=key=>{if(profile){const n=performance.now();profile[key]+=n-t;t=n;}};fever.advance(dt);physics.spawnInterval=fever.interval(baseInterval);mark('fever');visitors.advance(dt);mark('npc');physics.advance(dt);mark('collision');director.advance(dt);mark('supply');}};
 }
