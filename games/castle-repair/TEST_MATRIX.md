@@ -84,3 +84,7 @@
 
 ### v0.20.0-r1
 Original browser label geometry passed but screenshot showed clipped top after emulated resize; do not count as visual acceptance. R1 asserts entire portrait in viewport after same resizing, fresh 320×568 mobile page and screenshot, plus normal regression. Record actual final exact-head result and inspected artifact in PR.
+
+### v0.20.0-r2
+- R1 compact screenshot review passed (fresh and resized artifact 17339749773); full R1 browser failed the native result-audio order assertion.
+- R2 targeted audio includes delayed decode, real end, hidden/mute, stale callback, media error and bounded watchdog. Browser must observe native end cue playing and ended before result track playing, with expected media duration. Final exact-head evidence in PR #24.

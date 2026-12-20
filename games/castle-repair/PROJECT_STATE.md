@@ -78,3 +78,8 @@ Event entrance uses isolated DOM presenter, pointer-transparent CSS animation an
 
 ## v0.20.0-r1 viewport acceptance
 - Initial 5755b251cc2309c69ede296953d940e053c04937 regression 50563497703 passed; full browser 50563497759 and artifact 17339963807 produced. Manual screenshot found top clipped on mobile resize despite relative label test. R1 fixes fixed portrait placement against visible viewport at ordinary zoom, strengthens resize and fresh 320×568 acceptance; no numerical changes. Exact R1 CI/visual review required in PR #24 before acceptance.
+
+## v0.20.0-r2 native reveal acceptance
+- R1 85082953f6bc252181fe15207cc942ab58f30214 regression 50563966495 passed. Browser 50563966546 passed resized/fresh compact bounds; manually inspected both 320×568 screenshots from artifact 17339749773: top, bottom and labels visible. Workshop native audio check exposed intermittent result-track overlap (timer measured from play request, not actual clip end).
+- R2 listens for actual end-cue completion before starting result music; stale events cancelled, hidden/muted reveal stopped, bounded 5s failure watchdog stops clip before release. Browser verifies native playing → ended → result playing and expected fallback duration. No new audio bytes, no numerical or game-01 changes.
+- Final exact-head CI remains required; do not treat pending or previous-head tests as final evidence.

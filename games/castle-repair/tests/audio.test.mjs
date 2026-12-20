@@ -82,7 +82,7 @@ test('result reveal cue precedes music, cancelled on next stage or paused when h
  const audio=new CastleAudio({makeAudio,now:()=>time,schedule:(fn,ms)=>{assert.equal(ms,RESULT_REVEAL_DELAY_MS);timer=fn;return 1},unschedule:()=>{timer=null}});
  audio.setState(true,true);audio.unlock();audio.beginResults(true);
  assert(audio.bgm.paused&&audio.resultMusic.paused);assert(clips.some(c=>c.src.endsWith('/end.ogg')&&!c.paused));
- audio.setState(false,false,true);const fire=timer;timer=null;fire();assert(audio.resultMusic.paused);
+ const fire=timer;audio.setState(false,false,true);assert.equal(timer,null);fire();assert(audio.resultMusic.paused);
  audio.setState(true,false,true);assert(!audio.resultMusic.paused);
  time+=200;audio.beginResults(true);assert(timer);audio.stageStart();assert.equal(timer,null);assert(audio.resultMusic.paused);
 });
@@ -116,4 +116,30 @@ test('closing-rush countdown uses shorter sample playback only for accelerated t
  advance();audio.urgency(3.9,1.75);const fast=clips.filter(c=>c.src.endsWith('/tick.mp3')).find(c=>c!==first&&c.plays);
  assert.equal(fast.playbackRate,1.85);assert(AUDIO_DURATION_MS.tick/fast.playbackRate<=1000/1.75);
  audio.stageStart();audio.urgency(4.9);assert.equal(first.playbackRate,1);
+});
+
+test('native reveal waits for actual end, detaches obsolete listeners and stops failed or timed-out media',()=>{
+ let time=100,timer=null;const clips=[];
+ const makeAudio=src=>{
+  const listeners=new Map();
+  const el={src,paused:true,ended:false,currentTime:0,play(){this.paused=false;return Promise.resolve()},pause(){this.paused=true},
+   addEventListener(kind,fn){if(!listeners.has(kind))listeners.set(kind,new Set());listeners.get(kind).add(fn)},
+   removeEventListener(kind,fn){listeners.get(kind)?.delete(fn)},
+   emit(kind){for(const fn of [...(listeners.get(kind)??[])])fn()},
+   count(kind){return listeners.get(kind)?.size??0}};
+  clips.push(el);return el;
+ };
+ const audio=new CastleAudio({makeAudio,now:()=>time,schedule:(fn,ms)=>{assert(ms>=5000);timer=fn;return 1},unschedule:()=>{timer=null}});
+ audio.setState(true,true);audio.unlock();audio.beginResults(true);
+ const end=clips.find(c=>c.src.endsWith('/end.ogg')&&!c.paused),obsolete=timer;
+ assert(end);assert.equal(end.count('ended'),1);assert(audio.resultMusic.paused);
+ time+=RESULT_REVEAL_DELAY_MS+100;assert(audio.resultMusic.paused,'decode delay must not release music');
+ end.paused=true;end.ended=true;end.emit('ended');
+ assert(!audio.resultMusic.paused);assert.equal(end.count('ended'),0);assert.equal(timer,null);
+ audio.stageStart();audio.setState(true,true);obsolete();assert(audio.resultMusic.paused);
+ time+=200;audio.beginResults(true);const failed=clips.find(c=>c.src.endsWith('/end.ogg')&&!c.paused);failed.emit('error');
+ assert(failed.paused);assert(!audio.resultMusic.paused);assert.equal(failed.count('ended'),0);
+ audio.stageStart();audio.setState(true,true);time+=200;audio.beginResults(true);
+ const stalled=clips.find(c=>c.src.endsWith('/end.ogg')&&!c.paused);timer();
+ assert(stalled.paused);assert(!audio.resultMusic.paused);assert.equal(stalled.count('ended'),0);
 });
