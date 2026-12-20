@@ -1,4 +1,4 @@
-import {BufferAudio} from './buffer-audio.js?v=0.20.6-r1';
+import {BufferAudio} from './buffer-audio.js?v=0.20.6-r2';
 // Local prerecorded assets only; manifest and hashes in audio/manifest.json.
 import {AUDIO_PATHS,AUDIO_FALLBACKS,AUDIO_DURATION_MS} from "./audio-catalog.js?v=0.19.0";
 const SFX=Object.freeze({
@@ -47,7 +47,7 @@ export class CastleAudio {
       }));
     }
   }
-  unlock(){this.unlocked=true;if(this.effects)this.bufferAudio?.unlock();this.syncMusic();}
+  unlock(){this.unlocked=true;if(this.effects&&this.bufferAudio){this.bufferAudio.unlock();if(!this.warmed){this.warmed=true;for(const cue of ['pickup','throw','impact','complete','end','ui'])this.bufferAudio.warm(this.pool.get(cue)[0].src);}}this.syncMusic();}
   syncMusic(){
     if(this.unlocked&&this.visible&&this.running&&!this.results&&this.music){if(this.bgm.paused)start(this.bgm);}
     else safe(()=>this.bgm.pause());
