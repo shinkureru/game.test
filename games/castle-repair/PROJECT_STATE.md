@@ -46,3 +46,6 @@ Full local Node 128/128; actual v0.15.4 store read/write refuses schema 2, retai
 
 ## v0.17.2 journal
 Draft PR #21: read-only journal catalog, fifth workshop tab, eight original pixel emblems. No storage or gameplay changes. CI and visual acceptance pending. Next event entrance presentation, regression and handoff. Inherited release gates remain.
+
+## v0.17.4
+Event entrance uses isolated DOM presenter, pointer-transparent CSS animation and reduced-motion fallback; cleared on preparation/results. Added lifecycle test. CI pending; no gameplay or storage changes.
