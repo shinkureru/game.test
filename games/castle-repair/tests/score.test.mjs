@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ScoreBook,scoreStage,gradeFor,nextGrade,GRADES} from '../score-system.js';
+import {ScoreBook,scoreStage,gradeFor,nextGrade,GRADES,BALANCED_BEST_SCORE_KEY} from '../score-system.js';
 import {ComboTracker} from '../combo-system.js';
 import {TallyPlayback,sampleTally,TALLY_END,IMPACT_AT} from '../score-timeline.js';
 import {createScoreUI,paintGradeFX} from '../score-render.js';
@@ -84,4 +84,13 @@ test('grade effects are clipped, bounded, and static after impact, including SS'
   const s=score(25,8,0);let draws=0;const ctx=new Proxy({},{get:()=>()=>{draws++},set:()=>true});
   paintGradeFX(ctx,sampleTally(s,IMPACT_AT+.1),'SS');assert(draws>20&&draws<50);
   draws=0;paintGradeFX(ctx,sampleTally(s,TALLY_END,true),'SS');assert.equal(draws,1);
+});
+
+
+test('balanced ruleset has independent personal best and retains legacy record byte for byte',()=>{
+ const legacy='castle-repair.arcade-specials.best.v1',original='{"total":390410,"rank":"SS","accuracy":100}';
+ const data=new Map([[legacy,original]]),storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
+ const book=new ScoreBook({storage,recordKey:BALANCED_BEST_SCORE_KEY});assert.equal(book.best,null);
+ assert(book.record(stage(),combo()).isBest);assert.equal(data.get(legacy),original);
+ const restored=new ScoreBook({storage,recordKey:BALANCED_BEST_SCORE_KEY});assert.equal(restored.best.total,book.best.total);
 });

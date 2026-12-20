@@ -21,3 +21,9 @@
 Run from root: node --test games/castle-repair/tests/NAME.test.mjs. Full: node --test games/castle-repair/tests/*.test.mjs.
 | Journal / event entrance | journal-catalog.js, journal-art.js, journal-render.js, event-entrance.js | journal, event-entrance, browser-journal, browser-blessings |
 | Stage event gameplay | stage-event-rules.js, repair-loop.js, visitors.js, event-entrance.js, journal-render.js | stage-event-rules, supply, event-entrance, browser-blessings, browser-journal |
+
+## v0.20 release balance
+- BALANCE.md — current measurable balance contract, baseline/candidate data, remaining gates.
+- tools/balance-sim.mjs / tests/balance.test.mjs — deterministic genuine-flight skill proxies, not human telemetry.
+- stage-system.js / stage-render.js — active countdown closing rush and display; keep simulation step unchanged.
+- workshop-reward.js — bounded post-20 diminishing return, independent of score; workshop-store retains exactly existing ownership/schema/locks.

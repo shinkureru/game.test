@@ -25,7 +25,7 @@ test('catalog has immutable three cosmetic tracks and stable unique sequential i
  assert(Object.isFrozen(WORKSHOP_ITEMS)&&WORKSHOP_ITEMS.every(Object.isFrozen));assert.equal(workshopItem('__proto__'),null);
 });
 test('reward caps, zero result, royal subset and genuine repair-pip validation',()=>{
- assert.equal(workshopReward(score(1,0,0)),0);assert.equal(workshopReward(score(1,100,20)),24);assert.equal(workshopReward(score(1,5,1)),7);
+ assert.equal(workshopReward(score(1,0,0)),0);assert.equal(workshopReward(score(1,100,20)),28);assert.equal(workshopReward(score(1,5,1)),7);
  for(const bad of [{token:0},{completed:-1},{completed:1.5},{completed:1000},{royalCompleted:21},{specialCompleted:1},{precisionPips:5},{correct:0},{correct:Infinity}])assert.equal(workshopReward({...score(),...bad}),null,JSON.stringify(bad));
  assert.equal(workshopReward({...score(1,1,0),correct:2,precisionPips:1}),1);
  assert.equal(workshopReward({...score(1,1,0),correct:2,precisionPips:0}),null);
@@ -184,4 +184,14 @@ test('balance cap does not suppress first achievement; cosmetic transactions pre
  const paid=await store.settle(1,score(2,1,0));assert.equal(paid.credited,0);assert.deepEqual(paid.newAchievementIds,['first-repair']);
  const closed=await store.endRun(1);const bought=await store.purchase('forge-1',closed.snapshot.revision);const equipped=await store.equip('forge','forge-1',bought.snapshot.revision);
  assert.deepEqual(equipped.snapshot.achievementIds,['first-repair']);
+});
+
+
+test('closing-rush work earns diminishing bonus while old reward and ownership remain intact',async()=>{
+ for(const [completed,expected] of [[0,0],[19,19],[20,20],[24,20],[25,21],[29,21],[30,22],[39,23],[40,24],[100,24]])assert.equal(workshopReward(score(1,completed,0)),expected);
+ const {store}=setup();const r=await store.beginRun(0,null);
+ const first=await store.settle(r.runId,score(1,40,2));assert.equal(first.credited,28);
+ const old=first.snapshot;assert.equal((await store.settle(r.runId,score(1,100,10))).status,'already-settled');assert.deepEqual(store.read().snapshot,old);
+ const next=await store.settle(r.runId,score(2,5,0));assert.equal(next.snapshot.balance,33);
+ assert.equal(next.snapshot.schemaVersion,2);assert.deepEqual(next.snapshot.unlockIds,old.unlockIds);
 });

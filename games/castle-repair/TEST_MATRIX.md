@@ -74,3 +74,17 @@
 - [ ] Remote Chromium exact candidate: decode all 11 asset streams, genuine BGM after gesture, mobile parent-tab pause/resume, real swipes produce pickup/throw/impact/completion, actual end cue precedes result music, no selected asset error; existing full browser acceptance preserved. Record exact-head evidence in PR.
 - [ ] Physical iOS Safari / Android Chrome unlock, background/foreground and repeat swipe playback; human check BGM/SFX mix and result delay.
 - [ ] Grade 787907 exact license and end 856038 upstream provenance verified, or fresh user-approved alternatives. No production release until all outstanding gates are accepted.
+
+## v0.20.0 balance
+- [x] Paired seeded 58-case actual swept-flight matrix; 15 novice cases identical, regular median 79.43s, max expert 95.43s; bounded queues, inventory, FEVER, grade and reward.
+- [x] Targeted 52/52: active-time clock boundary and partial deadlines, exact awards and frame-rate independence, accelerated sampled countdown, diminishing rewards/atomic duplicate protection, old best bytes and new reload.
+- [x] Full local Node regression: 143/143; existing 100 + 24 + 24 full-stage stress cases terminate (special/all-effects max 95.44s, zero errors).
+- [ ] Exact-head CI: actual desktop/mobile gameplay and separate renderer-only 320×568 closing-rush fixture, actual audio, storage and existing browser regression. Note fixture is not an end-to-end 60-second human run.
+- [ ] Human skill, economy and physical-device mix/audio/provenance gates as before.
+
+### v0.20.0-r1
+Original browser label geometry passed but screenshot showed clipped top after emulated resize; do not count as visual acceptance. R1 asserts entire portrait in viewport after same resizing, fresh 320×568 mobile page and screenshot, plus normal regression. Record actual final exact-head result and inspected artifact in PR.
+
+### v0.20.0-r2
+- R1 compact screenshot review passed (fresh and resized artifact 17339749773); full R1 browser failed the native result-audio order assertion.
+- R2 targeted audio includes delayed decode, real end, hidden/mute, stale callback, media error and bounded watchdog. Browser must observe native end cue playing and ended before result track playing, with expected media duration. Final exact-head evidence in PR #24.

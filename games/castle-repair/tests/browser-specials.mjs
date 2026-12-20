@@ -39,13 +39,56 @@ try{
   await page.evaluate(effect=>{const {p,draw}=window.specialProbe;for(const b of p.bodies)delete b.effect;p.bodies.find(b=>b.state==='tray').effect=effect;draw();},effect);
   await page.screenshot({path:'/tmp/castle-special-'+effect+'.png'});
  }
+ // A renderer-only fixture uses the production clock math at 320x568.
+ // Genuine full-stage timing is covered by the seeded live-flight simulations.
+ await page.evaluate(async()=>{
+  window.specialProbe.binding.dispose();window.specialProbe.canvas.remove();
+  const {StageSession}=await import('./stage-system.js?v=0.20.0');
+  const {createStageUI}=await import('./stage-render.js?v=0.20.0');
+  const s=new StageSession();s.start();for(let i=1;i<=20;i++)s.award(i);
+  const ui=createStageUI(document.querySelector('#surface'),s,()=>{});
+  ui.hide();s.advance(59.75,{});ui.update(s.elapsed);
+  window.rushFixture={s,ui};
+ });
+ await page.setViewportSize({width:320,height:568});
+ await page.waitForFunction(()=>{
+   const b=document.querySelector('#surface').getBoundingClientRect(),v=visualViewport;
+   const left=v?.offsetLeft??0,top=v?.offsetTop??0,w=v?.width??innerWidth,h=v?.height??innerHeight;
+   return Math.abs(innerWidth-320)<=1&&Math.abs(innerHeight-568)<=2&&Math.abs(b.width/b.height-408/860)<.01&&
+    b.left>=left-1&&b.top>=top-1&&b.right<=left+w+1&&b.bottom<=top+h+1&&
+    document.querySelector('#clockCaption').textContent==='關卡時間';
+ },{},{timeout:10000});
+ await page.evaluate(()=>{
+  const {s,ui}=window.rushFixture;s.advance(.5,{});ui.update(s.elapsed);
+ });
+ assert.equal(await page.locator('#surface').getAttribute('data-closing-rush'),'true');
+ assert.equal(await page.locator('#clockCaption').textContent(),'收工 ×1.75');
+ assert.equal(await page.locator('#clockValue').textContent(),'00:10');
+ const label=await page.locator('#clockCaption').boundingBox(),clock=await page.locator('.clock').boundingBox(),header=await page.locator('.stage').boundingBox();
+ assert(label&&clock&&header);
+ assert(label.x>=clock.x-.5&&label.x+label.width<=header.x+header.width+.5,'rush label fits compact mobile clock');
+ await page.screenshot({animations:'disabled',path:'/tmp/castle-special-closing-rush-resized.png'});
+ const compact=await browser.newPage({viewport:{width:320,height:568},isMobile:true,hasTouch:true,deviceScaleFactor:1});
+ const compactErrors=[];compact.on('pageerror',e=>compactErrors.push(e.message));
+ await compact.goto('http://127.0.0.1:8765/games/castle-repair/',{waitUntil:'networkidle'});
+ await compact.evaluate(async()=>{
+  const {StageSession}=await import('./stage-system.js?v=0.20.0');
+  const {createStageUI}=await import('./stage-render.js?v=0.20.0');
+  const s=new StageSession();s.start();for(let i=1;i<=20;i++)s.award(i);
+  s.advance(60.25,{});const ui=createStageUI(document.querySelector('#surface'),s,()=>{});ui.hide();ui.update(s.elapsed);
+ });
+ const compactSurface=await compact.locator('#surface').boundingBox(),compactHeader=await compact.locator('.stage').boundingBox(),compactCaption=await compact.locator('#clockCaption').boundingBox();
+ assert(compactSurface&&compactHeader&&compactCaption&&compactSurface.y>=-.5&&compactSurface.x>=-.5&&compactSurface.y+compactSurface.height<=568.5&&compactSurface.x+compactSurface.width<=320.5);
+ assert(compactCaption.y>=compactHeader.y-.5&&compactCaption.y+compactCaption.height<=compactHeader.y+compactHeader.height+.5);
+ assert.equal(await compact.locator('#clockCaption').textContent(),'收工 ×1.75');assert.deepEqual(compactErrors,[]);
+ await compact.screenshot({animations:'disabled',path:'/tmp/castle-special-closing-rush.png'});await compact.close();
+ await page.setViewportSize({width:390,height:844});
  // Exercise the actual score renderer with a valid sealed special-effect score.
  await page.evaluate(async()=>{
-   window.specialProbe.binding.dispose();window.specialProbe.canvas.remove();
    const {ScoreBook}=await import('./score-system.js?v=0.14.6');
    const {createScoreUI}=await import('./score-render.js?v=0.14.6');
-   const {StageSession}=await import('./stage-system.js?v=0.14.4');
-   const {createStageUI}=await import('./stage-render.js?v=0.13.1');
+   const {StageSession}=await import('./stage-system.js?v=0.20.0');
+   const {createStageUI}=await import('./stage-render.js?v=0.20.0');
    const session=new StageSession();session.start();session.award(1);session.award(2);
    session.advance(34,{correct:5,completed:2,wrong:0,unavailable:0,miss:0,specialCompleted:1,royalCompleted:1,royalSeals:1,precisionPips:1,supplyTokens:1});
    const stageUI=createStageUI(document.querySelector('#surface'),session,()=>{});stageUI.results();stageUI.update(34);

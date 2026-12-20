@@ -1,6 +1,6 @@
 import {WORKSHOP_TRACKS,WORKSHOP_ITEMS,workshopItem,workshopTrack} from './workshop-catalog.js?v=0.15.1';
 import {ACHIEVEMENTS,eligibleAchievements} from './achievement-catalog.js?v=0.16.2';
-import {workshopReward} from './workshop-reward.js?v=0.15.1';
+import {workshopReward} from './workshop-reward.js?v=0.20.0';
 
 export const WORKSHOP_KEY='castle-repair.workshop.v1';
 export const WORKSHOP_LOCK='castle-repair.workshop.write.v1';

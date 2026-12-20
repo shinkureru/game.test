@@ -15,7 +15,7 @@ const start=el=>{try{Promise.resolve(el.play()).catch(()=>{});}catch{}};
 const stop=el=>{safe(()=>el.pause());safe(()=>{el.currentTime=0;});};
 export class CastleAudio {
   constructor({makeAudio=src=>new Audio(src),storage,now=()=>performance.now(),schedule=(fn,ms)=>setTimeout(fn,ms),unschedule=id=>clearTimeout(id)}={}){
-    this.storage=storage??safe(()=>globalThis.localStorage);this.now=now;this.schedule=schedule;this.unschedule=unschedule;this.resultReady=true;this.resultTimer=null;this.resultGeneration=0;
+    this.storage=storage??safe(()=>globalThis.localStorage);this.now=now;this.schedule=schedule;this.unschedule=unschedule;this.resultReady=true;this.resultTimer=null;this.resultCleanup=null;this.resultGeneration=0;
     const prefs=safe(()=>JSON.parse(this.storage?.getItem(key)||'{}'))||{};
     this.music=prefs.music!==false;this.effects=prefs.effects!==false;
     this.unlocked=false;this.visible=false;this.running=false;this.results=false;this.last=new Map();this.pool=new Map();this.clock=new Set();this.duckUntil=0;
@@ -53,12 +53,16 @@ export class CastleAudio {
   resetDuck(){this.duckUntil=0;this.bgm.volume=BGM_VOLUME;}
   setState(visible,running,results=false){
     this.visible=!!visible;this.running=!!running;this.results=!!results;
-    if(!visible){this.stopEffects();this.resetDuck();}
+    if(!visible){
+      this.stopEffects();this.resetDuck();
+      if(this.results&&!this.resultReady){this.cancelReveal();this.resultReady=true;}
+    }
     this.syncMusic();
   }
   stopEffects(except=null){for(const [cue,pool] of this.pool)if(cue!==except)for(const el of pool)stop(el);}
   cancelReveal(){
     this.resultGeneration++;
+    if(this.resultCleanup){this.resultCleanup();this.resultCleanup=null;}
     if(this.resultTimer!==null){this.unschedule(this.resultTimer);this.resultTimer=null;}
   }
   toggle(channel){
@@ -73,23 +77,33 @@ export class CastleAudio {
   beginResults(visible){
     this.cancelReveal();this.stopEffects();this.resetDuck();stop(this.resultMusic);
     this.resultReady=false;this.setState(visible,false,true);
-    const played=this.play('end');
-    if(!played){this.resultReady=true;this.syncMusic();return;}
-    // Use the actual active reveal clip length, not a guessed fixed delay.
-    // A generation fence also rejects an already queued obsolete callback.
     const generation=this.resultGeneration;
-    this.resultTimer=this.schedule(()=>{
-      if(generation!==this.resultGeneration||!this.results)return;
-      this.resultTimer=null;this.resultReady=true;this.syncMusic();
-    },RESULT_REVEAL_DELAY_MS);
+    const active=()=>generation===this.resultGeneration&&this.results;
+    const finish=()=>{
+      if(!active())return;
+      this.cancelReveal();this.resultReady=true;this.syncMusic();
+    };
+    // Observe the selected element before requesting playback. Decode/autoplay
+    // latency is not part of the audible reveal. If media cannot end normally,
+    // a bounded watchdog stops it before releasing the results music.
+    const played=this.play('end',1,el=>{
+      const abort=()=>{if(active()){stop(el);finish();}};
+      if(typeof el.addEventListener==='function'&&typeof el.removeEventListener==='function'){
+        el.addEventListener('ended',finish);
+        el.addEventListener('error',abort);
+        this.resultCleanup=()=>{el.removeEventListener('ended',finish);el.removeEventListener('error',abort);};
+        this.resultTimer=this.schedule(abort,Math.max(5000,RESULT_REVEAL_DELAY_MS+2500));
+      }else this.resultTimer=this.schedule(abort,RESULT_REVEAL_DELAY_MS);
+    });
+    if(!played)finish();
   }
   stageStart(){this.cancelReveal();this.resultReady=true;stop(this.resultMusic);this.results=false;this.clock.clear();this.last.clear();this.resetDuck();this.stopEffects('ui');this.syncMusic();}
-  play(cue,rateScale=1){
+  play(cue,rateScale=1,onSelected){
     if(!this.unlocked||!this.visible||!this.effects||!this.pool.has(cue))return false;
     const now=this.now();if(now-(this.last.get(cue)??-Infinity)<65)return false;
     const pool=this.pool.get(cue),el=pool.find(a=>a.paused||a.ended);
     if(!el)return false;
-    this.last.set(cue,now);safe(()=>{el.currentTime=0;el.playbackRate=SFX[cue][1]*Math.max(.75,Math.min(1.3,rateScale));});start(el);
+    this.last.set(cue,now);safe(()=>{el.currentTime=0;el.playbackRate=SFX[cue][1]*Math.max(.75,Math.min(cue==='tick'?1.85:1.3,rateScale));});onSelected?.(el);start(el);
     if(this.running&&!this.results&&DUCK_MS[cue]){
       this.duckUntil=Math.max(this.duckUntil,now+DUCK_MS[cue]);this.bgm.volume=DUCK_VOLUME;
     }
@@ -110,9 +124,9 @@ export class CastleAudio {
     if(event.kind==='landed')this.play('drop');
     if(event.kind==='collected'&&!event.abandoned)this.play('pickup');
   }
-  urgency(remaining){
+  urgency(remaining,clockRate=1){
     if(this.duckUntil){const left=this.duckUntil-this.now();this.bgm.volume=DUCK_VOLUME+(BGM_VOLUME-DUCK_VOLUME)*Math.max(0,Math.min(1,1-left/300));if(left<=0)this.resetDuck();}
     const seconds=Math.ceil(remaining);
-    if(this.running&&!this.results&&seconds>=1&&seconds<=5&&!this.clock.has(seconds)){this.clock.add(seconds);this.play('tick');}
+    if(this.running&&!this.results&&seconds>=1&&seconds<=5&&!this.clock.has(seconds)){this.clock.add(seconds);this.play('tick',clockRate>1?Math.min(1.85,clockRate*1.06):1);}
   }
 }

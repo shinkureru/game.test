@@ -80,3 +80,10 @@
 - Recovered supplied RAR; verified and vendored 11 CC0 selections as compact local MP3/WAV with exact per-file asset manifest and source/converted hashes. Superseded Five Armies with Fun Little Happy Song. Held two unverified sources separately; retain licensed fallback.
 - Audio catalog maps selected sources with one-time local fallback on load failure. Music/results remain exclusive; short bounded ducking for complete, special, FEVER and tier cues; successful completed commission plays the reward rather than layering a redundant material effect. Reset/pause/mute fences and results replay timer prevent stale playback.
 - Local 12/12 audio tests; full 137/137 regression. Native Chromium playback/decoder acceptance added. No gameplay, storage or first-game changes; only root iframe cache version changed.
+
+## v0.20.0 — balance
+- Reproducible 58-case real-flight skill matrix; closing rush after 60 active seconds accelerates countdown ×1.75 without changing normal 30s, +2 per commission, refill/arrival or physics. Mobile header and ready text identify rush; countdown clip accelerates only during rush.
+- Diminishing workshop bonuses after 20 completions (cap four extra), all old prices and save contracts unchanged. Separate versioned personal best avoids comparing short stages to old long stages, retains legacy record.
+- 608s max → 95.43s sample; all 15 novice rows unchanged. No new sound assets or new mechanics outside clock pressure.
+- v0.20.0-r1: fix mobile visible viewport placement discovered through screenshot inspection, add full viewport bounds and fresh compact screenshot checks. No balance changes.
+- v0.20.0-r2: sequence result music from native reveal cue completion instead of elapsed time since play request; stop on failure/timeout, remove obsolete observers. Strengthen real browser audio ordering test. No balance or asset changes.

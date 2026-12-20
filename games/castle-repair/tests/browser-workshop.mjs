@@ -9,7 +9,7 @@ async function scenario(mobile){
   const Native=window.Audio;window.castleAudioProbe={elements:[],events:[]};
   window.Audio=new Proxy(Native,{construct(target,args){
    const el=Reflect.construct(target,args);window.castleAudioProbe.elements.push(el);
-   for(const kind of ['play','playing','pause','ended','error'])el.addEventListener(kind,()=>window.castleAudioProbe.events.push({kind,src:el.currentSrc||el.src,at:performance.now()}));
+   for(const kind of ['play','playing','pause','ended','error'])el.addEventListener(kind,()=>window.castleAudioProbe.events.push({kind,src:el.currentSrc||el.src,at:performance.now(),duration:el.duration}));
    return el;
   }});
  });
@@ -110,9 +110,9 @@ async function scenario(mobile){
  const after=await frame.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);assert(after.balance>before.balance);assert.equal(after.lastSettledStageOrdinal,1);assert(after.achievementIds.includes('first-repair'));
  await find('#achievementSummary').filter({hasText:/新成就 · 初試身手/}).waitFor({state:'visible'});
  await frame.waitForFunction(()=>window.castleAudioProbe.elements.some(a=>a.currentSrc.endsWith('/audio/selected/results.mp3')&&!a.paused&&a.currentTime>.05),{},{timeout:10000});
- const tracks=await frame.evaluate(()=>window.castleAudioProbe.events.filter(e=>e.kind==='playing'&&(e.src.endsWith('/audio/rush/end.ogg')||e.src.endsWith('/audio/selected/results.mp3'))));
- const end=tracks.find(e=>e.src.endsWith('/audio/rush/end.ogg')),resultMusic=tracks.find(e=>e.src.endsWith('/audio/selected/results.mp3'));
- assert(end&&resultMusic&&resultMusic.at-end.at>=1650,'actual end cue precedes selected results track');
+ const tracks=await frame.evaluate(()=>window.castleAudioProbe.events.filter(e=>['playing','ended'].includes(e.kind)&&(e.src.endsWith('/audio/rush/end.ogg')||e.src.endsWith('/audio/selected/results.mp3'))));
+ const end=tracks.find(e=>e.kind==='playing'&&e.src.endsWith('/audio/rush/end.ogg')),ended=tracks.find(e=>e.kind==='ended'&&e.src.endsWith('/audio/rush/end.ogg')),resultMusic=tracks.find(e=>e.kind==='playing'&&e.src.endsWith('/audio/selected/results.mp3'));
+ assert(end&&ended&&resultMusic&&ended.at>=end.at&&resultMusic.at>=ended.at&&Math.abs(ended.duration-1.758)<.1,'native end cue must finish before selected results track: '+JSON.stringify(tracks));
  assert.equal(await frame.evaluate(()=>window.castleAudioProbe.elements.some(a=>a.currentSrc.endsWith('/audio/selected/music.mp3')&&!a.paused)),false);
  assert.deepEqual(await frame.evaluate(()=>window.castleAudioProbe.events.filter(e=>e.kind==='error'&&e.src.includes('/audio/selected/'))),[]);
 

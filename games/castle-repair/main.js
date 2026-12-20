@@ -1,6 +1,6 @@
 import {showEventEntrance,clearEventEntrance} from './event-entrance.js?v=0.18.1';
 import {stageEventLabel,stageEventKicker,achievementSummary} from './event-presentation.js?v=0.16.3';
-import {WORKSHOP_KEY,WorkshopStore} from './workshop-store.js?v=0.16.2';
+import {WORKSHOP_KEY,WorkshopStore} from './workshop-store.js?v=0.20.0';
 import {WorkshopRun} from './workshop-run.js?v=0.15.2';
 import {createWorkshopUI,workshopMessage} from './workshop-ui.js?v=0.18.0';
 import {drawWorkshopBanner} from './workshop-art.js?v=0.15.3';
@@ -20,17 +20,17 @@ import {OUTCOME} from './repair-system.js?v=0.14.6';
 import {ROOM_STATES} from './visitors.js?v=0.14.4';
 import {renderVisitors,createVisitorBubbles} from './visitor-render.js?v=0.14.5';
 import {RepairEffects,renderRepairEffects} from './repair-effects.js?v=0.11.4';
-import {StageSession,STAGE_STATE} from './stage-system.js?v=0.14.4';
-import {createStageUI} from './stage-render.js?v=0.13.1';
+import {StageSession,STAGE_STATE} from './stage-system.js?v=0.20.0';
+import {createStageUI} from './stage-render.js?v=0.20.0';
 import {ComboTracker} from './combo-system.js?v=0.12.7';
 import {createComboUI} from './combo-render.js?v=0.07.0';
-import {CastleAudio} from './audio-system.js?v=0.19.0';
-import {ScoreBook} from './score-system.js?v=0.14.6';
-import {createScoreUI} from './score-render.js?v=0.15.2';
+import {CastleAudio} from './audio-system.js?v=0.20.0-r2';
+import {ScoreBook,BALANCED_BEST_SCORE_KEY} from './score-system.js?v=0.20.0';
+import {createScoreUI} from './score-render.js?v=0.20.0';
 import {BlessingRun} from './blessing-system.js?v=0.13.0';
 import {createBlessingUI} from './blessing-render.js?v=0.13.2';
 const audio=new CastleAudio(),blessings=new BlessingRun();
-const stage=new StageSession(),combo=new ComboTracker(),scores=new ScoreBook({recordKey:'castle-repair.arcade-specials.best.v1'});
+const stage=new StageSession(),combo=new ComboTracker(),scores=new ScoreBook({recordKey:BALANCED_BEST_SCORE_KEY});
 const surface=document.querySelector('#surface');
 const canvas=document.querySelector('#world'),ctx=canvas.getContext('2d',{alpha:false});
 ctx.imageSmoothingEnabled=false;
@@ -175,7 +175,18 @@ function enableInput(){
     if(next&&!aim)audio.play('pickup');aim=next;if(next){const effect=SPECIAL_TOOLS[next.tool.effect];say(effect?effect.name+' '+TOOL_NAMES[next.tool.type]+' · '+effect.hint:TOOL_NAMES[next.tool.type]+' · 立即滑出');}else if(!statusUntil)say(IDLE);
   },onLaunch:()=>{audio.play('throw');say('工具飛行中…',.8);},onCancel:()=>say(IDLE)});
 }
-function fit(){input?.cancel();surface.style.setProperty('--fit',String(fitScale(innerWidth,innerHeight)));}
+function fit(){
+  input?.cancel();
+  // Mobile browser resizing can temporarily pan the visual viewport.
+  // Position the fixed portrait at its visible center, while preserving
+  // deliberate browser pinch zoom (do not counter-scale user zoom).
+  const v=window.visualViewport,visible=v&&Math.abs(v.scale-1)<.025;
+  const w=visible?v.width:innerWidth,h=visible?v.height:innerHeight;
+  if(!(w>0&&h>0))return;
+  surface.style.setProperty('--fit',String(fitScale(w,h)));
+  surface.style.left=(visible?v.offsetLeft+w/2:w/2)+'px';
+  surface.style.top=(visible?v.offsetTop+h/2:h/2)+'px';
+}
 function render(t){
   ctx.drawImage(backdrop,0,0);const ambient=reduce.matches?0:t;
   exterior(ctx,ambient,stage.index,reduce.matches);
@@ -244,7 +255,7 @@ function tick(now){
   }
   effects=activeImpacts(effects,elapsed);repairFx.advance(elapsed);
   if(statusUntil&&elapsed>=statusUntil&&!aim)say(IDLE);
-  audio.urgency(stage.remaining);
+  audio.urgency(stage.remaining,stage.clockRate);
   const count=String(physics.bodies.length);if(toolCount.textContent!==count)toolCount.textContent=count;
   stageUI.update(elapsed);render(elapsed);surface.dataset.frames=String((Number(surface.dataset.frames)||0)+1);
   if(stage.state===STAGE_STATE.running)frame=requestAnimationFrame(tick);
@@ -259,6 +270,6 @@ function sync(){
   if(returnToWorkshop&&isVisible()&&stage.state===STAGE_STATE.ready){returnToWorkshop=false;try{history.replaceState(null,'',location.pathname+location.search);}catch{}workshopUI.open();}
 }
 window.addEventListener('message',e=>{if(e.source!==window.parent||e.origin!==location.origin||e.data?.type!=='castle-repair:visibility'||typeof e.data.active!=='boolean')return;tabActive=e.data.active;sync();});
-window.addEventListener('resize',fit);window.addEventListener('blur',()=>input?.cancel());document.addEventListener('visibilitychange',sync);
+window.addEventListener('resize',fit);window.visualViewport?.addEventListener('resize',fit);window.visualViewport?.addEventListener('scroll',fit);window.addEventListener('blur',()=>input?.cancel());document.addEventListener('visibilitychange',sync);
 window.addEventListener('storage',e=>{if(e.key===WORKSHOP_KEY||e.key===null){if(stage.state===STAGE_STATE.ready){readyError='';workshopUI.refresh();}}});
 fit();blessingUI.update(blessings);prepareStage();stageUI.ready();syncWorkshopActions();sync();
