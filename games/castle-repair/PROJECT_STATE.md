@@ -89,3 +89,6 @@ Event entrance uses isolated DOM presenter, pointer-transparent CSS animation an
 
 ## v0.20.2 mobile performance candidate
 User reports severe lag after starting game 02 on iPhone 13 Pro Safari. Cache darkness mask at 30 Hz active time; retain live screen blend over moving sprites. Guard repeated HUD/bubble writes, quantize patience display to 0.5%, cache timer width independently of CSS serialization. No physics, scoring, storage, audio or game 01 changes. CI pending; physical Safari FPS unmeasured. Next: profile render cadence and adaptive quality only after regression.
+
+## v0.20.3 presentation cadence
+60Hz target render scheduler, simulation unchanged; rolling render FPS and CPU draw time (not GPU frame time), optional FPS toggle, ambient motion freezes after two slow windows and restores after five healthy windows. No persistence. Physical Safari validation pending. Prior v0.20.2 Node passed; browser pending at implementation. 

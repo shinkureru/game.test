@@ -1,3 +1,4 @@
+import {createRenderBudget} from './render-budget.js?v=0.20.3';
 import {showEventEntrance,clearEventEntrance} from './event-entrance.js?v=0.18.1';
 import {stageEventLabel,stageEventKicker,achievementSummary} from './event-presentation.js?v=0.16.3';
 import {WORKSHOP_KEY,WorkshopStore} from './workshop-store.js?v=0.20.0';
@@ -37,6 +38,9 @@ ctx.imageSmoothingEnabled=false;
 const backdrop=makeBackdrop(),light=createLighting(),exterior=createExterior();
 const embedded=window.parent!==window;
 let tabActive=!embedded,frame=0,last=0,elapsed=0,aim=null,effects=[],statusUntil=0;
+const budget=createRenderBudget();
+const perf=document.querySelector('#perfReadout');
+document.querySelector('#perfToggle').addEventListener('click',()=>{perf.hidden=!perf.hidden;document.querySelector('#perfToggle').setAttribute('aria-pressed',String(!perf.hidden));});
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const comboUI=createComboUI(surface,combo,()=>reduce.matches);
 const scoreUI=createScoreUI(surface,{onComplete:()=>syncWorkshopActions(),reduced:()=>reduce.matches,onCue:(cue,rank)=>{
@@ -194,7 +198,7 @@ function render(t){
   for(const [i,r] of ROOM_LAYOUT.entries())drawWorkshopBanner(ctx,r.x+(i===1?56:12),r.y+5,ambient,i===0?0:1,equipped?.[r.id]);
   renderVisitors(ctx,visitors,t,reduce.matches,id=>repairs.progress(id),repairFx);
   light(ctx,ambient,stage.index);
-  renderAtmosphere(ctx,ambient,stage.index,reduce.matches);
+  renderAtmosphere(ctx,ambient,stage.index,reduce.matches||budget.low);
   for(const [i,p] of TORCHES.entries()){torch(ctx,p.x,p.y,ambient,i*5);for(let n=0;n<4;n++){const phase=(ambient*.72+n*.24+i*.19)%1;ctx.globalAlpha=(1-phase)*.75;rect(ctx,p.x+Math.sin(phase*5+i+n)*4,p.y-5-phase*15,1,1,'#f7ba71');}ctx.globalAlpha=1;}
   const special=physics.bodies.find(b=>b.effect&&b.state!=='entering'),hint=special?SPECIAL_TOOLS[special.effect].name+' · '+SPECIAL_TOOLS[special.effect].hint:'輕觸即滑 · 500ms 超時取消';
   if(trayHint.textContent!==hint)trayHint.textContent=hint;
@@ -258,13 +262,16 @@ function tick(now){
   if(statusUntil&&elapsed>=statusUntil&&!aim)say(IDLE);
   audio.urgency(stage.remaining,stage.clockRate);
   const count=String(physics.bodies.length);if(toolCount.textContent!==count)toolCount.textContent=count;
-  stageUI.update(elapsed);render(elapsed);surface.dataset.frames=String((Number(surface.dataset.frames)||0)+1);
+  if(budget.due(now)||stage.state!==STAGE_STATE.running){
+    const began=performance.now();stageUI.update(elapsed);render(elapsed);surface.dataset.frames=String((Number(surface.dataset.frames)||0)+1);
+    const stats=budget.sample(now,performance.now()-began);if(stats&&!perf.hidden)perf.textContent=Math.round(stats.fps)+' FPS · '+stats.mean.toFixed(1)+' ms 繪製 · '+(stats.low?'節能':'標準');
+  }
   if(stage.state===STAGE_STATE.running)frame=requestAnimationFrame(tick);
 }
 function sync(){
   audio.setState(tabActive&&!document.hidden,stage.state===STAGE_STATE.running,stage.state===STAGE_STATE.results);
   scoreUI.setVisible(tabActive&&!document.hidden);
-  if(tabActive&&!document.hidden&&stage.state===STAGE_STATE.running){enableInput();if(!frame){last=0;frame=requestAnimationFrame(tick);}}
+  if(tabActive&&!document.hidden&&stage.state===STAGE_STATE.running){enableInput();if(!frame){last=0;budget.reset();frame=requestAnimationFrame(tick);}}
   else{input?.dispose();input=null;if(frame)cancelAnimationFrame(frame);frame=0;last=0;}
   surface.dataset.running=String(!!frame);surface.dataset.visible=String(isVisible());
   if(stage.state===STAGE_STATE.ready)syncWorkshopActions();
