@@ -9,6 +9,7 @@ export const PHYSICS=Object.freeze({maxTools:6,spawnInterval:.8,step:1/120,maxFr
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
 // Approximate visible sprite silhouettes in local rotated coordinates.
+export const PICK_TOLERANCE=Object.freeze({outline:5,recentOutline:2,age:.075,travel:8,sample:.033});
 const PICK_SHAPES={hammer:[[-10,-8,10,1],[-3,-3,3,11]],needle:[[-8,-9,7,9],[-1,-10,8,11]],awl:[[-10,3,-1,10],[1,3,11,10],[-8,-10,8,4]],mallet:[[-11,-6,5,5],[2,-8,11,8]]};
 export function pickupDistance(b,x,y){
   const a=b.angle||0,dx=x-b.x,dy=y-b.y,u=dx*Math.cos(a)+dy*Math.sin(a),v=-dx*Math.sin(a)+dy*Math.cos(a);
@@ -105,7 +106,7 @@ export class ToolPhysics{
     this.reset();
   }
   reset(){
-    this.bodies=[];this.flights=[];this.held=null;this.spawnClock=0;this.accumulator=0;this.bag=[];
+    this.bodies=[];this.flights=[];this.held=null;this.spawnClock=0;this.accumulator=0;this.bag=[];this.poseTime=0;
     const slots=[[134,357,-.6],[172,357,.55],[134,389,.55],[172,389,-.6]];
     TOOLS.forEach((type,i)=>{const [x,y,angle]=slots[i];this.bodies.push(this.makeBody(type,x,y,angle,'tray'));});
   }
@@ -135,10 +136,42 @@ export class ToolPhysics{
     if(!incoming){this.bodies.splice(index,0,old);return null;}
     return {old,incoming};
   }
+  // Record what the player actually saw, not an extrapolated hit box.
+  // Two reusable samples per tool; no allocation per physics step or full scan.
+  noteRenderedPose(){
+    for(const b of this.bodies){
+      if(b.state!=='tray')continue;
+      if(!b.shown){b.shown={type:b.type,x:b.x,y:b.y,angle:b.angle,time:this.poseTime};continue;}
+      if(!b.recent||this.poseTime-b.recent.time>=PICK_TOLERANCE.sample){
+        b.recent??={type:b.type};b.recent.x=b.shown.x;b.recent.y=b.shown.y;b.recent.angle=b.shown.angle;b.recent.time=b.shown.time;
+      }
+      b.shown.x=b.x;b.shown.y=b.y;b.shown.angle=b.angle;b.shown.time=this.poseTime;
+    }
+  }
+  validPose(b,pose){
+    return pose&&this.poseTime-pose.time<=PICK_TOLERANCE.age+1e-8&&Math.hypot(b.x-pose.x,b.y-pose.y)<=PICK_TOLERANCE.travel;
+  }
   holdAt(x,y){
-    if(this.held)return null;let best=null,d=Infinity;
-    for(let i=this.bodies.length-1;i>=0;i--){const b=this.bodies[i];if(b.state!=='tray')continue;const dist=pickupDistance(b,x,y);if(dist<=5&&dist<d){best=b;d=dist;if(d===0)break;}}
-    if(!best)return null;best.state='held';best.vx=best.vy=best.spin=0;this.held=best;return best;
+    if(this.held||!Number.isFinite(x)||!Number.isFinite(y))return null;
+    let visible=null,direct=null,best=null,d=Infinity,recent=null,rd=Infinity,second=Infinity;
+    // Reverse draw order resolves an exact overlap in favor of the top sprite.
+    for(let i=this.bodies.length-1;i>=0;i--){
+      const b=this.bodies[i];if(b.state!=='tray')continue;
+      const now=pickupDistance(b,x,y),shown=this.validPose(b,b.shown)?pickupDistance(b.shown,x,y):Infinity;
+      if(shown===0){visible=b;break;}
+      if(now===0&&!direct)direct=b;
+      const near=Math.min(now,shown);
+      if(near<=PICK_TOLERANCE.outline&&near<d){best=b;d=near;}
+      // Old poses never override a current visible or near-outline hit.
+      if(this.validPose(b,b.recent)){
+        const old=pickupDistance(b.recent,x,y);
+        if(old<rd){second=rd;rd=old;recent=b;}else if(old<second)second=old;
+      }
+    }
+    const selected=visible??direct??best??(rd<=PICK_TOLERANCE.recentOutline&&second-rd>=1?recent:null);
+    if(!selected)return null;
+    selected.state='held';selected.vx=selected.vy=selected.spin=0;
+    selected.shown=selected.recent=null;this.held=selected;return selected;
   }
   release(dx,dy,speed){
     const b=this.held;if(!b)return null;this.held=null;let v=flightVelocity(dx,dy,speed);
@@ -155,6 +188,7 @@ export class ToolPhysics{
     while(this.accumulator+1e-10>=PHYSICS.step){this.accumulator-=PHYSICS.step;this.step(PHYSICS.step);}
   }
   step(dt){
+    this.poseTime+=dt;
     // Refill is independent of input and capped; at most one tool is entering.
     this.spawnClock=Math.min(this.spawnInterval,this.spawnClock+dt);
     if(this.spawnClock>=this.spawnInterval-1e-9&&this.bodies.length<PHYSICS.maxTools&&!this.bodies.some(b=>b.state==='entering')){this.spawnClock=0;this.spawn();}

@@ -127,3 +127,8 @@ Physical iPhone Safari A/B both 60 FPS with music/effects off, versus 2–3 enab
 ## v0.21 NEXT integration
 - Four genuine upcoming ordinary tools; committed only on successful scheduled refill. Explicit supply modifier updates the forecast; emergency exchange remains separate.
 - Vertical read-only panel with shared original tool sprites and cached redraws; added live spawn and full-runtime seeded balance verification.
+
+## v0.21 motion-aware pickup
+- Prefer actual rendered tool silhouette; short unambiguous recent-pose fallback rather than blanket radius expansion.
+- Remove old rectangular combo FX frame, retain number-local rings, spark, ghost, flash and jelly bounce.
+- Invalidate only game 02 iframe cache in launcher.

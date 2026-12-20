@@ -11,8 +11,8 @@ import {ROOM_LAYOUT,fitScale} from './layout.js?v=0.21-layout';
 import {createExterior} from './exterior.js?v=0.12.6';
 import {makeBackdrop,torch,rect,drawTool} from './art.js?v=0.21-layout';
 import {createLighting,TORCHES,renderAtmosphere} from './lighting.js?v=0.21-layout';
-import {PHYSICS} from './tool-physics.js?v=0.21-next';
-import {createRepairLoop} from './repair-loop.js?v=0.21-next';
+import {PHYSICS} from './tool-physics.js?v=0.21-pick-motion';
+import {createRepairLoop} from './repair-loop.js?v=0.21-pick-motion';
 import {bindSwipe} from './tool-input.js?v=0.12.2';
 import {activeImpacts} from './impact-render.js?v=0.21-layout';
 import {renderTools} from './tool-render.js?v=0.21-layout';
@@ -25,7 +25,7 @@ import {RepairEffects,renderRepairEffects} from './repair-effects.js?v=0.21-layo
 import {StageSession,STAGE_STATE} from './stage-system.js?v=0.21-room-score';
 import {createStageUI} from './stage-render.js?v=0.20.2';
 import {ComboTracker} from './combo-system.js?v=0.12.7';
-import {createComboUI} from './combo-render.js?v=0.21-layout';
+import {createComboUI} from './combo-render.js?v=0.21-pick-motion';
 import {CastleAudio} from './audio-system.js?v=0.20.6-r3';
 import {ScoreBook,ROOM_BEST_SCORE_KEY} from './score-system.js?v=0.21-room-score';
 import {createScoreUI} from './score-render.js?v=0.20.0';
@@ -216,7 +216,7 @@ function render(t){
   if(trayHint.textContent!==hint)trayHint.textContent=hint;
   const hintColor=special?SPECIAL_TOOLS[special.effect].color:'';
   if(trayHint.dataset.color!==hintColor){trayHint.dataset.color=hintColor;trayHint.style.color=hintColor;}
-  renderTools(ctx,physics,aim,effects,t,reduce.matches,(roomId,type)=>repairs.preview(roomId,type));
+  renderTools(ctx,physics,aim,effects,t,reduce.matches,(roomId,type)=>repairs.preview(roomId,type));physics.noteRenderedPose();
   renderRepairEffects(ctx,repairFx,t,reduce.matches);
   timings.tools=performance.now()-mark;mark=performance.now();
   showBubbles(visitors);

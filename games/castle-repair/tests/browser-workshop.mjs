@@ -48,7 +48,7 @@ async function scenario(mobile){
  await action(find('#workshopBack'));await find('#stageAction').waitFor({state:'visible'});
  // Observe the real live physics from the browser test only. No debug API in app.
  await frame.evaluate(async()=>{
-  const {ToolPhysics,firstRoomHit}=await import('./tool-physics.js?v=0.21-next');
+  const {ToolPhysics,firstRoomHit}=await import('./tool-physics.js?v=0.21-pick-motion');
   const originalSpawn=ToolPhysics.prototype.spawn;
   window.nextSpawnProof=[];
   ToolPhysics.prototype.spawn=function(type,options){
