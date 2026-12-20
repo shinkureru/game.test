@@ -245,3 +245,12 @@
 
 #stageEventRule{display:block;font:700 11px/1.2 system-ui,sans-serif;color:#eacc8c;margin:-3px 0 5px}
 #stageEventRule[hidden]{display:none}
+
+/* Event accents are shared by the non-blocking intro and persistent status. */
+#eventEntrance,#stageEventRule{--event-accent:#eacc8c}
+:is(#eventEntrance,#stageEventRule)[data-event="royal-day"]{--event-accent:#ffda83}
+:is(#eventEntrance,#stageEventRule)[data-event="guild-day"]{--event-accent:#f4ae75}
+:is(#eventEntrance,#stageEventRule)[data-event="night-watch"]{--event-accent:#a9cbff}
+:is(#eventEntrance,#stageEventRule)[data-event="market-day"]{--event-accent:#9ce3c2}
+#eventEntrance{background:linear-gradient(105deg,#14212bf5,#252a2ef5);border-color:var(--event-accent);box-shadow:0 0 0 2px #111b23,0 4px 13px #090d15aa,inset 3px 0 var(--event-accent)}
+#eventEntrance strong,#stageEventRule{color:var(--event-accent)}

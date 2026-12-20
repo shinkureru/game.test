@@ -58,6 +58,20 @@ async function scenario(mobile){
  assert.equal(await find('#stageEventRule').textContent(),'特殊客人 16%');
  assert.match(await find('#eventEntrance small').textContent(),/8% → 16%/);
  assert.equal(await find('#eventEntrance').evaluate(n=>getComputedStyle(n).pointerEvents),'none');
+ // Capture fully visible banner, not the first translucent animation frame.
+ await find('#eventEntrance').evaluate(node=>new Promise((resolve,reject)=>{
+  const start=performance.now();const check=()=>{
+   if(Number(getComputedStyle(node).opacity)>=.95)return resolve();
+   if(performance.now()-start>2000)return reject(Error('event never became fully visible'));
+   requestAnimationFrame(check);
+  };check();
+ }));
+ assert.equal(await find('#eventEntrance').getAttribute('data-event'),'royal-day');
+ assert.equal(await find('#stageEventRule').getAttribute('data-event'),'royal-day');
+ const banner=await find('#eventEntrance').boundingBox(),audio=await find('.audio-controls').boundingBox(),timer=await find('.clock').boundingBox(),rule=await find('#stageEventRule').boundingBox(),timebar=await find('.timebar').boundingBox();
+ assert(banner&&audio&&timer&&rule&&timebar);
+ assert(banner.y>=audio.y+audio.height-.5&&banner.y>=timer.y+timer.height-.5,'entrance below controls and clock');
+ assert(rule.y+rule.height<=timebar.y+.5,'persistent rule stays above time bar');
  await page.screenshot({path:'/tmp/castle-journal-event-'+(mobile?'mobile':'desktop')+'.png'});
  await find('#eventEntrance').waitFor({state:'hidden',timeout:5000});
  assert.notEqual(await find('#clockValue').textContent(),'00:30');

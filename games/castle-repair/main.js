@@ -1,4 +1,4 @@
-import {showEventEntrance,clearEventEntrance} from './event-entrance.js?v=0.18.0';
+import {showEventEntrance,clearEventEntrance} from './event-entrance.js?v=0.18.1';
 import {stageEventLabel,stageEventKicker,achievementSummary} from './event-presentation.js?v=0.16.3';
 import {WORKSHOP_KEY,WorkshopStore} from './workshop-store.js?v=0.16.2';
 import {WorkshopRun} from './workshop-run.js?v=0.15.2';
@@ -167,7 +167,7 @@ function prepareStage(){
   }});
   ({visitors,repairs,physics}=loop);
   for(const label of orderLabels.values())delete label.dataset.visitor;
-  updateStats();toolCount.textContent=String(physics.bodies.length);say(IDLE);stageUI.reset();stageUI.update(0);document.querySelector('#stageEventKicker').textContent=stageEventKicker(token);const ruleLabel=document.querySelector('#stageEventRule');ruleLabel.textContent=loop.eventRule.label;ruleLabel.hidden=!loop.eventRule.id;render(0);
+  updateStats();toolCount.textContent=String(physics.bodies.length);say(IDLE);stageUI.reset();stageUI.update(0);document.querySelector('#stageEventKicker').textContent=stageEventKicker(token);const ruleLabel=document.querySelector('#stageEventRule');ruleLabel.textContent=loop.eventRule.label;ruleLabel.dataset.event=loop.eventRule.id??'';ruleLabel.hidden=!loop.eventRule.id;render(0);
 }
 function enableInput(){
   if(input)return;
