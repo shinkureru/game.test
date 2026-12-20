@@ -223,3 +223,5 @@
 #workshopTabs{grid-template-columns:repeat(3,minmax(0,1fr))}
 .journal-entry{padding:8px;background:#101c24;border:1px solid #465255;min-width:0}
 .journal-entry strong,.journal-entry small{display:block;overflow-wrap:anywhere}.journal-entry strong{font-size:14px;color:#e0c58e}.journal-entry small{font-size:12px;line-height:1.5;color:#b2c0bd;margin-top:4px}
+
+.journal-entry{display:grid;grid-template-columns:48px minmax(0,1fr);gap:8px;align-items:center}.journal-entry canvas{width:48px;height:48px;image-rendering:pixelated}
