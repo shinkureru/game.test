@@ -254,3 +254,7 @@
 :is(#eventEntrance,#stageEventRule)[data-event="market-day"]{--event-accent:#9ce3c2}
 #eventEntrance{background:linear-gradient(105deg,#14212bf5,#252a2ef5);border-color:var(--event-accent);box-shadow:0 0 0 2px #111b23,0 4px 13px #090d15aa,inset 3px 0 var(--event-accent)}
 #eventEntrance strong,#stageEventRule{color:var(--event-accent)}
+
+/* Closing rush is explicit, without covering the reward popup or other HUD. */
+[data-closing-rush="true"] #clockCaption{color:#ffd08c;font-weight:800;white-space:nowrap}
+[data-closing-rush="true"]:not([data-urgent="true"]) .clock strong{color:#ffd08c}

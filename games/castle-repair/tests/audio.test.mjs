@@ -108,3 +108,12 @@ test('selected media load failure uses only its local licensed fallback once',()
  listeners.get(el)();assert.equal(el.src,AUDIO_FALLBACKS.music);assert.equal(el.loads,1);assert.equal(el.plays,2);
  listeners.get(el)();assert.equal(el.loads,1);
 });
+
+
+test('closing-rush countdown uses shorter sample playback only for accelerated ticks',()=>{
+ const {audio,clips,advance}=setup();audio.setState(true,true);audio.unlock();
+ audio.urgency(4.9);const first=clips.find(c=>c.src.endsWith('/tick.mp3')&&c.plays);assert.equal(first.playbackRate,1);
+ advance();audio.urgency(3.9,1.75);const fast=clips.filter(c=>c.src.endsWith('/tick.mp3')).find(c=>c!==first&&c.plays);
+ assert.equal(fast.playbackRate,1.85);assert(AUDIO_DURATION_MS.tick/fast.playbackRate<=1000/1.75);
+ audio.stageStart();audio.urgency(4.9);assert.equal(first.playbackRate,1);
+});

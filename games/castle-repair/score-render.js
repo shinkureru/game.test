@@ -74,7 +74,7 @@ export function createScoreUI(root,{onCue=()=>{},onComplete=()=>{},reduced=()=>f
     find('#scoreRunTotal').textContent=fmt(result.runTotal);
     find('#scoreRoundTotal').textContent=fmt(result.roundTotal);
     find('#scoreRecord').textContent=fmt(result.best.total)+' · '+result.best.rank;
-    find('#scoreRecordLabel').textContent=result.isBest&&result.total>0?'新紀錄':'本機最高';
+    find('#scoreRecordLabel').textContent=result.isBest&&result.total>0?'本版新紀錄':'本版最高';
     const next=nextGrade(result.rank),target=find('#scoreTarget');
     target.hidden=!next;target.textContent=next?next.rank+' 評價需 '+fmt(next.score)+' 分 / '+next.accuracy+'% 命中率':'';
     for(const [i,h] of historySlots.entries()){

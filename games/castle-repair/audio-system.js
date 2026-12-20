@@ -89,7 +89,7 @@ export class CastleAudio {
     const now=this.now();if(now-(this.last.get(cue)??-Infinity)<65)return false;
     const pool=this.pool.get(cue),el=pool.find(a=>a.paused||a.ended);
     if(!el)return false;
-    this.last.set(cue,now);safe(()=>{el.currentTime=0;el.playbackRate=SFX[cue][1]*Math.max(.75,Math.min(1.3,rateScale));});start(el);
+    this.last.set(cue,now);safe(()=>{el.currentTime=0;el.playbackRate=SFX[cue][1]*Math.max(.75,Math.min(cue==='tick'?1.85:1.3,rateScale));});start(el);
     if(this.running&&!this.results&&DUCK_MS[cue]){
       this.duckUntil=Math.max(this.duckUntil,now+DUCK_MS[cue]);this.bgm.volume=DUCK_VOLUME;
     }
@@ -110,9 +110,9 @@ export class CastleAudio {
     if(event.kind==='landed')this.play('drop');
     if(event.kind==='collected'&&!event.abandoned)this.play('pickup');
   }
-  urgency(remaining){
+  urgency(remaining,clockRate=1){
     if(this.duckUntil){const left=this.duckUntil-this.now();this.bgm.volume=DUCK_VOLUME+(BGM_VOLUME-DUCK_VOLUME)*Math.max(0,Math.min(1,1-left/300));if(left<=0)this.resetDuck();}
     const seconds=Math.ceil(remaining);
-    if(this.running&&!this.results&&seconds>=1&&seconds<=5&&!this.clock.has(seconds)){this.clock.add(seconds);this.play('tick');}
+    if(this.running&&!this.results&&seconds>=1&&seconds<=5&&!this.clock.has(seconds)){this.clock.add(seconds);this.play('tick',clockRate>1?Math.min(1.85,clockRate*1.06):1);}
   }
 }

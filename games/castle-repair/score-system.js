@@ -17,6 +17,9 @@ const MAX=Number.MAX_SAFE_INTEGER;
 const sat=n=>Math.min(MAX,Math.max(0,n));
 const validGrade=rank=>GRADES.some(g=>g.rank===rank);
 const localKey='castle-repair.best-score.v1';
+// Separate records because pre-closing-rush stages could last 10 minutes.
+// Legacy records are deliberately never read, deleted, or overwritten here.
+export const BALANCED_BEST_SCORE_KEY='castle-repair.arcade-specials.best.v2';
 const safe=fn=>{try{return fn();}catch{return undefined;}};
 export function gradeFor(score,accuracy){
   return GRADES.reduce((rank,g)=>score>=g.score&&accuracy>=g.accuracy?g.rank:rank,'D');
