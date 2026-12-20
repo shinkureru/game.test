@@ -1,0 +1,15 @@
+/* v0.21 isolated presentation module; not yet wired to game HUD. */
+.combo-fx { position:relative; isolation:isolate; pointer-events:none; }
+.combo-fx__number { display:inline-block; transform-origin:50% 65%; }
+.combo-fx__label { display:inline-block; }
+.combo-fx__number.is-bouncing { animation:castle-combo-jelly 360ms linear both; }
+@keyframes castle-combo-jelly {
+  0%,100% { transform:scale(1); }
+  12% { transform:scale(1.24,.76); }
+  34% { transform:scale(.84,1.32); }
+  56% { transform:scale(1.12,.91); }
+  78% { transform:scale(.96,1.06); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .combo-fx__number.is-bouncing { animation:none; }
+}

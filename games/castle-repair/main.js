@@ -1,3 +1,4 @@
+import {createNextUI} from './next-ui.js?v=0.21-next';
 import {createRenderBudget} from './render-budget.js?v=0.20.3';
 import {showEventEntrance,clearEventEntrance} from './event-entrance.js?v=0.18.1';
 import {stageEventLabel,stageEventKicker,achievementSummary} from './event-presentation.js?v=0.16.3';
@@ -6,32 +7,32 @@ import {WorkshopRun} from './workshop-run.js?v=0.15.2';
 import {createWorkshopUI,workshopMessage} from './workshop-ui.js?v=0.18.0';
 import {drawWorkshopBanner} from './workshop-art.js?v=0.15.3';
 import {SPECIAL_TOOLS,ROYAL_SEAL_SCORE} from './special-tools.js?v=0.14.6';
-import {ROOM_LAYOUT,fitScale} from './layout.js?v=0.10.2';
+import {ROOM_LAYOUT,fitScale} from './layout.js?v=0.21-layout';
 import {createExterior} from './exterior.js?v=0.12.6';
-import {makeBackdrop,torch,rect,drawTool} from './art.js?v=0.11.5';
-import {createLighting,TORCHES,renderAtmosphere} from './lighting.js?v=0.20.4';
-import {PHYSICS} from './tool-physics.js?v=0.14.4';
-import {createRepairLoop} from './repair-loop.js?v=0.20.5';
+import {makeBackdrop,torch,rect,drawTool} from './art.js?v=0.21-layout';
+import {createLighting,TORCHES,renderAtmosphere} from './lighting.js?v=0.21-ux-r1';
+import {PHYSICS} from './tool-physics.js?v=0.21-pick-badge';
+import {createRepairLoop} from './repair-loop.js?v=0.21-next-feedback';
 import {bindSwipe} from './tool-input.js?v=0.12.2';
-import {activeImpacts} from './impact-render.js?v=0.12.7';
-import {renderTools} from './tool-render.js?v=0.14.7';
+import {activeImpacts} from './impact-render.js?v=0.21-layout';
+import {renderTools} from './tool-render.js?v=0.21-pick-badge';
 import {TOOL_CUES,demandMatch} from './tool-cues.js?v=0.11.3';
 import {TOOL_NAMES} from './items.js?v=0.11.3';
 import {OUTCOME} from './repair-system.js?v=0.14.6';
-import {ROOM_STATES} from './visitors.js?v=0.14.4';
-import {renderVisitors,createVisitorBubbles} from './visitor-render.js?v=0.20.2';
-import {RepairEffects,renderRepairEffects} from './repair-effects.js?v=0.11.4';
-import {StageSession,STAGE_STATE} from './stage-system.js?v=0.20.0';
+import {ROOM_STATES} from './visitors.js?v=0.21-layout';
+import {renderVisitors,createVisitorBubbles} from './visitor-render.js?v=0.21-layout';
+import {RepairEffects,renderRepairEffects} from './repair-effects.js?v=0.21-layout';
+import {StageSession,STAGE_STATE} from './stage-system.js?v=0.21-room-score';
 import {createStageUI} from './stage-render.js?v=0.20.2';
 import {ComboTracker} from './combo-system.js?v=0.12.7';
-import {createComboUI} from './combo-render.js?v=0.07.0';
+import {createComboUI} from './combo-render.js?v=0.21-pick-motion';
 import {CastleAudio} from './audio-system.js?v=0.20.6-r3';
-import {ScoreBook,BALANCED_BEST_SCORE_KEY} from './score-system.js?v=0.20.0';
+import {ScoreBook,ROOM_BEST_SCORE_KEY} from './score-system.js?v=0.21-room-score';
 import {createScoreUI} from './score-render.js?v=0.20.0';
 import {BlessingRun} from './blessing-system.js?v=0.13.0';
 import {createBlessingUI} from './blessing-render.js?v=0.13.2';
 const audio=new CastleAudio(),blessings=new BlessingRun();
-const stage=new StageSession(),combo=new ComboTracker(),scores=new ScoreBook({recordKey:BALANCED_BEST_SCORE_KEY});
+const stage=new StageSession(),combo=new ComboTracker(),scores=new ScoreBook({recordKey:ROOM_BEST_SCORE_KEY});
 const surface=document.querySelector('#surface');
 const canvas=document.querySelector('#world'),ctx=canvas.getContext('2d',{alpha:false});
 ctx.imageSmoothingEnabled=false;
@@ -47,6 +48,7 @@ function setQuality(){surface.dataset.quality=qualityModes[qualityIndex];quality
 qualityButton.addEventListener('click',()=>{qualityIndex=(qualityIndex+1)%3;setQuality();if(loop)render(elapsed);});setQuality();
 document.querySelector('#perfToggle').addEventListener('click',()=>{perf.hidden=!perf.hidden;document.querySelector('#perfToggle').setAttribute('aria-pressed',String(!perf.hidden));});
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+const updateNext=createNextUI(surface);
 const comboUI=createComboUI(surface,combo,()=>reduce.matches);
 const scoreUI=createScoreUI(surface,{onComplete:()=>syncWorkshopActions(),reduced:()=>reduce.matches,onCue:(cue,rank)=>{
   audio.play(cue==='row'?'row':'grade');
@@ -65,8 +67,9 @@ for(const r of ROOM_LAYOUT){
   for(const el of [roomLabels.get(r.id).parentElement,orderLabels.get(r.id)]){
     el.style.setProperty('--room-left',((r.x+2)*2)+'px');
     el.style.setProperty('--room-width',((r.w-4)*2)+'px');
-    el.style.setProperty('--room-state-top',((r.y+r.h-9)*2)+'px');
-    el.style.setProperty('--room-order-top',((r.y+r.h-26)*2)+'px');
+    el.style.setProperty('--room-state-top',((r.y+r.h-(r.id==='wood'?14:9))*2)+'px');
+    el.style.setProperty('--room-order-top',((r.y+r.h-(r.id==='wood'?32:26))*2)+'px');
+    el.style.setProperty('--room-mult-top',((18-r.h+(r.id==='wood'?14:9))*2)+'px');
   }
 }
 function say(message,seconds=0){if(status.textContent!==message)status.textContent=message;statusUntil=seconds?elapsed+seconds:0;}
@@ -160,16 +163,17 @@ function prepareStage(){
   clearEventEntrance(document.querySelector('#eventEntrance'));input?.dispose();loop?.close();input=null;closeFallback=false;elapsed=0;last=0;aim=null;effects=[];statusUntil=0;repairFx=new RepairEffects();
   const difficulty=stage.difficulty;
   const token=++stageToken;comboUI.clearTransient();
-  loop=createRepairLoop({difficulty,stageOrdinal:token,specialTools:true,blessings:blessings.effects,onFever:event=>{if(event.kind==='start'){audio.play('fever');say('FEVER！ 基礎分數 ×2',1.5);}},onVisitor:event=>{audio.visitor(event);if(event.kind==='abandoned')say('客人等不及了…',1.1);},
-    onExchange:event=>{effects.push({...event,time:elapsed});if(!aim)say('補給調度 · '+TOOL_NAMES[event.type],1.1);audio.play('pickup');},
-    onRepair:event=>{
+  loop=createRepairLoop({difficulty,stageOrdinal:token,specialTools:true,roomMultipliers:true,assist:true,forecast:true,blessings:blessings.effects,onFever:event=>{if(event.kind==='start'){audio.play('fever');say('FEVER！ 基礎分數 ×2',1.5);}},onVisitor:event=>{audio.visitor(event);if(event.kind==='abandoned')say('客人等不及了…',1.1);},
+    onExchange:event=>{effects.push({...event,time:elapsed});if(!aim)say('調度換入 '+TOOL_NAMES[event.type]+' · NEXT 不變',1.1);audio.play('pickup');},
+    onRepair:(event,nextChanged)=>{
     if(token!==stageToken||stage.state!==STAGE_STATE.running)return;
     effects.push({...event,time:elapsed});repairFx.add(event,elapsed);updateStats();
     const comboEvent=combo.record(token,event);comboUI.onEvent(comboEvent,comboTime);audio.repair(event,comboEvent);
+    const supplyNotice=nextChanged?'補給優先 · NEXT 更新':'補給優先 · NEXT 不變';
     if(event.outcome===OUTCOME.complete){
       if(stage.award(event.visitorId))stageUI.flash(elapsed);
-      say((event.commission?'皇家完工！':event.special?'特殊完工！ +250分':'完工！')+(event.royalSealAwarded?' 王印 +'+ROYAL_SEAL_SCORE+'分':event.effectApplied==='precision'?' 精準修補':event.effectApplied==='supply'?' 補給優先':' · '+(event.commission?.name??event.item.name)),1.8);
-    }else if(event.outcome===OUTCOME.correct)say((event.effectApplied==='precision'?'精準 +2格 · ':event.effectApplied==='supply'?'補給優先 · ':event.effectApplied==='seal'?'王印已加持 · ':'')+event.points+'/'+event.required,1.3);
+      say((event.commission?'皇家完工！':event.special?'特殊完工！ +250分':'完工！')+(event.royalSealAwarded?' 王印 +'+ROYAL_SEAL_SCORE+'分':event.effectApplied==='precision'?' 精準修補':event.effectApplied==='supply'?' '+supplyNotice:' · '+(event.commission?.name??event.item.name)),1.8);
+    }else if(event.outcome===OUTCOME.correct)say((event.effectApplied==='precision'?'精準 +2格 · ':event.effectApplied==='supply'?supplyNotice+' · ':event.effectApplied==='seal'?'王印已加持 · ':'')+event.points+'/'+event.required,1.3);
     else if(event.outcome===OUTCOME.wrong)say('工具不符 · 需要'+TOOL_NAMES[event.item.tool],1.8);
     else if(event.outcome===OUTCOME.unavailable)say('此房間尚未待修',1.5);
     else say('未命中 · 再試一次',1.5);
@@ -213,11 +217,11 @@ function render(t){
   if(trayHint.textContent!==hint)trayHint.textContent=hint;
   const hintColor=special?SPECIAL_TOOLS[special.effect].color:'';
   if(trayHint.dataset.color!==hintColor){trayHint.dataset.color=hintColor;trayHint.style.color=hintColor;}
-  renderTools(ctx,physics,aim,effects,t,reduce.matches,(roomId,type)=>repairs.preview(roomId,type));
+  renderTools(ctx,physics,aim,effects,t,reduce.matches,(roomId,type)=>repairs.preview(roomId,type));physics.noteRenderedPose();
   renderRepairEffects(ctx,repairFx,t,reduce.matches);
   timings.tools=performance.now()-mark;mark=performance.now();
   showBubbles(visitors);
-  comboUI.render(comboTime);
+  comboUI.render(comboTime);updateNext(loop.director.preview);
   const {fever}=loop;if(feverPanel.dataset.active!==String(fever.active))feverPanel.dataset.active=String(fever.active);
   const feverLabel=fever.active?'×2 · '+Math.ceil(fever.remaining)+'s':fever.chain+'/5';
   if(feverText.textContent!==feverLabel)feverText.textContent=feverLabel;
@@ -232,7 +236,7 @@ function render(t){
       for(const [key,value] of [['special',!!v.special],['royal',!!v.commission],['sealed',repairs.sealed(r.id)]])if(label.dataset[key]!==String(value))label.dataset[key]=String(value);
       const patienceState=patience<=3?'urgent':patience<=5?'warning':'normal';if(label.dataset.patience!==patienceState)label.dataset.patience=patienceState;
       const patienceRatio=String(Math.round(Math.min(1,patience/visitors.patienceSeconds)*200)/200);if(label.style.getPropertyValue('--patience')!==patienceRatio)label.style.setProperty('--patience',patienceRatio);
-      const points=repairs.progress(r.id),type=v.item.tool,cue=TOOL_CUES[type],match=demandMatch(v,aim?.tool.type);
+      const points=repairs.progress(r.id),type=v.item.tool,cue=TOOL_CUES[type],match=demandMatch(v,null);
       if(label.dataset.match!==match)label.dataset.match=match;
       if(label.dataset.tool!==type){
         label.dataset.tool=type;label.style.setProperty('--tool-color',cue.color);

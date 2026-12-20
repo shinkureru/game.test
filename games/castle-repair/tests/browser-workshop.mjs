@@ -48,8 +48,29 @@ async function scenario(mobile){
  await action(find('#workshopBack'));await find('#stageAction').waitFor({state:'visible'});
  // Observe the real live physics from the browser test only. No debug API in app.
  await frame.evaluate(async()=>{
-  const {ToolPhysics,firstRoomHit}=await import('./tool-physics.js?v=0.14.4');
+  const {ToolPhysics,firstRoomHit}=await import('./tool-physics.js?v=0.21-pick-badge');
+  const originalSpawn=ToolPhysics.prototype.spawn;
+  window.nextSpawnProof=[];
+  ToolPhysics.prototype.spawn=function(type,options){
+   const shown=document.querySelector('#nextPanel .next-slot')?.dataset.type;
+   const result=originalSpawn.call(this,type,options);
+   if(type===undefined&&result)window.nextSpawnProof.push({shown,type:result.type});
+   return result;
+  };
   const original=ToolPhysics.prototype.advance;ToolPhysics.prototype.advance=function(dt){window.workshopPhysics=this;return original.call(this,dt);};
+  // Read the actual animated DOM during genuine repairs; do not synthesize
+  // combo increments or replace animation methods.
+  const number=document.querySelector('#comboCount'),word=document.querySelector('.combo-word');
+  const probe={squash:false,stretch:false,ghost:false,wordStable:true,word:getComputedStyle(word).transform};
+  const observer=new MutationObserver(()=>{
+   const match=number.style.transform.match(/scale\(([^,]+),\s*([^\)]+)\)/);
+   if(match){const x=Number(match[1]),y=Number(match[2]);if(x>1.01&&y<.99)probe.squash=true;if(x<.99&&y>1.01)probe.stretch=true;}
+   const ghost=number.parentElement.querySelector('[aria-hidden=true]');
+   if(Number(ghost?.style.opacity)>.05)probe.ghost=true;
+   if(getComputedStyle(word).transform!==probe.word)probe.wordStable=false;
+  });
+  observer.observe(number.parentElement,{attributes:true,subtree:true,childList:true});
+  window.comboMotionProof=()=>{observer.disconnect();return probe;};
   window.workshopTarget=()=>{
    const p=window.workshopPhysics;if(!p||p.flights.length||p.held)return null;
    for(const r of p.rooms){
@@ -62,6 +83,24 @@ async function scenario(mobile){
   };
  });
  await action(find('#stageAction'));await find('#stageModal').waitFor({state:'hidden'});
+ // The normal NEXT queue is present and pointer-transparent on live UI.
+ await find('#nextPanel .next-slot[data-type]').first().waitFor({state:'visible'});
+ assert.equal(await find('#nextPanel .next-slot[data-type]').count(),4);
+ assert.equal(await find('#nextPanel').evaluate(el=>getComputedStyle(el).pointerEvents),'none');
+ const nextBounds=await find('#nextPanel').boundingBox(),comboBounds=await find('#comboPanel').boundingBox();
+ const nextSurfaceBounds=await find('#surface').boundingBox();
+ assert(nextBounds&&comboBounds&&nextSurfaceBounds);
+ assert(nextBounds.x+nextBounds.width<=nextSurfaceBounds.x+nextSurfaceBounds.width+.5);
+ assert(comboBounds.x+comboBounds.width<=nextBounds.x+.5);
+ const word=await find('.combo-word').boundingBox(),trayLabel=await find('.tray-label').boundingBox();
+ assert(word&&trayLabel);
+ const overlapW=Math.max(0,Math.min(word.x+word.width,trayLabel.x+trayLabel.width)-Math.max(word.x,trayLabel.x));
+ const overlapH=Math.max(0,Math.min(word.y+word.height,trayLabel.y+trayLabel.height)-Math.max(word.y,trayLabel.y));
+ assert(overlapW*overlapH<1,'static combo word does not cover the tray label');
+ await page.screenshot({animations:'disabled',path:'/tmp/castle-workshop-gameplay-'+(mobile?'mobile':'desktop')+'.png'});
+ await frame.waitForFunction(()=>window.nextSpawnProof.length>0,{},{timeout:6000});
+ const firstRefill=await frame.evaluate(()=>window.nextSpawnProof[0]);
+ assert.equal(firstRefill.shown,firstRefill.type,'first ordinary refill matches visible NEXT');
  // Actual selected gameplay BGM must decode and advance after a user gesture.
  await frame.waitForFunction(()=>window.castleAudioProbe.elements.some(a=>a.currentSrc.endsWith('/audio/selected/music.mp3')&&!a.paused&&a.currentTime>.1),{},{timeout:10000});
  if(mobile){
@@ -102,6 +141,12 @@ async function scenario(mobile){
   await page.waitForTimeout(350);
  }
  assert(Number(await find('#deliveryCount').textContent())>0,'genuine repair completed through gameplay');
+ // Let the final real hit animate before reading the test-only observation.
+ await page.waitForTimeout(380);
+ const motion=await frame.evaluate(()=>window.comboMotionProof());
+ assert(motion.wordStable,'COMBO text never animates');
+ if(mobile)assert(!motion.squash&&!motion.stretch&&!motion.ghost,'reduced motion suppresses jelly and afterimage');
+ else assert(motion.squash&&motion.stretch&&motion.ghost,'real combat increments animate number-only jelly and afterimage: '+JSON.stringify(motion));
  for(const path of ['pickup.wav','throw.wav','impact.wav','complete.mp3']){try{await frame.waitForFunction(path=>window.castleAudioProbe.events.some(e=>e.kind==='playing'&&e.src.endsWith('/audio/selected/'+path)),path,{timeout:6000});}catch(e){throw Error('Missing actual cue '+path+'; observed '+JSON.stringify(await frame.evaluate(()=>window.castleAudioProbe.events)),{cause:e});}}
 
  await find('#scorePanel').waitFor({state:'visible',timeout:65000});

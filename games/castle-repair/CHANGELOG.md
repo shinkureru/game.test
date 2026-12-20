@@ -107,3 +107,44 @@ Physical Safari screenshot: 2 FPS, 133ms simulation phase, 2ms mean CPU draw. Ke
 
 ## v0.20.6 audio backend candidate
 Physical iPhone Safari A/B both 60 FPS with music/effects off, versus 2–3 enabled. Shared AudioContext for short cues, lazy decoded buffer cache, max eight pending/active voices, cancellation generation, async playback, existing native music and result tracks retained. Existing assets/preferences unchanged. Native fallback on unsupported context; selected decode failure retries approved fallback on subsequent cue. Browser tests may need adaptation to observe Web Audio rather than native short media. Physical audio-on FPS and OGG compatibility unverified. CI pending.
+
+## v0.21 room score
+- Score room-specific base hits and completion points from genuine outcomes; preserve independent bonus rules and previous best-score records.
+- Add immutable ledger validation and paired seeded real-flight tests.
+
+## v0.21 swipe tolerance
+- Small invisible correction for unique grazing misses; direct hits and wrong-room throws stay unchanged.
+- Remove selection-time correct-room beacons; no reticle or aiming preview.
+
+## v0.21 NEXT foundation
+- Add tested four-tool reservation queue; live supply and vertical preview integration remain pending.
+
+## v0.21 reference geometry
+- Reshape three repair rooms and real chamfered tray; keep six-tool bounds and direct shots to every room.
+- Align room furniture, exits, label positions, larger number-only combo bounce and independent FEVER/stats.
+- Validate new geometry against prior seeded balance, ray coverage, tray and NPC bounds; align real browser fixture module identity.
+
+## v0.21 NEXT integration
+- Four genuine upcoming ordinary tools; committed only on successful scheduled refill. Explicit supply modifier updates the forecast; emergency exchange remains separate.
+- Vertical read-only panel with shared original tool sprites and cached redraws; added live spawn and full-runtime seeded balance verification.
+
+## v0.21 motion-aware pickup
+- Prefer actual rendered tool silhouette; short unambiguous recent-pose fallback rather than blanket radius expansion.
+- Remove old rectangular combo FX frame, retain number-local rings, spark, ghost, flash and jelly bounce.
+- Invalidate only game 02 iframe cache in launcher.
+
+## v0.21 UX R1
+- Refine COMBO label and corridor torch from actual compact screenshot.
+- Correct duplicate browser fixture declaration and run syntax check in regression.
+
+## v0.21 UX R2
+- Special modifier badges are selectable within their painted, tray-clipped rectangle using shared geometry, also during bounded rendered-pose motion. No enlarged invisible badge hitbox.
+- Add moving/overlap/clipping regressions and refresh dependent cache identities. R1 CI verified; final real-device acceptance still pending.
+
+## v0.21 UX R3
+- Distinguish actual NEXT reordering from already-correct/no-demand priority and emergency exchanges. Preserve original queue behavior.
+- Test empty-demand, head-already-correct, changed/unchanged reservations, and genuine special-tool flight feedback. 58 paired runtime rows identical.
+
+## v0.21 UX R4
+- Strengthen browser proof for badge-edge touch, genuine gameplay combo animation and large-number compact portrait geometry; explicitly test reduced motion and rapid restart.
+- Consolidate manual release checks in UX_021.md. Test/documentation only; no runtime balance, audio or storage changes.

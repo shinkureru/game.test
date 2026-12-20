@@ -1,9 +1,10 @@
 import {SPECIAL_TOOLS} from './special-tools.js?v=0.14.6';
-import {drawTool,rect} from './art.js?v=0.11.3';
-import {ROOM_LAYOUT,TRAY} from './layout.js?v=0.10.2';
+import {BADGE_HALF,specialBadgeCenter} from './tool-badge.js';
+import {drawTool,rect} from './art.js?v=0.21-layout';
+import {ROOM_LAYOUT,TRAY,trayPolygon} from './layout.js?v=0.21-layout';
 import {OUTCOME} from './repair-system.js?v=0.14.6';
 import {TOOL_CUES} from './tool-cues.js?v=0.11.3';
-import {drawRoomBeacon,renderImpact,activeImpacts} from './impact-render.js?v=0.12.7';
+import {drawRoomBeacon,renderImpact,activeImpacts} from './impact-render.js?v=0.21-layout';
 function circle(ctx,x,y,r,color,line=1){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.strokeStyle=color;ctx.lineWidth=line;ctx.stroke();}
 // Highlight valid destinations even before the thumb starts moving. This is
 // feedback only: firstRoomHit still decides the actual destination.
@@ -22,11 +23,11 @@ export function drawTargetHighlights(ctx,aim,preview,t,reduced){
 }
 // A small pixel badge, not a fifth material silhouette or a new hitbox.
 export function drawSpecialBadge(ctx,tool,t,reduced){
-  const effect=SPECIAL_TOOLS[tool.effect];if(!effect)return;
-  const x=Math.round(tool.x+8),y=Math.round(tool.y-10);
+  const center=specialBadgeCenter(tool);if(!center)return;
+  const {x,y}=center,effect=SPECIAL_TOOLS[tool.effect];
   ctx.save();ctx.globalAlpha=reduced?1:.82+.18*Math.sin(t*6);
   ctx.shadowColor=effect.color;ctx.shadowBlur=reduced?0:5;
-  rect(ctx,x-5,y-5,10,10,effect.color);ctx.shadowBlur=0;
+  rect(ctx,x-BADGE_HALF,y-BADGE_HALF,BADGE_HALF*2,BADGE_HALF*2,effect.color);ctx.shadowBlur=0;
   rect(ctx,x-4,y-4,8,8,'#172332');
   if(tool.effect==='precision'){rect(ctx,x-1,y-3,2,6,effect.color);rect(ctx,x-3,y-1,6,2,effect.color);}
   else if(tool.effect==='seal'){rect(ctx,x-3,y+1,6,2,effect.color);for(let i=0;i<3;i++)rect(ctx,x-3+i*2,y-3,1,4,effect.color);}
@@ -38,11 +39,11 @@ function drawHeld(ctx,aim){
   circle(ctx,tool.x,tool.y,13,color,2);circle(ctx,tool.x,tool.y,15,'#ecdfab88');
 }
 export function renderTools(ctx,physics,aim,effects,t,reduced,preview=()=>OUTCOME.correct){
-  drawTargetHighlights(ctx,aim,preview,t,reduced);
+  // Selection feedback only; no correct-room beacon or pre-launch aiming cue.
   // Draw arriving objects at the tray's right opening, then the held object on top.
-  ctx.save();ctx.beginPath();ctx.rect(TRAY.x+3,TRAY.y+21,TRAY.w-3,TRAY.h-24);ctx.clip();
+  ctx.save();ctx.beginPath();const clip=trayPolygon(4,TRAY.header);clip.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.clip();
   for(const b of physics.bodies){if(b.state==='held')continue;
-    const color=TOOL_CUES[b.type].color,hover=reduced?0:Math.round(Math.sin(t*3+b.id)*1),angle=reduced?0:Math.sin(b.angle)*.38;
+    const color=TOOL_CUES[b.type].color,hover=0,angle=b.angle;
     rect(ctx,b.x-8,b.y+10,16,2,'#101821');ctx.globalAlpha=.16;circle(ctx,b.x,b.y+hover,12,color,3);
     ctx.globalAlpha=.75;circle(ctx,b.x,b.y+hover,12,color);
     if(b.state==='entering'&&!reduced){for(let i=1;i<=5;i++){ctx.globalAlpha=(6-i)*.11;rect(ctx,b.x+i*5,b.y+hover-1,5,2,color);}}

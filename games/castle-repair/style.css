@@ -260,3 +260,43 @@
 [data-closing-rush="true"]:not([data-urgent="true"]) .clock strong{color:#ffd08c}
 
 #surface[data-quality=fast] .need-icon{filter:none!important} #surface[data-quality=fast] *{animation:none!important}
+
+/* v0.21 combo palette; temporary existing HUD placement. */
+.combo[data-tier] strong#comboCount{color:var(--combo-ink,#e3c37e);transform-origin:center center;-webkit-text-stroke:1px #fff;paint-order:stroke fill;}
+
+.room-label .room-multiplier{position:absolute;right:0;bottom:100%;font:900 17px/1.2 ui-monospace,monospace;color:#ffe2a0;background:#252018;border:1px solid #a77c42;padding:3px 6px;pointer-events:none;text-shadow:1px 1px #17100b;}
+
+/* v0.21 reference layout — room plaques and overlays use the world grid. */
+.room-label .room-multiplier{top:var(--room-mult-top);bottom:auto;left:3px;right:auto;transform:none;font-size:18px;line-height:1;padding:4px 7px;background:#2e261bec;border-color:#d1a75d}
+.room-c{height:28px;display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:12px 11px;justify-items:start;column-gap:3px;row-gap:0;padding:1px 3px}
+.room-c .room-index{grid-column:1;grid-row:1}
+.room-c b{grid-column:2/4;grid-row:1}
+.room-c [data-room-state]{grid-column:1/3;grid-row:2;border:0;padding:0}
+.room-c .queue-count{grid-column:3;grid-row:2}
+.order-c{height:34px;padding:1px 2px;gap:1px}
+.order-c .need-icon{width:22px;height:22px;flex:0 0 22px}
+.order-c .need-tool{font-size:10px}
+.order-c .need-item{font-size:8px}
+.order-c .repair-pips{gap:1px}
+.order-c .repair-pips i{width:5px;height:9px}
+.repair-stats{position:absolute;left:224px;top:424px;width:118px;pointer-events:none;color:#c4c7bf;font:700 11px/1.5 system-ui,sans-serif;text-shadow:1px 1px #101820}
+.repair-stats b{color:#efd8a5;font-variant-numeric:tabular-nums}
+.status{left:224px;top:469px;width:118px;min-height:35px;font-size:10px}
+#feverPanel{left:224px;top:514px;width:118px}
+.combo{left:154px;top:550px;width:192px;height:124px;padding:5px 8px;overflow:visible;background:none;border:0;box-shadow:none;transform:none}
+#comboFx{width:176px;height:96px;left:0;top:10px;opacity:.8}
+.combo-heading{justify-content:flex-start;height:16px;gap:8px}
+.combo-heading span:first-child{font-size:10px;letter-spacing:0;color:#b5c0c2}
+#comboNotice{flex:0 1 auto;min-width:0;text-align:left;font-size:10px;letter-spacing:0}
+.combo-value{height:77px;width:176px;gap:0;align-items:center;justify-content:flex-start}
+.combo strong#comboCount{font-family:ui-monospace,monospace;font-size:var(--combo-size,66px);max-width:126px;line-height:1;letter-spacing:-4px;transform-origin:center center;-webkit-text-stroke:1.4px #fff9e6;text-shadow:3px 4px #15171e,0 0 var(--combo-glow,6px) #e5a84f80;z-index:1;flex:0 0 auto}
+.combo-word{position:relative;left:auto;top:auto;align-self:center;margin-left:2px;margin-top:24px;color:#ffe0a4!important;font:900 17px/1 system-ui,sans-serif!important;letter-spacing:-.5px!important;transform:rotate(-21deg);transform-origin:left center;text-shadow:1px 2px #15171e,-1px -1px #15171e;white-space:nowrap;z-index:2}
+.tray-label{left:278px;right:14px;top:631px;font-size:10px;line-height:1}
+.tray-label small{font-size:9px}
+.tray-label span{font-size:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.next-panel{position:absolute;display:flex;flex-direction:column;gap:3px;padding:4px 3px;border:1px solid #be8f4d;background:#121c25ed;box-shadow:inset 0 0 0 1px #594b37,0 3px #0a1018;pointer-events:none;color:#e7ce9c}
+.next-panel>strong{font:900 11px/1.2 ui-monospace,monospace;letter-spacing:1px;text-align:center;padding:1px 0;color:#ffdb95}
+.next-slot{display:flex;flex:1;min-height:0;flex-direction:column;align-items:center;justify-content:center;gap:0;border:1px solid #46545b;border-left:2px solid var(--next-color,#77818b);background:#25313b}
+.next-slot:first-of-type{border-color:var(--next-color,#bfa176);background:#34404a;box-shadow:0 0 4px #e7c36b44}
+.next-slot canvas{width:27px;height:27px;image-rendering:pixelated}
+.next-slot small{font:700 8px/1.1 system-ui,sans-serif;white-space:nowrap;color:#ebdfc8}

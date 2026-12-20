@@ -7,21 +7,31 @@ try{
  await page.goto('http://127.0.0.1:8765/games/castle-repair/',{waitUntil:'domcontentloaded'});
  // Playwright fixture drives the actual modules, not a production debug route.
  await page.evaluate(async()=>{
-  const {ToolPhysics,PHYSICS}=await import('./tool-physics.js?v=0.14.4');
+  const {ToolPhysics,PHYSICS,pickupDistance,containsTrayCenter,PICK_TOLERANCE}=await import('./tool-physics.js?v=0.21-pick-badge');
+  const {specialBadgeCenter,BADGE_HALF}=await import('./tool-badge.js');
   const {bindSwipe}=await import('./tool-input.js?v=0.12.2');
-  const {renderTools}=await import('./tool-render.js?v=0.14.7');
-  const {makeBackdrop}=await import('./art.js?v=0.11.5');
+  const {renderTools}=await import('./tool-render.js?v=0.21-pick-badge');
+  const {makeBackdrop}=await import('./art.js?v=0.21-layout');
   const c=document.createElement('canvas');c.width=204;c.height=430;
   c.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:374px;height:788.333px;z-index:99999;image-rendering:pixelated;touch-action:none';
   document.body.append(c); const ctx=c.getContext('2d');const backdrop=makeBackdrop();
   const hits=[],p=new ToolPhysics({random:()=>.5,chooseEffect:()=>null,onResult:e=>hits.push(e)});
   const b=p.spawn('hammer');b.effect='precision';for(let i=0;i<100;i++)p.advance(PHYSICS.step);
+  // Deterministic badge-edge fixture, independent of sub-pixel rounding.
+  b.angle=0;b.x=Math.round(b.x);b.y=Math.round(b.y);
   // Stop integration while holding, so the touch coordinate is repeatable.
   const state={p,b,hits,launches:0,cancels:0};
-  const draw=()=>{ctx.drawImage(backdrop,0,0);renderTools(ctx,p,null,[],1,false);};
+  const draw=()=>{ctx.drawImage(backdrop,0,0);renderTools(ctx,p,null,[],1,false);p.noteRenderedPose();};
   state.binding=bindSwipe(c,p,{onLaunch:()=>{state.launches++;for(let i=0;i<150;i++)p.advance(PHYSICS.step);draw();},onCancel:()=>{state.cancels++;draw();}});
   state.point=(x,y)=>{const r=c.getBoundingClientRect();return {x:r.left+x*r.width/204,y:r.top+y*r.height/430};};
   state.draw=draw;state.canvas=c;window.specialProbe=state;draw();
+  const center=specialBadgeCenter(b),plain={...b,effect:null};
+  // Select a painted badge pixel outside the ordinary outline tolerance.
+  let maxDistance=PICK_TOLERANCE.outline+1;
+  for(let y=center.y-BADGE_HALF+1;y<center.y+BADGE_HALF;y++)for(let x=center.x-BADGE_HALF+1;x<center.x+BADGE_HALF;x++){
+   const distance=pickupDistance(plain,x,y);if(containsTrayCenter(x,y,0)&&distance>maxDistance){state.badge={x,y};maxDistance=distance;}
+  }
+  if(!state.badge)throw Error('no visible extra badge pixel in fixture');
  });
  const client=await page.context().newCDPSession(page);
  const start=await page.evaluate(()=>{const {b,point}=window.specialProbe;return point(b.x,b.y);});
@@ -30,7 +40,10 @@ try{
  await page.screenshot({path:'/tmp/castle-special-precision.png'});
  await touch('touchStart',start);await page.waitForFunction(()=>window.specialProbe.cancels===1);await touch('touchEnd');
  assert.equal(await page.evaluate(()=>window.specialProbe.b.effect),'precision');
- await touch('touchStart',start);await touch('touchMove',{x:start.x+(target.x-start.x)*.3,y:start.y+(target.y-start.y)*.3});await touch('touchEnd');
+ const badge=await page.evaluate(()=>{const {badge,point}=window.specialProbe;return point(badge.x,badge.y);});
+ await touch('touchStart',badge);
+ assert.equal(await page.evaluate(()=>window.specialProbe.p.held?.id===window.specialProbe.b.id),true,'touch on the actual badge locks the special tool');
+ await touch('touchMove',{x:badge.x+(target.x-start.x)*.3,y:badge.y+(target.y-start.y)*.3});await touch('touchEnd');
  await page.waitForFunction(()=>window.specialProbe.launches===1);
  const hits=await page.evaluate(()=>window.specialProbe.hits);
  assert.equal(hits.length,1);assert.equal(hits[0].effect,'precision');assert.equal(hits[0].roomId,'forge');
@@ -81,7 +94,51 @@ try{
  assert(compactSurface&&compactHeader&&compactCaption&&compactSurface.y>=-.5&&compactSurface.x>=-.5&&compactSurface.y+compactSurface.height<=568.5&&compactSurface.x+compactSurface.width<=320.5);
  assert(compactCaption.y>=compactHeader.y-.5&&compactCaption.y+compactCaption.height<=compactHeader.y+compactHeader.height+.5);
  assert.equal(await compact.locator('#clockCaption').textContent(),'收工 ×1.75');assert.deepEqual(compactErrors,[]);
- await compact.screenshot({animations:'disabled',path:'/tmp/castle-special-closing-rush.png'});await compact.close();
+ await compact.screenshot({animations:'disabled',path:'/tmp/castle-special-closing-rush.png'});
+ // Presentation stress only (the real repair flows run in browser-workshop).
+ // Drive genuine ComboTracker events through the actual number/FX renderer
+ // at compact size, including 3+ digits and both motion extremes.
+ await compact.evaluate(async()=>{
+  const {ComboTracker}=await import('./combo-system.js?v=0.12.7');
+  const {createComboUI}=await import('./combo-render.js?v=0.21-pick-motion');
+  const root=document.querySelector('#surface'),number=root.querySelector('#comboCount');
+  // Replace only the stopped ready-scene presenter ghost in this isolated fixture.
+  number.parentElement.querySelector('[aria-hidden=true]')?.remove();
+  const tracker=new ComboTracker();tracker.beginStage(1);
+  const ui=createComboUI(root,tracker,()=>false);
+  window.comboFixture={tracker,ui};
+ });
+ for(const count of [1,9,10,29,30,50,99,100,999,1000]){
+  const proof=await compact.evaluate(count=>{
+   const {tracker,ui}=window.comboFixture,number=document.querySelector('#comboCount'),word=document.querySelector('.combo-word');
+   const rect=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,cx:r.x+r.width/2,cy:r.y+r.height/2};};
+   const baseTime=count+1;
+   for(let i=tracker.count+1;i<=count;i++)ui.onEvent(tracker.record(1,{id:i,outcome:'correct'}),baseTime);
+   const stages=[];
+   for(const t of [.0432,.1224,.4]){
+    ui.render(baseTime+t);const matrix=new DOMMatrixReadOnly(getComputedStyle(number).transform);
+    stages.push({number:rect(number),word:rect(word),sx:matrix.a,sy:matrix.d});
+   }
+   const settled=rect(number),staticWord=rect(word),tray=rect(document.querySelector('.tray-label')),next=rect(document.querySelector('#nextPanel'));
+   return {count:number.textContent,settled,staticWord,tray,next,stages};
+  },count);
+  assert.equal(proof.count,String(count));
+  assert(proof.stages[0].sx>1.2&&proof.stages[0].sy<.8);
+  assert(proof.stages[1].sx<.9&&proof.stages[1].sy>1.25);
+  assert.equal(proof.stages[2].sx,1);assert.equal(proof.stages[2].sy,1);
+  for(const stage of proof.stages){
+   assert(Math.abs(stage.number.cx-proof.settled.cx)<.5&&Math.abs(stage.number.cy-proof.settled.cy)<.5,'number bounce stays centered');
+   assert.deepEqual(stage.word,proof.staticWord,'COMBO word remains fixed during numeric bounce');
+   assert(stage.number.x+stage.number.w<=proof.next.x+.5&&stage.word.x+stage.word.w<=proof.next.x+.5,'combo never covers NEXT');
+   const overlap=(a,b)=>Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y));
+   assert(overlap(stage.word,proof.tray)<1,'COMBO word never covers tool-room header');
+  }
+  if(count===100){
+   await compact.evaluate(()=>{const {ui}=window.comboFixture;ui.render(101.1224);});
+   await compact.screenshot({path:'/tmp/castle-special-combo-100.png'});
+  }
+ }
+ await compact.close();
  await page.setViewportSize({width:390,height:844});
  // Exercise the actual score renderer with a valid sealed special-effect score.
  await page.evaluate(async()=>{

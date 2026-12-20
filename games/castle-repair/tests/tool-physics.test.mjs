@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ToolPhysics,PHYSICS,firstRoomHit,segmentRect,flightVelocity,trayBounds} from '../tool-physics.js';
+import {ToolPhysics,PHYSICS,firstRoomHit,segmentRect,flightVelocity,trayBounds,containsTrayCenter} from '../tool-physics.js';
 import {bindSwipe,swipeVector,worldPoint} from '../tool-input.js';
 import {ROOM_LAYOUT,TOOLS} from '../layout.js';
 function seeded(seed=71){return()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};}
@@ -47,9 +47,22 @@ test('repeated launches remain finite and capacity-constrained',()=>{
 });
 test('every tray corner and center has a direct path to all three rooms',()=>{
   const b=trayBounds();for(const x of [b.left,(b.left+b.right)/2,b.right])for(const y of [b.top,(b.top+b.bottom)/2,b.bottom]){
+    if(!containsTrayCenter(x,y))continue;
     const reachable=new Set();for(let a=0;a<360;a+=.25){const t=a*Math.PI/180,hit=firstRoomHit(x,y,x+Math.cos(t)*600,y+Math.sin(t)*600);if(hit)reachable.add(hit.room.id);}assert.equal(reachable.size,3);
   }
 });
 test('long press followed by quick endpoint is still directional, and stationary hold remains zero',()=>{
   const move=swipeVector([{x:0,y:0,t:0},{x:30,y:-30,t:1100}]);assert(move.speed>400);assert.equal(swipeVector([{x:10,y:10,t:0},{x:10,y:10,t:1100}]).speed,0);
+});
+
+test('chamfer is a real collision wall, not only painted; six settled tools remain inside',()=>{
+  const {p}=make(),b=p.bodies[0],bounds=trayBounds();
+  b.x=bounds.left;b.y=bounds.top;b.vx=-80;b.vy=-60;
+  assert(!containsTrayCenter(b.x,b.y));
+  p.step(PHYSICS.step);assert(containsTrayCenter(b.x,b.y));
+  for(let i=0;i<1200;i++){p.step(PHYSICS.step);for(const tool of p.bodies)if(tool.state==='tray')assert(containsTrayCenter(tool.x,tool.y,tool.r));}
+  assert.equal(p.bodies.length,6);
+  for(let i=0;i<p.bodies.length;i++)for(let j=i+1;j<p.bodies.length;j++){
+    const a=p.bodies[i],b=p.bodies[j];assert(Math.hypot(a.x-b.x,a.y-b.y)>=a.r+b.r-1);
+  }
 });

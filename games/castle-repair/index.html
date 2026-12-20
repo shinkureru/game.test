@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>王城修補匠 · Castle Repair Rush</title>
-<link rel="stylesheet" href="style.css?v=0.20.0-r1">
+<link rel="stylesheet" href="style.css?v=0.21-ux-r1">
 </head>
 <body>
 <main id="surface" aria-label="王城修補匠 維修玩法試玩">
@@ -15,23 +15,30 @@
     <div class="clock"><span id="clockCaption">關卡時間</span><strong id="clockValue">00:30</strong><em id="timeBonus" hidden>+2s</em></div>
     <div class="timebar"><i id="timeFill"></i></div>
   </header>
-  <div class="room-label room-a">01 <b>兵器修繕室</b><span data-room-state="forge">空閒</span><small class="queue-count" data-queue-room="forge" data-count="0">候 0</small></div>
-  <div class="room-label room-b">02 <b>織物修補室</b><span data-room-state="cloth">空閒</span><small class="queue-count" data-queue-room="cloth" data-count="0">候 0</small></div>
-  <div class="room-label room-c">03 <b>工匠維修室</b><span data-room-state="wood">空閒</span><small class="queue-count" data-queue-room="wood" data-count="0">候 0</small></div>
+  <div class="room-label room-a"><span class="room-index">01</span> <b>兵器修繕室</b><em class="room-multiplier">×1.1</em><span data-room-state="forge">空閒</span><small class="queue-count" data-queue-room="forge" data-count="0">候 0</small></div>
+  <div class="room-label room-b"><span class="room-index">02</span> <b>織物修補室</b><em class="room-multiplier">×1.2</em><span data-room-state="cloth">空閒</span><small class="queue-count" data-queue-room="cloth" data-count="0">候 0</small></div>
+  <div class="room-label room-c"><span class="room-index">03</span> <b>工匠維修室</b><em class="room-multiplier">×1</em><span data-room-state="wood">空閒</span><small class="queue-count" data-queue-room="wood" data-count="0">候 0</small></div>
   <div class="order-label order-a" data-order-room="forge" hidden><canvas class="need-icon" width="32" height="32" aria-hidden="true"></canvas><span class="need-copy"><b class="need-tool"></b><small class="need-item"></small></span><span class="repair-pips" aria-hidden="true"><i></i><i></i><i></i></span></div>
   <div class="order-label order-b" data-order-room="cloth" hidden><canvas class="need-icon" width="32" height="32" aria-hidden="true"></canvas><span class="need-copy"><b class="need-tool"></b><small class="need-item"></small></span><span class="repair-pips" aria-hidden="true"><i></i><i></i><i></i></span></div>
   <div class="order-label order-c" data-order-room="wood" hidden><canvas class="need-icon" width="32" height="32" aria-hidden="true"></canvas><span class="need-copy"><b class="need-tool"></b><small class="need-item"></small></span><span class="repair-pips" aria-hidden="true"><i></i><i></i><i></i></span></div>
-  <aside class="combo" id="comboPanel" data-tier="0" aria-label="連擊與維修統計">
+  <aside class="combo" id="comboPanel" data-tier="0" aria-label="連擊">
     <canvas id="comboFx" width="88" height="48" aria-hidden="true"></canvas>
-    <div class="combo-heading"><span>COMBO</span><span>最高 <b id="comboBest">0</b></span></div>
-    <div class="combo-value"><strong id="comboCount">0</strong><span id="comboNotice" role="status"></span></div>
-    <small>正確 <b id="hitCount">0</b> <span>·</span> 失誤 <b id="missCount">0</b> <span>·</span> 完工 <b id="deliveryCount">0</b></small>
+    <div class="combo-heading"><span>最高 <b id="comboBest">0</b></span><span id="comboNotice" role="status"></span></div>
+    <div class="combo-value"><strong id="comboCount">0</strong><span class="combo-word">COMBO</span></div>
+  </aside>
+  <div class="repair-stats" aria-label="維修統計">正確 <b id="hitCount">0</b> · 失誤 <b id="missCount">0</b><br>完工 <b id="deliveryCount">0</b></div>
+  <aside id="nextPanel" class="next-panel" aria-label="下一批工具">
+    <strong>NEXT</strong>
+    <div class="next-slot"><canvas width="32" height="32" aria-hidden="true"></canvas><small></small></div>
+    <div class="next-slot"><canvas width="32" height="32" aria-hidden="true"></canvas><small></small></div>
+    <div class="next-slot"><canvas width="32" height="32" aria-hidden="true"></canvas><small></small></div>
+    <div class="next-slot"><canvas width="32" height="32" aria-hidden="true"></canvas><small></small></div>
   </aside>
   <div id="feverPanel" data-active="false"><span>FEVER <b id="feverText">0/5</b></span><div class="fever-track"><i id="feverFill"></i></div></div>
   <div class="tray-label">工具投擲區 <small><b id="toolCount">4</b>/6</small><span>輕觸即滑 · 500ms 超時取消</span></div>
   <div id="eventEntrance" role="status" hidden></div>
   <div id="visitorBubbles" aria-hidden="true"></div>
-  <footer><span>維修試玩 · 維修進度 3 格 · 完工 +2s</span><span>v0.20.6</span></footer>
+  <footer><span>維修試玩 · 維修進度 3 格 · 完工 +2s</span><span>v0.21.0-dev.r3</span></footer>
   <p class="status" id="status" aria-live="polite">看準物品，滑出對應工具</p>
   <div id="blessingHud" hidden><strong>✦ 祝福 <b id="blessingCount">0/8</b></strong><small id="blessingPaths"></small></div>
   <div class="audio-controls" aria-label="聲音設定"><button type="button" id="musicToggle" aria-pressed="true">音樂 開</button><button type="button" id="effectsToggle" aria-pressed="true">音效 開</button></div>
@@ -97,6 +104,6 @@
   </section>
   <button id="qualityToggle" type="button" style="position:absolute;right:48px;bottom:3px;z-index:8;font-size:10px;padding:2px 5px">平衡</button><button id="perfToggle" type="button" aria-pressed="false" style="position:absolute;right:8px;bottom:3px;z-index:8;font-size:10px;padding:2px 5px">FPS</button><output id="perfReadout" hidden style="position:absolute;left:8px;bottom:3px;z-index:8;font-size:10px;background:#111;color:#fff;pointer-events:none">等待測量</output>
 </main>
-<script type="module" src="main.js?v=0.20.6"></script>
+<script type="module" src="main.js?v=0.21-next-feedback"></script>
 </body>
 </html>

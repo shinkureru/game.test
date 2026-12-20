@@ -1,4 +1,5 @@
 // v0.10 scoring contract. Gameplay never reads scores or rank.
+import {roomBonuses} from './room-score.js';
 import {SPECIAL_TOOL_LIMIT,ROYAL_SEAL_SCORE} from './special-tools.js?v=0.14.6';
 import {STAGES} from './layout.js';
 import {BASE_EFFECTS,validEffects} from './blessing-catalog.js?v=0.13.0';
@@ -20,6 +21,7 @@ const localKey='castle-repair.best-score.v1';
 // Separate records because pre-closing-rush stages could last 10 minutes.
 // Legacy records are deliberately never read, deleted, or overwritten here.
 export const BALANCED_BEST_SCORE_KEY='castle-repair.arcade-specials.best.v2';
+export const ROOM_BEST_SCORE_KEY='castle-repair.room-multipliers.best.v3';
 const safe=fn=>{try{return fn();}catch{return undefined;}};
 export function gradeFor(score,accuracy){
   return GRADES.reduce((rank,g)=>score>=g.score&&accuracy>=g.accuracy?g.rank:rank,'D');
@@ -46,7 +48,8 @@ export function scoreStage(stage,combo){
   const blessingHitBonus=stage.correct*effects.hitScore;
   const blessingRepairBonus=stage.completed*effects.repairScore+specialCompleted*effects.specialScore;
   const {hit,complete,combo:weight,comboCap,error}=SCORE_RULES;
-  const values=[stage.correct*hit+feverHitBonus+blessingHitBonus,(stage.completed+specialCompleted)*complete+feverRepairBonus+blessingRepairBonus+royalSealBonus,Math.min(combo.localPeak,comboCap)*weight];
+  const rooms=roomBonuses(stage.roomLedger,stage,hit,complete);if(!rooms)return null;
+  const values=[stage.correct*hit+feverHitBonus+blessingHitBonus+rooms.hit,(stage.completed+specialCompleted)*complete+feverRepairBonus+blessingRepairBonus+royalSealBonus+rooms.repair,Math.min(combo.localPeak,comboCap)*weight];
   const subtotal=values.reduce((a,b)=>a+b,0);
   if(!values.every(nat)||!nat(subtotal))return null;
   const penalty=Math.min(subtotal,sat(errors*error));
@@ -58,7 +61,7 @@ export function scoreStage(stage,combo){
   ]);
   const total=subtotal-penalty,attempts=stage.correct+errors,accuracy=attempts?Math.floor(stage.correct/attempts*100):0;
   const rank=gradeFor(total,accuracy);
-  return Object.freeze({total,rank,accuracy,attempts,errors,correct:stage.correct,completed:stage.completed,specialCompleted,abandoned,precisionPips,royalCompleted,royalSeals,supplyTokens,royalSealBonus,feverHitBonus,feverRepairBonus,blessingHitBonus,blessingRepairBonus,localPeak:combo.localPeak,bonus:stage.bonus,points});
+  return Object.freeze({total,rank,accuracy,attempts,errors,correct:stage.correct,completed:stage.completed,specialCompleted,abandoned,precisionPips,royalCompleted,royalSeals,supplyTokens,royalSealBonus,roomHitBonus:rooms.hit,roomRepairBonus:rooms.repair,feverHitBonus,feverRepairBonus,blessingHitBonus,blessingRepairBonus,localPeak:combo.localPeak,bonus:stage.bonus,points});
 }
 function validBest(value){
   return value&&nat(value.total)&&validGrade(value.rank)&&nat(value.accuracy)&&value.accuracy<=100&&gradeFor(value.total,value.accuracy)===value.rank;
