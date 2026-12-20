@@ -225,3 +225,8 @@
 .journal-entry strong,.journal-entry small{display:block;overflow-wrap:anywhere}.journal-entry strong{font-size:14px;color:#e0c58e}.journal-entry small{font-size:12px;line-height:1.5;color:#b2c0bd;margin-top:4px}
 
 .journal-entry{display:grid;grid-template-columns:48px minmax(0,1fr);gap:8px;align-items:center}.journal-entry canvas{width:48px;height:48px;image-rendering:pixelated}
+
+#eventEntrance{position:absolute;z-index:12;top:13%;left:12%;right:12%;padding:9px 12px;text-align:center;background:#17252eee;border:1px solid #d7b66e;color:#f4e2b0;pointer-events:none;animation:eventEntrance 2.4s both}
+#eventEntrance strong,#eventEntrance small{display:block}#eventEntrance strong{font-size:16px}#eventEntrance small{font-size:11px;margin-top:3px;color:#d1d9d5}
+#eventEntrance[hidden]{display:none}@keyframes eventEntrance{0%{opacity:0;transform:translateY(-8px)}12%,78%{opacity:1;transform:translateY(0)}100%{opacity:0;visibility:hidden}}
+@media(prefers-reduced-motion:reduce){#eventEntrance{animation:eventEntranceStill 2.4s both}@keyframes eventEntranceStill{0%,99%{opacity:1}100%{opacity:0;visibility:hidden}}}
