@@ -140,3 +140,7 @@ Physical iPhone Safari A/B both 60 FPS with music/effects off, versus 2–3 enab
 ## v0.21 UX R2
 - Special modifier badges are selectable within their painted, tray-clipped rectangle using shared geometry, also during bounded rendered-pose motion. No enlarged invisible badge hitbox.
 - Add moving/overlap/clipping regressions and refresh dependent cache identities. R1 CI verified; final real-device acceptance still pending.
+
+## v0.21 UX R3
+- Distinguish actual NEXT reordering from already-correct/no-demand priority and emergency exchanges. Preserve original queue behavior.
+- Test empty-demand, head-already-correct, changed/unchanged reservations, and genuine special-tool flight feedback. 58 paired runtime rows identical.

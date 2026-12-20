@@ -12,7 +12,7 @@ import {createExterior} from './exterior.js?v=0.12.6';
 import {makeBackdrop,torch,rect,drawTool} from './art.js?v=0.21-layout';
 import {createLighting,TORCHES,renderAtmosphere} from './lighting.js?v=0.21-ux-r1';
 import {PHYSICS} from './tool-physics.js?v=0.21-pick-badge';
-import {createRepairLoop} from './repair-loop.js?v=0.21-pick-badge';
+import {createRepairLoop} from './repair-loop.js?v=0.21-next-feedback';
 import {bindSwipe} from './tool-input.js?v=0.12.2';
 import {activeImpacts} from './impact-render.js?v=0.21-layout';
 import {renderTools} from './tool-render.js?v=0.21-pick-badge';
@@ -164,15 +164,16 @@ function prepareStage(){
   const difficulty=stage.difficulty;
   const token=++stageToken;comboUI.clearTransient();
   loop=createRepairLoop({difficulty,stageOrdinal:token,specialTools:true,roomMultipliers:true,assist:true,forecast:true,blessings:blessings.effects,onFever:event=>{if(event.kind==='start'){audio.play('fever');say('FEVER！ 基礎分數 ×2',1.5);}},onVisitor:event=>{audio.visitor(event);if(event.kind==='abandoned')say('客人等不及了…',1.1);},
-    onExchange:event=>{effects.push({...event,time:elapsed});if(!aim)say('補給調度 · '+TOOL_NAMES[event.type],1.1);audio.play('pickup');},
-    onRepair:event=>{
+    onExchange:event=>{effects.push({...event,time:elapsed});if(!aim)say('調度換入 '+TOOL_NAMES[event.type]+' · NEXT 不變',1.1);audio.play('pickup');},
+    onRepair:(event,nextChanged)=>{
     if(token!==stageToken||stage.state!==STAGE_STATE.running)return;
     effects.push({...event,time:elapsed});repairFx.add(event,elapsed);updateStats();
     const comboEvent=combo.record(token,event);comboUI.onEvent(comboEvent,comboTime);audio.repair(event,comboEvent);
+    const supplyNotice=nextChanged?'補給優先 · NEXT 更新':'補給優先 · NEXT 不變';
     if(event.outcome===OUTCOME.complete){
       if(stage.award(event.visitorId))stageUI.flash(elapsed);
-      say((event.commission?'皇家完工！':event.special?'特殊完工！ +250分':'完工！')+(event.royalSealAwarded?' 王印 +'+ROYAL_SEAL_SCORE+'分':event.effectApplied==='precision'?' 精準修補':event.effectApplied==='supply'?' 補給優先 · NEXT 更新':' · '+(event.commission?.name??event.item.name)),1.8);
-    }else if(event.outcome===OUTCOME.correct)say((event.effectApplied==='precision'?'精準 +2格 · ':event.effectApplied==='supply'?'補給優先 · NEXT 更新 · ':event.effectApplied==='seal'?'王印已加持 · ':'')+event.points+'/'+event.required,1.3);
+      say((event.commission?'皇家完工！':event.special?'特殊完工！ +250分':'完工！')+(event.royalSealAwarded?' 王印 +'+ROYAL_SEAL_SCORE+'分':event.effectApplied==='precision'?' 精準修補':event.effectApplied==='supply'?' '+supplyNotice:' · '+(event.commission?.name??event.item.name)),1.8);
+    }else if(event.outcome===OUTCOME.correct)say((event.effectApplied==='precision'?'精準 +2格 · ':event.effectApplied==='supply'?supplyNotice+' · ':event.effectApplied==='seal'?'王印已加持 · ':'')+event.points+'/'+event.required,1.3);
     else if(event.outcome===OUTCOME.wrong)say('工具不符 · 需要'+TOOL_NAMES[event.item.tool],1.8);
     else if(event.outcome===OUTCOME.unavailable)say('此房間尚未待修',1.5);
     else say('未命中 · 再試一次',1.5);

@@ -51,3 +51,33 @@ test('58 live-rule skill proxies retain rank bands, time caps, no expert errors 
  }
  t.diagnostic(JSON.stringify({maxBlocked:Math.max(...rows.map(r=>r.maxBlocked)),maxSeconds:Math.max(...rows.map(r=>r.seconds))}));
 });
+test('priority feedback reports a genuine visible change, not merely an earned token',()=>{
+ const l=createRepairLoop({forecast:true,random:seeded(31)}),d=l.director;
+ const forceMissing=type=>d.snapshot=()=>({
+  waiting:Object.fromEntries(TOOLS.map(t=>[t,t===type?3:0])),
+  soon:Object.fromEntries(TOOLS.map(t=>[t,0])),
+  stock:Object.fromEntries(TOOLS.map(t=>[t,0]))
+ });
+ const original=d.preview,head=original[0],different=TOOLS.find(t=>t!==head);
+ forceMissing(head);assert.equal(d.requestPriority(),false);assert.equal(d.preview,original);
+ forceMissing(different);assert.equal(d.requestPriority(),true);assert.equal(d.preview[0],different);
+ const changed=d.preview;
+ assert.equal(d.requestPriority(),false);assert.equal(d.preview,changed);
+ forceMissing(null);assert.equal(d.requestPriority(),false);assert.equal(d.preview,changed);
+ assert(d.priority,'the original earned priority token remains intact');
+ l.close();
+});
+test('a real special-tool flight publishes the reservation change before repair feedback',()=>{
+ const seen=[],l=createRepairLoop({forecast:true,specialTools:true,random:seeded(31),onRepair:(event,nextChanged)=>seen.push({event,nextChanged,preview:l.director.preview})});
+ const p=l.physics,d=l.director,v=l.visitors.activeVisitors[0];
+ v.state='waiting';
+ const next=TOOLS.find(t=>t!==d.preview[0]),snapshot=d.snapshot.bind(d);
+ d.snapshot=()=>{const s=snapshot();for(const t of TOOLS){s.stock[t]=0;s.waiting[t]=t===next?3:0;s.soon[t]=0;}return s;};
+ const b=p.bodies.find(b=>b.type===v.item.tool);
+ assert(b);b.effect='supply';assert.equal(p.holdAt(b.x,b.y),b);
+ const r=v.room;assert(p.release(r.x+r.w/2-b.x,r.y+r.h/2-b.y,800));
+ for(let n=0;n<100&&!seen.length;n++)l.advance(PHYSICS.step);
+ assert.equal(seen.length,1);assert.equal(seen[0].event.effectApplied,'supply');
+ assert.equal(seen[0].nextChanged,true);assert.equal(seen[0].preview[0],next);
+ l.close();
+});

@@ -83,8 +83,9 @@ export class SupplyDirector{
       // Visible, explicit exception: update the head immediately when the
       // player earns the supply boost, never silently at the spawn frame.
       const type=this.priorityType(this.snapshot(),this.random);
-      if(type)this.nextQueue.prioritize(type,{insertMissing:true});
+      return !!type&&this.nextQueue.prioritize(type,{insertMissing:true});
     }
+    return false;
   }
   priorityType(s,random){
     const missing=TOOLS.filter(t=>s.waiting[t]+s.soon[t]>s.stock[t]);
