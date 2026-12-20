@@ -175,7 +175,18 @@ function enableInput(){
     if(next&&!aim)audio.play('pickup');aim=next;if(next){const effect=SPECIAL_TOOLS[next.tool.effect];say(effect?effect.name+' '+TOOL_NAMES[next.tool.type]+' · '+effect.hint:TOOL_NAMES[next.tool.type]+' · 立即滑出');}else if(!statusUntil)say(IDLE);
   },onLaunch:()=>{audio.play('throw');say('工具飛行中…',.8);},onCancel:()=>say(IDLE)});
 }
-function fit(){input?.cancel();surface.style.setProperty('--fit',String(fitScale(innerWidth,innerHeight)));}
+function fit(){
+  input?.cancel();
+  // Mobile browser resizing can temporarily pan the visual viewport.
+  // Position the fixed portrait at its visible center, while preserving
+  // deliberate browser pinch zoom (do not counter-scale user zoom).
+  const v=window.visualViewport,visible=v&&Math.abs(v.scale-1)<.025;
+  const w=visible?v.width:innerWidth,h=visible?v.height:innerHeight;
+  if(!(w>0&&h>0))return;
+  surface.style.setProperty('--fit',String(fitScale(w,h)));
+  surface.style.left=(visible?v.offsetLeft+w/2:w/2)+'px';
+  surface.style.top=(visible?v.offsetTop+h/2:h/2)+'px';
+}
 function render(t){
   ctx.drawImage(backdrop,0,0);const ambient=reduce.matches?0:t;
   exterior(ctx,ambient,stage.index,reduce.matches);
@@ -259,6 +270,6 @@ function sync(){
   if(returnToWorkshop&&isVisible()&&stage.state===STAGE_STATE.ready){returnToWorkshop=false;try{history.replaceState(null,'',location.pathname+location.search);}catch{}workshopUI.open();}
 }
 window.addEventListener('message',e=>{if(e.source!==window.parent||e.origin!==location.origin||e.data?.type!=='castle-repair:visibility'||typeof e.data.active!=='boolean')return;tabActive=e.data.active;sync();});
-window.addEventListener('resize',fit);window.addEventListener('blur',()=>input?.cancel());document.addEventListener('visibilitychange',sync);
+window.addEventListener('resize',fit);window.visualViewport?.addEventListener('resize',fit);window.visualViewport?.addEventListener('scroll',fit);window.addEventListener('blur',()=>input?.cancel());document.addEventListener('visibilitychange',sync);
 window.addEventListener('storage',e=>{if(e.key===WORKSHOP_KEY||e.key===null){if(stage.state===STAGE_STATE.ready){readyError='';workshopUI.refresh();}}});
 fit();blessingUI.update(blessings);prepareStage();stageUI.ready();syncWorkshopActions();sync();

@@ -25,3 +25,6 @@ Old min(20, completed) + min(4, 2×royal); new base + min(4, floor(max(0, comple
 
 ## Remaining gates
 Exact-head full Node and Chromium CI, verify compact mobile rush label; manual iOS/Android real touch/audio, difficulty and mix audition, resolve or explicitly accept licensed alternatives for two held requested sources. No production merge/deploy. Next v0.20.1 Instant presentation/performance polish only; then High integrated RC review.
+
+### v0.20.0-r1 viewport acceptance correction
+First exact-head browser suite succeeded, but visual artifact 17339963807 showed the top edge clipped when the emulated mobile viewport was resized from 390×844 to 320×568. Relative label-only geometry had missed this. Fix the portrait using fixed positioning and visible viewport center/size at ordinary zoom; preserve intentional pinch zoom. Listen to visual viewport resize/scroll. Require full portrait bounds after live resize and on a fresh 320×568 mobile page; capture both. No balance, score, audio or storage changes in R1.

@@ -85,3 +85,4 @@
 - Reproducible 58-case real-flight skill matrix; closing rush after 60 active seconds accelerates countdown ×1.75 without changing normal 30s, +2 per commission, refill/arrival or physics. Mobile header and ready text identify rush; countdown clip accelerates only during rush.
 - Diminishing workshop bonuses after 20 completions (cap four extra), all old prices and save contracts unchanged. Separate versioned personal best avoids comparing short stages to old long stages, retains legacy record.
 - 608s max → 95.43s sample; all 15 novice rows unchanged. No new sound assets or new mechanics outside clock pressure.
+- v0.20.0-r1: fix mobile visible viewport placement discovered through screenshot inspection, add full viewport bounds and fresh compact screenshot checks. No balance changes.

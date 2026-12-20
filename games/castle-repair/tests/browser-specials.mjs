@@ -51,7 +51,13 @@ try{
   window.rushFixture={s,ui};
  });
  await page.setViewportSize({width:320,height:568});
- await page.waitForFunction(()=>document.querySelector('#clockCaption').textContent==='關卡時間');
+ await page.waitForFunction(()=>{
+   const b=document.querySelector('#surface').getBoundingClientRect(),v=visualViewport;
+   const left=v?.offsetLeft??0,top=v?.offsetTop??0,w=v?.width??innerWidth,h=v?.height??innerHeight;
+   return Math.abs(innerWidth-320)<=1&&Math.abs(innerHeight-568)<=2&&Math.abs(b.width/b.height-408/860)<.01&&
+    b.left>=left-1&&b.top>=top-1&&b.right<=left+w+1&&b.bottom<=top+h+1&&
+    document.querySelector('#clockCaption').textContent==='關卡時間';
+ },{},{timeout:10000});
  await page.evaluate(()=>{
   const {s,ui}=window.rushFixture;s.advance(.5,{});ui.update(s.elapsed);
  });
@@ -61,7 +67,21 @@ try{
  const label=await page.locator('#clockCaption').boundingBox(),clock=await page.locator('.clock').boundingBox(),header=await page.locator('.stage').boundingBox();
  assert(label&&clock&&header);
  assert(label.x>=clock.x-.5&&label.x+label.width<=header.x+header.width+.5,'rush label fits compact mobile clock');
- await page.screenshot({animations:'disabled',path:'/tmp/castle-special-closing-rush.png'});
+ await page.screenshot({animations:'disabled',path:'/tmp/castle-special-closing-rush-resized.png'});
+ const compact=await browser.newPage({viewport:{width:320,height:568},isMobile:true,hasTouch:true,deviceScaleFactor:1});
+ const compactErrors=[];compact.on('pageerror',e=>compactErrors.push(e.message));
+ await compact.goto('http://127.0.0.1:8765/games/castle-repair/',{waitUntil:'networkidle'});
+ await compact.evaluate(async()=>{
+  const {StageSession}=await import('./stage-system.js?v=0.20.0');
+  const {createStageUI}=await import('./stage-render.js?v=0.20.0');
+  const s=new StageSession();s.start();for(let i=1;i<=20;i++)s.award(i);
+  s.advance(60.25,{});const ui=createStageUI(document.querySelector('#surface'),s,()=>{});ui.hide();ui.update(s.elapsed);
+ });
+ const compactSurface=await compact.locator('#surface').boundingBox(),compactHeader=await compact.locator('.stage').boundingBox(),compactCaption=await compact.locator('#clockCaption').boundingBox();
+ assert(compactSurface&&compactHeader&&compactCaption&&compactSurface.y>=-.5&&compactSurface.x>=-.5&&compactSurface.y+compactSurface.height<=568.5&&compactSurface.x+compactSurface.width<=320.5);
+ assert(compactCaption.y>=compactHeader.y-.5&&compactCaption.y+compactCaption.height<=compactHeader.y+compactHeader.height+.5);
+ assert.equal(await compact.locator('#clockCaption').textContent(),'收工 ×1.75');assert.deepEqual(compactErrors,[]);
+ await compact.screenshot({animations:'disabled',path:'/tmp/castle-special-closing-rush.png'});await compact.close();
  await page.setViewportSize({width:390,height:844});
  // Exercise the actual score renderer with a valid sealed special-effect score.
  await page.evaluate(async()=>{

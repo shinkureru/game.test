@@ -81,3 +81,6 @@
 - [x] Full local Node regression: 143/143; existing 100 + 24 + 24 full-stage stress cases terminate (special/all-effects max 95.44s, zero errors).
 - [ ] Exact-head CI: actual desktop/mobile gameplay and separate renderer-only 320×568 closing-rush fixture, actual audio, storage and existing browser regression. Note fixture is not an end-to-end 60-second human run.
 - [ ] Human skill, economy and physical-device mix/audio/provenance gates as before.
+
+### v0.20.0-r1
+Original browser label geometry passed but screenshot showed clipped top after emulated resize; do not count as visual acceptance. R1 asserts entire portrait in viewport after same resizing, fresh 320×568 mobile page and screenshot, plus normal regression. Record actual final exact-head result and inspected artifact in PR.
