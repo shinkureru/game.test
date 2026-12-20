@@ -110,3 +110,6 @@ R3: R2 browser log shows native BGM only, missing pickup.wav. Correct default fe
 
 ## v0.21 room score candidate
 Draft PR #31: runtime opts into room multipliers ×1.1 forge / ×1.2 cloth / ×1.0 wood; immutable per-room ledger from deduplicated repair outcomes. Only base hit and completion points (including special base) are multiplied; FEVER, blessings, seal, combo, penalty and time remain independent. New best-score key preserves legacy keys. 22/22 targeted tests; 12 paired live-flight cases preserve time, accuracy, completions, rewards and ranks, while score increases appropriately. Baseline 47/47. Browser/full CI and physical acceptance still required. No audio changes, no deployment.
+
+## v0.21 hidden swipe assistance
+Opt-in runtime assist corrects only a unique near miss (≤3° and ≤6 world pixels at a room corner), preserves speed, direct hits and ambiguous misses, and never considers tool correctness. Removed correct-room highlight on selection; held-tool ring remains. Tested with actual emitted hit/miss and existing flight/score cases (17/17). Thresholds provisional pending real touch acceptance; no layout, audio or deployment change.

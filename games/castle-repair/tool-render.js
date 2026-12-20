@@ -38,7 +38,7 @@ function drawHeld(ctx,aim){
   circle(ctx,tool.x,tool.y,13,color,2);circle(ctx,tool.x,tool.y,15,'#ecdfab88');
 }
 export function renderTools(ctx,physics,aim,effects,t,reduced,preview=()=>OUTCOME.correct){
-  drawTargetHighlights(ctx,aim,preview,t,reduced);
+  // Selection feedback only; no correct-room beacon or pre-launch aiming cue.
   // Draw arriving objects at the tray's right opening, then the held object on top.
   ctx.save();ctx.beginPath();ctx.rect(TRAY.x+3,TRAY.y+21,TRAY.w-3,TRAY.h-24);ctx.clip();
   for(const b of physics.bodies){if(b.state==='held')continue;

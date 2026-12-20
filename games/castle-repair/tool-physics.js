@@ -37,6 +37,33 @@ export function flightVelocity(dx,dy,speed){
   const k=clamp((Math.max(0,Number.isFinite(speed)?speed:0)-80)/(PHYSICS.speedForMax-80),0,1),v=lerp(PHYSICS.minFlightSpeed,PHYSICS.maxFlightSpeed,k);
   return {vx:dx/len*v,vy:dy/len*v,speed:v};
 }
+// Only a near miss may be corrected. Direct hits, including wrong rooms, are
+// untouched. Never inspect tool type, visitor state or the matching order.
+export const ASSIST_LIMIT=Object.freeze({angle:3*Math.PI/180,distance:6});
+export function assistVelocity(x,y,v,rooms=ROOM_LAYOUT){
+  const reach=v.speed*PHYSICS.flightLife,ux=v.vx/v.speed,uy=v.vy/v.speed;
+  if(firstRoomHit(x,y,x+ux*reach,y+uy*reach,rooms))return v;
+  const candidates=[];
+  for(const room of rooms){
+    const pad=PHYSICS.flightRadius;
+    let best=null;
+    // A ray outside the rectangle is nearest to one of its padded corners.
+    for(const px of [room.x-pad,room.x+room.w+pad])for(const py of [room.y-pad,room.y+room.h+pad]){
+      const dx=px-x,dy=py-y,along=dx*ux+dy*uy,off=Math.abs(dx*uy-dy*ux);
+      if(along<=0||along>reach||off>ASSIST_LIMIT.distance)continue;
+      // Nudge just inside the padded rectangle, rather than aiming at center.
+      const ax=dx+(room.x+room.w/2-px)*.01,ay=dy+(room.y+room.h/2-py)*.01;
+      const angle=Math.abs(Math.atan2(ux*ay-uy*ax,ux*ax+uy*ay)),len=Math.hypot(ax,ay);
+      if(angle>ASSIST_LIMIT.angle||len>reach||len===0)continue;
+      const hit=firstRoomHit(x,y,x+ax/len*reach,y+ay/len*reach,rooms);
+      if(hit?.room.id!==room.id)continue;
+      if(!best||angle<best.angle)best={angle,vx:ax/len*v.speed,vy:ay/len*v.speed,speed:v.speed};
+    }
+    if(best)candidates.push(best);
+  }
+  if(candidates.length!==1)return v;
+  const {vx,vy,speed}=candidates[0];return {vx,vy,speed};
+}
 function constrain(body){
   if(body.state!=='tray')return;const b=trayBounds(body.r);
   if(body.x<b.left){body.x=b.left;body.vx=Math.abs(body.vx)*PHYSICS.wallRestitution;}
@@ -60,8 +87,8 @@ function collide(a,b){
 }
 
 export class ToolPhysics{
-  constructor({random=Math.random,onResult=()=>{},rooms=ROOM_LAYOUT,chooseType=null,chooseEffect=null,spawnInterval=PHYSICS.spawnInterval}={}){
-    this.random=random;this.onResult=onResult;this.rooms=rooms;this.chooseType=chooseType;this.chooseEffect=chooseEffect;this.spawnInterval=spawnInterval;
+  constructor({random=Math.random,onResult=()=>{},rooms=ROOM_LAYOUT,chooseType=null,chooseEffect=null,assist=false,spawnInterval=PHYSICS.spawnInterval}={}){
+    this.random=random;this.onResult=onResult;this.rooms=rooms;this.chooseType=chooseType;this.chooseEffect=chooseEffect;this.assist=assist;this.spawnInterval=spawnInterval;
     this.bodies=[];this.flights=[];this.nextId=1;this.spawnClock=0;this.accumulator=0;this.bag=[];this.held=null;
     this.reset();
   }
@@ -100,8 +127,9 @@ export class ToolPhysics{
     if(!best)return null;best.state='held';best.vx=best.vy=best.spin=0;this.held=best;return best;
   }
   release(dx,dy,speed){
-    const b=this.held;if(!b)return null;this.held=null;const v=flightVelocity(dx,dy,speed);
+    const b=this.held;if(!b)return null;this.held=null;let v=flightVelocity(dx,dy,speed);
     if(!v){b.state='tray';return null;}
+    if(this.assist)v=assistVelocity(b.x,b.y,v,this.rooms);
     const i=this.bodies.indexOf(b);if(i<0)return null;this.bodies.splice(i,1);
     const f={id:b.id,type:b.type,...(b.effect?{effect:b.effect}:{}),x:b.x,y:b.y,vx:v.vx,vy:v.vy,angle:b.angle,spin:v.vx<0?-10:10,age:0,trail:[{x:b.x,y:b.y}]};
     this.flights.push(f);return f;
