@@ -75,10 +75,15 @@ async function scenario(mobile){
  assert.equal(await find('#nextPanel .next-slot[data-type]').count(),4);
  assert.equal(await find('#nextPanel').evaluate(el=>getComputedStyle(el).pointerEvents),'none');
  const nextBounds=await find('#nextPanel').boundingBox(),comboBounds=await find('#comboPanel').boundingBox();
- const surfaceBounds=await find('#surface').boundingBox();
- assert(nextBounds&&comboBounds&&surfaceBounds);
- assert(nextBounds.x+nextBounds.width<=surfaceBounds.x+surfaceBounds.width+.5);
+ const nextSurfaceBounds=await find('#surface').boundingBox();
+ assert(nextBounds&&comboBounds&&nextSurfaceBounds);
+ assert(nextBounds.x+nextBounds.width<=nextSurfaceBounds.x+nextSurfaceBounds.width+.5);
  assert(comboBounds.x+comboBounds.width<=nextBounds.x+.5);
+ const word=await find('.combo-word').boundingBox(),trayLabel=await find('.tray-label').boundingBox();
+ assert(word&&trayLabel);
+ const overlapW=Math.max(0,Math.min(word.x+word.width,trayLabel.x+trayLabel.width)-Math.max(word.x,trayLabel.x));
+ const overlapH=Math.max(0,Math.min(word.y+word.height,trayLabel.y+trayLabel.height)-Math.max(word.y,trayLabel.y));
+ assert(overlapW*overlapH<1,'static combo word does not cover the tray label');
  await page.screenshot({animations:'disabled',path:'/tmp/castle-workshop-gameplay-'+(mobile?'mobile':'desktop')+'.png'});
  await frame.waitForFunction(()=>window.nextSpawnProof.length>0,{},{timeout:6000});
  const firstRefill=await frame.evaluate(()=>window.nextSpawnProof[0]);

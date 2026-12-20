@@ -132,3 +132,7 @@ Physical iPhone Safari A/B both 60 FPS with music/effects off, versus 2–3 enab
 - Prefer actual rendered tool silhouette; short unambiguous recent-pose fallback rather than blanket radius expansion.
 - Remove old rectangular combo FX frame, retain number-local rings, spark, ghost, flash and jelly bounce.
 - Invalidate only game 02 iframe cache in launcher.
+
+## v0.21 UX R1
+- Refine COMBO label and corridor torch from actual compact screenshot.
+- Correct duplicate browser fixture declaration and run syntax check in regression.

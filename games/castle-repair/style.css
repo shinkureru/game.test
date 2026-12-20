@@ -290,7 +290,7 @@
 #comboNotice{flex:0 1 auto;min-width:0;text-align:left;font-size:10px;letter-spacing:0}
 .combo-value{height:77px;width:176px;gap:0;align-items:center;justify-content:flex-start}
 .combo strong#comboCount{font-family:ui-monospace,monospace;font-size:var(--combo-size,66px);max-width:126px;line-height:1;letter-spacing:-4px;transform-origin:center center;-webkit-text-stroke:1.4px #fff9e6;text-shadow:3px 4px #15171e,0 0 var(--combo-glow,6px) #e5a84f80;z-index:1;flex:0 0 auto}
-.combo-word{position:absolute;left:100px;top:52px;color:#ffe0a4!important;font:900 17px/1 system-ui,sans-serif!important;letter-spacing:-.5px!important;transform:rotate(-21deg);text-shadow:1px 2px #15171e,-1px -1px #15171e;white-space:nowrap;z-index:2}
+.combo-word{position:relative;left:auto;top:auto;align-self:center;margin-left:2px;margin-top:24px;color:#ffe0a4!important;font:900 17px/1 system-ui,sans-serif!important;letter-spacing:-.5px!important;transform:rotate(-21deg);transform-origin:left center;text-shadow:1px 2px #15171e,-1px -1px #15171e;white-space:nowrap;z-index:2}
 .tray-label{left:278px;right:14px;top:631px;font-size:10px;line-height:1}
 .tray-label small{font-size:9px}
 .tray-label span{font-size:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
