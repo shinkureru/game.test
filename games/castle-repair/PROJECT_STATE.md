@@ -39,3 +39,7 @@ Collection tab and receipt-only result notice integrated. Targeted 25/25 worksho
 
 ## v0.16.4 candidate
 Full local Node 128/128; actual v0.15.4 store read/write refuses schema 2, retains bytes. Browser CI now covers migration, genuine swipes and first achievement, persisted collection/reload, concurrent tabs, maximum result height at 320×568. Local Chromium missing; GitHub browser and regression pending. No merge/deploy.
+
+## v0.16.5 acceptance/handoff
+- v0.16.4 exact remote head 9bf97e4a27a56560b35d90476787cd4b5cabbf6f: GitHub regression 50556526470 and browser smoke 50556526467 success. Artifact 17337895866: actual mobile collection, mobile result and 320×568 max result visually inspected; card fits and medal ownership readable. Footer still showed 0.16.1; fixed footer and parent iframe cache only in 0.16.5. Existing JS/CSS runtime byte-identical to tested v0.16.4.
+- Next Instant: presentation-only event descriptions and commission journal/catalog, UX polish and content tuning. Do not add persisted IDs without schema compatibility review, do not alter storage/physics/economy for content batches. High only for genuine event rule modifiers or new transaction/schema contract. Release BLOCKED: selected audio files/provenance and physical-device/manual feedback still unverified. No merge/deploy.

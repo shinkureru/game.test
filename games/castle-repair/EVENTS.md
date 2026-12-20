@@ -14,3 +14,5 @@
 ## v0.16.3 presentation
 - Fourth workshop tab = 成就; four pixel medals with explicit single-stage requirements and saved ownership state. Missing/invalid storage is unknown, not falsely locked. Collection is read-only and cosmetic.
 - Stage event label uses the compact kicker, keeping the normal stage name and timer intact. No early rank disclosure in result description. Newly owned achievements appear only after tally completion and successful settlement receipt; no announcement on failure, untracked play, or repeat grants.
+
+- Future content: adding/removing persisted achievement IDs is a schema-compatibility decision; keep four IDs stable in the next Instant-only content batches.
