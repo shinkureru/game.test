@@ -1,3 +1,4 @@
+import {drawJournalIcon} from './journal-art.js?v=0.17.2';
 import {journalEntries} from './journal-catalog.js?v=0.17.0';
 export function renderJournal(list){
  const doc=list.ownerDocument;
@@ -6,7 +7,8 @@ export function renderJournal(list){
   for(const entry of journalEntries(category)){
    const row=doc.createElement('article');row.className='journal-entry';row.dataset.journal=entry.id;
    const title=doc.createElement('strong'),story=doc.createElement('small');
-   title.textContent=entry.title;story.textContent=entry.story;row.append(title,story);list.append(row);
+   const icon=doc.createElement('canvas');icon.width=24;icon.height=24;icon.setAttribute('aria-hidden','true');drawJournalIcon(icon,entry.id);
+   const copy=doc.createElement('div');title.textContent=entry.title;story.textContent=entry.story;copy.append(title,story);row.append(icon,copy);list.append(row);
   }
  }
 }
