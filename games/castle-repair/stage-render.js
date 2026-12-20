@@ -1,6 +1,6 @@
 import {rect} from './art.js';
 import {STAGES} from './layout.js';
-import {ROUND_DURATION,STAGE_STATE} from './stage-system.js?v=0.07.0';
+import {ROUND_DURATION,STAGE_STATE,CLOSING_RUSH} from './stage-system.js?v=0.20.0';
 
 // Five small original pixel vignettes, each with a unique silhouette/palette.
 const PALETTES=[
@@ -35,16 +35,21 @@ export function createStageUI(root,session,onAction){
   function update(t){
     const key=session.round+':'+session.index;
     if(key!==lastStage){lastStage=key;find('#stageName').textContent=session.name;find('#cycleValue').textContent='輪 '+session.round+' · '+(session.index+1)+'/5';dots.forEach((dot,i)=>dot.classList.toggle('current',i===session.index));find('.stage-index').setAttribute('aria-label','第 '+(session.index+1)+' 關，共 '+STAGES.length+' 關');paintStage(portrait,session.index);}
+    const rush=String(session.closingRush);
+    if(root.dataset.closingRush!==rush){
+      root.dataset.closingRush=rush;
+      find('#clockCaption').textContent=session.closingRush?'收工 ×'+CLOSING_RUSH.rate:'關卡時間';
+    }
     const value=fmt(session.remaining);if(clock.textContent!==value)clock.textContent=value;
-    bar.style.width=Math.min(100,session.remaining/ROUND_DURATION*100)+'%';
-    root.dataset.urgent=String(session.state===STAGE_STATE.running&&session.remaining<=8);
-    bonus.hidden=t>=bonusUntil;
+    const width=Math.min(100,session.remaining/ROUND_DURATION*100).toFixed(2)+'%';if(bar.style.width!==width)bar.style.width=width;
+    const urgent=String(session.state===STAGE_STATE.running&&session.remaining<=8);if(root.dataset.urgent!==urgent)root.dataset.urgent=urgent;
+    const hideBonus=t>=bonusUntil;if(bonus.hidden!==hideBonus)bonus.hidden=hideBonus;
   }
   function flash(t){bonusUntil=t+.9;bonus.hidden=false;}
   function reset(){bonusUntil=0;bonus.hidden=true;}
   function ready(){
     reset();modal.hidden=false;card.dataset.mode='ready';find('#modalKicker').textContent='第 '+session.round+' 輪 · 第 '+(session.index+1)+' 關';find('#modalTitle').textContent=session.name;
-    find('#modalDescription').textContent='30 秒內修繕物品，每件完工延長 2 秒。';button.disabled=false;button.textContent='開始修繕';button.focus({preventScroll:true});
+    find('#modalDescription').textContent='看準房間所需工具，輕觸後朝房間滑出。命中 3 次完工 +2 秒；初始 30 秒，遊玩滿 60 秒後加速收工。';button.disabled=false;button.textContent='開始修繕';button.focus({preventScroll:true});
   }
   function results(){
     reset();const s=session.lastResult;modal.hidden=false;card.dataset.mode='results';find('#modalKicker').textContent='第 '+s.round+' 輪 · 第 '+(s.index+1)+' 關';find('#modalTitle').textContent='時間到！';find('#modalDescription').textContent=s.name+' · 本關修繕紀錄';

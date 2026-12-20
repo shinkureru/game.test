@@ -1,6 +1,6 @@
 import {rect,poly} from './art.js';
 import {ITEM_BY_ID} from './items.js';
-import {REQUIRED_HITS} from './repair-system.js';
+import {REQUIRED_HITS} from './repair-system.js?v=0.12.4';
 const palettes={
   hammer:['#283541','#a9bec8','#e3ebe3','#637989','#60403e'],
   needle:['#493247','#a96d9b','#e2b7ce','#714a82','#422c40'],

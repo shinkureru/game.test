@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {StageSession,stageDifficulty,ROUND_DURATION,REPAIR_BONUS,STAGE_STATE} from '../stage-system.js';
+import {StageSession,stageDifficulty,ROUND_DURATION,REPAIR_BONUS,STAGE_STATE,CLOSING_RUSH} from '../stage-system.js';
 import {ROOM_LAYOUT,STAGES,TOOLS} from '../layout.js';
 import {createRepairLoop} from '../repair-loop.js';
 import {OUTCOME} from '../repair-system.js';
@@ -52,7 +52,7 @@ test('integrated stage loops: genuine tool flights, unique room reservations, ti
       assert.equal(new Set(visitors.activeVisitors.map(v=>v.room.id)).size,visitors.activeVisitors.length);
       assert(p.bodies.length<=6);
       if(s.state===STAGE_STATE.running&&n%24===0&&!p.flights.length){
-        outer:for(const v of visitors.visitors.filter(v=>v.state==='waiting'))for(const b of p.bodies.filter(b=>b.state==='tray'&&b.type===v.item.tool)){
+        outer:for(const v of visitors.visitors.filter(v=>v.state==='waiting'&&v.patience>1))for(const b of p.bodies.filter(b=>b.state==='tray'&&b.type===v.item.tool)){
           for(let a=0;a<360;a+=1){const dx=Math.cos(a*Math.PI/180)*100,dy=Math.sin(a*Math.PI/180)*100;
             if(firstRoomHit(b.x,b.y,b.x+dx*6,b.y+dy*6)?.room.id!==v.room.id)continue;
             if(p.holdAt(b.x,b.y)?.id===b.id){p.release(dx,dy,500);break outer;}p.cancel();
@@ -65,4 +65,30 @@ test('integrated stage loops: genuine tool flights, unique room reservations, ti
     assert.equal(repair.stats.wrong,0);assert.equal(repair.stats.miss,0);assert(s.next());
   }
   assert.equal(s.round,3);assert(total>=30);
+});
+
+
+test('closing rush switches only after 60 active seconds, integrates a boundary crossing and preserves each +2s',()=>{
+ const s=new StageSession();s.start();for(let i=1;i<=20;i++)assert(s.award(i));
+ const near=(a,b)=>assert(Math.abs(a-b)<1e-7,a+' != '+b);
+ s.advance(59.75,blank());near(s.remaining,10.25);assert.equal(s.clockRate,1);
+ s.advance(.5,blank());near(s.elapsed,60.25);near(s.remaining,9.5625);assert(s.closingRush);assert.equal(s.clockRate,CLOSING_RUSH.rate);
+ const old=s.remaining;assert(s.award(21));near(s.remaining,old+2);assert.equal(s.bonus,42);assert(!s.award(21));
+ const deadline=s.slice(100);near(deadline,s.remaining/CLOSING_RUSH.rate);
+ assert(s.award(22));assert(!s.advance(deadline,blank()));near(s.remaining,2);
+ assert(s.advance(s.slice(100),blank()));assert.equal(s.remaining,0);assert(!s.closingRush);assert.equal(s.lastResult.bonus,44);
+ assert(s.next());assert.equal(s.elapsed,0);assert.equal(s.remaining,30);assert.equal(s.clockRate,1);
+});
+test('closing rush is frame-rate independent and cannot manufacture time when hidden or idle',()=>{
+ const results=[];
+ for(const hz of [30,60,120]){
+  const s=new StageSession();s.start();for(let i=1;i<=30;i++)s.award(i);
+  let n=0;while(s.state===STAGE_STATE.running&&n++<100*hz)s.advance(s.slice(1/hz),blank());
+  assert.equal(s.state,STAGE_STATE.results);
+  assert(Math.abs(s.elapsed-(60+30/1.75))<1e-7);results.push(s.elapsed);
+  assert(!s.advance(1,blank()));assert(!s.award(31));
+ }
+ const s=new StageSession();s.start();s.advance(20,blank());const previous=s.elapsed;
+ assert.equal(s.slice(NaN),0);assert(!s.advance(Infinity,blank()));assert.equal(s.elapsed,previous);
+ assert(!s.closingRush);
 });

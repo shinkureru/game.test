@@ -1,0 +1,27 @@
+name: Castle Repair regression
+on:
+  pull_request:
+    paths:
+      - 'games/castle-repair/**'
+      - 'index.html'
+      - '.github/workflows/castle-repair-regression.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: castle-repair-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: games/castle-repair
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run existing regression suite
+        run: node --test tests/*.test.mjs

@@ -1,8 +1,17 @@
 import {ROOM_LAYOUT} from './layout.js?v=0.10.2';
 
 import {createItemBag} from './items.js';
+import {commissionFor} from './royal-catalog.js';
 
 export const VISITOR=Object.freeze({step:1/60,maxFrame:.1,tossTime:.28,tossRelease:.06,tossLand:.17,collectTime:.22,queueLimit:3,queueSpacing:16,queueSpeed:108,handoffSpeed:235,departureSpeed:255,arrivalInterval:.78});
+export const PATIENCE_SECONDS=10;
+export const SPECIAL_CHANCE=.08;
+export const SPECIAL_VISITORS=Object.freeze([
+  Object.freeze({id:'knight',name:'金甲騎士',kind:'guard',palette:['#e1b85f','#fff0ab','#85632c','#e55349']}),
+  Object.freeze({id:'merchant',name:'貴族商人',kind:'resident',palette:['#8d5fa8','#d8b6ed','#4c335f','#e4c071']}),
+  Object.freeze({id:'wizard',name:'宮廷法師',kind:'resident',palette:['#567abd','#9edfff','#30456f','#a0e0ec']}),
+  Object.freeze({id:'messenger',name:'急件信使',kind:'resident',palette:['#9c6347','#f0ae7d','#623f36','#e7da9c']})
+]);
 export const ROOM_STATES=Object.freeze({empty:'空閒',approaching:'進房中',tossing:'放物品',waiting:'待修',collecting:'取件中',leaving:'離開中'});
 export const INCOMING_LINES=['麻煩你啦！','又壞了…','救救它！','拜託了！','輕一點喔！'];
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
@@ -43,8 +52,9 @@ export function departureRoute(room){
 // Queue and outward walking are independent of repairs. At most four customer
 // entities per room total, including those still on their exit path.
 export class VisitorFlow{
-  constructor({rooms=ROOM_LAYOUT,random=Math.random,onEvent=()=>{},nextItem=createItemBag(random),arrivalSpeed=1,respawnScale=1,arrivalInterval=VISITOR.arrivalInterval}={}){
-    this.rooms=rooms;this.random=random;this.arrivalSpeed=arrivalSpeed;this.arrivalInterval=Math.max(.55,arrivalInterval*respawnScale);
+  constructor({rooms=ROOM_LAYOUT,random=Math.random,onEvent=()=>{},nextItem=createItemBag(random),arrivalSpeed=1,respawnScale=1,arrivalInterval=VISITOR.arrivalInterval,patienceSeconds=PATIENCE_SECONDS,specialChance=SPECIAL_CHANCE}={}){
+    this.patienceSeconds=Number.isFinite(patienceSeconds)?Math.max(PATIENCE_SECONDS,Math.min(14,patienceSeconds)):PATIENCE_SECONDS;this.rooms=rooms;this.random=random;this.arrivalSpeed=arrivalSpeed;this.arrivalInterval=Math.max(.55,arrivalInterval*respawnScale);
+    this.specialChance=Number.isFinite(specialChance)?Math.max(SPECIAL_CHANCE,Math.min(.16,specialChance)):SPECIAL_CHANCE;
     this.nextItem=nextItem;this.onEvent=onEvent;this.nextId=1;this.accumulator=0;this.time=0;this.arrivalClock=this.arrivalInterval;this.cursor=0;
     this.slots=new Map(rooms.map(room=>[room.id,{room,visitor:null,queue:[],exiting:[]}]));
   }
@@ -54,12 +64,14 @@ export class VisitorFlow{
   get(roomId){return this.slots.get(roomId)?.visitor??null;}
   queueCount(roomId){return this.slots.get(roomId)?.queue.length??0;}
   state(roomId){return this.get(roomId)?.state??'empty';}
-  waitingOrder(roomId){const v=this.get(roomId);return v?.state==='waiting'?{id:v.id,roomId,item:v.item}:null;}
-  emit(kind,v){this.onEvent({kind,visitorId:v.id,roomId:v.room.id,item:v.item,visitorKind:v.kind});}
-  makeVisitor(slot,position,state,phase){
-    const room=slot.room,kind=this.random()<.5?'guard':'resident',item=this.nextItem({roomId:room.id,phase});
-    return {id:this.nextId++,room,kind,item,variant:Math.floor(this.random()*3),line:INCOMING_LINES[Math.floor(this.random()*INCOMING_LINES.length)],
-      ...position,path:[],waypoint:0,facing:room.portal.x<0?'right':'left',walkDistance:0,speed:VISITOR.queueSpeed*this.arrivalSpeed,state,age:0};
+  waitingOrder(roomId){const v=this.get(roomId);return v?.state==='waiting'?{id:v.id,roomId,item:v.item,special:v.special?.id??null,commission:v.commission??null}:null;}
+  emit(kind,v){this.onEvent({kind,visitorId:v.id,roomId:v.room.id,item:v.item,visitorKind:v.kind,special:v.special?.id??null,abandoned:!!v.abandoned});}
+  makeVisitor(slot,position,state,phase,allowSpecial=false){
+    const room=slot.room,ordinaryKind=this.random()<.5?'guard':'resident',item=this.nextItem({roomId:room.id,phase});
+    const special=allowSpecial&&!this.visitors.some(v=>v.special)&&this.random()<this.specialChance?SPECIAL_VISITORS[Math.min(3,Math.floor(this.random()*4))]:null;
+    const kind=special?.kind??ordinaryKind;
+    return {id:this.nextId++,room,kind,item,special,commission:special?commissionFor(item.id):null,variant:Math.floor(this.random()*3),line:INCOMING_LINES[Math.floor(this.random()*INCOMING_LINES.length)],
+      ...position,path:[],waypoint:0,facing:room.portal.x<0?'right':'left',walkDistance:0,speed:VISITOR.queueSpeed*this.arrivalSpeed,state,age:0,patience:this.patienceSeconds,abandoned:false};
   }
   // Explicit preparation: runtime starts with three already visible orders and
   // a customer at each doorway. No simulated time or award is consumed.
@@ -82,7 +94,7 @@ export class VisitorFlow{
   }
   spawn(roomId){
     const slot=this.slots.get(roomId);if(!this.canSpawn(slot))return null;
-    const v=this.makeVisitor(slot,point(slot.room.portal.x,queuePoint(slot.room).y),'queuing','queue');
+    const v=this.makeVisitor(slot,point(slot.room.portal.x,queuePoint(slot.room).y),'queuing','queue',true);
     slot.queue.push(v);this.emit('queued',v);return v;
   }
   promote(slot){
@@ -92,6 +104,10 @@ export class VisitorFlow{
     slot.queue.shift();slot.visitor=v;v.state='approaching';v.age=0;v.speed=VISITOR.handoffSpeed*this.arrivalSpeed;
     v.path=entryRoute(slot.room);v.waypoint=1;
     this.emit('reserved',v);return true;
+  }
+  refreshPatience(roomId,visitorId){
+    const v=this.get(roomId);if(!v||v.state!=='waiting'||v.id!==visitorId)return false;
+    v.patience=this.patienceSeconds;return true;
   }
   complete(roomId,visitorId){
     const v=this.get(roomId);if(!v||v.state!=='waiting'||v.id!==visitorId)return false;
@@ -140,7 +156,11 @@ export class VisitorFlow{
           case 'approaching':if(move(v,dt)){v.state='tossing';v.age=0;faceWork(v);this.emit('arrived',v);}break;
           case 'tossing':
             if(v.age>=VISITOR.tossLand-1e-8&&v.age-dt<VISITOR.tossLand-1e-8)this.emit('landed',v);
-            if(v.age>=VISITOR.tossTime-1e-8){v.state='waiting';v.age=0;this.emit('waiting',v);}break;
+            if(v.age>=VISITOR.tossTime-1e-8){v.state='waiting';v.age=0;v.patience=this.patienceSeconds;this.emit('waiting',v);}break;
+          case 'waiting':
+            v.patience=Math.max(0,v.patience-dt);
+            if(v.patience<=1e-8){v.patience=0;v.abandoned=true;v.state='collecting';v.age=0;faceWork(v);this.emit('abandoned',v);}
+            break;
           case 'collecting':
             if(v.age>=VISITOR.collectTime-1e-8){v.state='leaving';v.age=0;v.speed=VISITOR.departureSpeed*this.arrivalSpeed;v.path=departureRoute(v.room);v.waypoint=0;this.emit('collected',v);}break;
           case 'leaving':{
@@ -178,4 +198,4 @@ export function itemPose(v){
   }
   return null;
 }
-export function visitorSpeech(v){if(v.state==='tossing'||(v.state==='waiting'&&v.age<.65))return v.line;if(v.state==='collecting'||(v.state==='leaving'&&v.age<.48))return '謝啦！';return '';}
+export function visitorSpeech(v){if(v.state==='tossing'||(v.state==='waiting'&&v.age<.65))return v.special?(v.commission?.name??v.special.name)+'・急件！':v.line;if(v.state==='collecting'||(v.state==='leaving'&&v.age<.48))return v.abandoned?'等太久啦！':'謝啦！';return '';}

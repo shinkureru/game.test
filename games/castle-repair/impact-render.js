@@ -1,7 +1,7 @@
 import {rect} from './art.js?v=0.11.3';
 import {ROOM_LAYOUT} from './layout.js';
 import {TOOL_CUES} from './tool-cues.js?v=0.11.3';
-import {OUTCOME} from './repair-system.js';
+import {OUTCOME} from './repair-system.js?v=0.12.4';
 
 export const IMPACT_LIFE=.58,MAX_IMPACTS=32;
 const clamp=x=>Math.max(0,Math.min(1,x));

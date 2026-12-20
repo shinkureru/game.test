@@ -1,5 +1,7 @@
 // v0.10 scoring contract. Gameplay never reads scores or rank.
+import {SPECIAL_TOOL_LIMIT,ROYAL_SEAL_SCORE} from './special-tools.js?v=0.14.6';
 import {STAGES} from './layout.js';
+import {BASE_EFFECTS,validEffects} from './blessing-catalog.js?v=0.13.0';
 export const SCORE_RULES=Object.freeze({hit:100,complete:250,combo:20,comboCap:30,error:60});
 export const GRADES=Object.freeze([
   Object.freeze({rank:'D',score:0,accuracy:0}),
@@ -15,6 +17,9 @@ const MAX=Number.MAX_SAFE_INTEGER;
 const sat=n=>Math.min(MAX,Math.max(0,n));
 const validGrade=rank=>GRADES.some(g=>g.rank===rank);
 const localKey='castle-repair.best-score.v1';
+// Separate records because pre-closing-rush stages could last 10 minutes.
+// Legacy records are deliberately never read, deleted, or overwritten here.
+export const BALANCED_BEST_SCORE_KEY='castle-repair.arcade-specials.best.v2';
 const safe=fn=>{try{return fn();}catch{return undefined;}};
 export function gradeFor(score,accuracy){
   return GRADES.reduce((rank,g)=>score>=g.score&&accuracy>=g.accuracy?g.rank:rank,'D');
@@ -24,12 +29,24 @@ export function nextGrade(rank){return GRADES[GRADES.findIndex(g=>g.rank===rank)
 // only source of truth. The carried run-wide streak cannot grant free points.
 export function scoreStage(stage,combo){
   if(!stage||!combo||![stage.correct,stage.completed,stage.wrong,stage.unavailable,stage.miss,stage.bonus,combo.localPeak].every(nat))return null;
+  const specialCompleted=stage.specialCompleted??0,abandoned=stage.abandoned??0;
+  const feverHitBonus=stage.feverHitBonus??0,feverRepairBonus=stage.feverRepairBonus??0;
+  if(!nat(feverHitBonus)||!nat(feverRepairBonus)||feverHitBonus%100||feverRepairBonus%250||feverHitBonus>stage.correct*100||feverRepairBonus>(stage.completed+specialCompleted)*250)return null;
+  if(!nat(specialCompleted)||specialCompleted>stage.completed||!nat(abandoned))return null;
+  const precisionPips=stage.precisionPips??0,royalCompleted=stage.royalCompleted??0,royalSeals=stage.royalSeals??0,supplyTokens=stage.supplyTokens??0;
+  if(![precisionPips,royalCompleted,royalSeals,supplyTokens].every(nat)||royalCompleted>specialCompleted||royalSeals>royalCompleted||
+    precisionPips+royalSeals+supplyTokens>SPECIAL_TOOL_LIMIT||precisionPips+royalSeals+supplyTokens>stage.correct||!nat(stage.correct+precisionPips))return null;
+  const royalSealBonus=royalSeals*ROYAL_SEAL_SCORE;
   const errors=stage.wrong+stage.unavailable+stage.miss;
-  if(!nat(errors)||!nat(stage.correct+errors)||stage.completed>Math.floor(stage.correct/3)||stage.bonus!==stage.completed*2||
+  if(!nat(errors)||!nat(stage.correct+errors)||stage.completed>Math.floor((stage.correct+precisionPips)/3)||stage.bonus!==stage.completed*2||
     combo.correct!==stage.correct||combo.errors!==errors||combo.localPeak>stage.correct||
     (stage.correct>0&&combo.localPeak===0))return null;
+  const effects=stage.blessings??BASE_EFFECTS;
+  if(!validEffects(effects))return null;
+  const blessingHitBonus=stage.correct*effects.hitScore;
+  const blessingRepairBonus=stage.completed*effects.repairScore+specialCompleted*effects.specialScore;
   const {hit,complete,combo:weight,comboCap,error}=SCORE_RULES;
-  const values=[stage.correct*hit,stage.completed*complete,Math.min(combo.localPeak,comboCap)*weight];
+  const values=[stage.correct*hit+feverHitBonus+blessingHitBonus,(stage.completed+specialCompleted)*complete+feverRepairBonus+blessingRepairBonus+royalSealBonus,Math.min(combo.localPeak,comboCap)*weight];
   const subtotal=values.reduce((a,b)=>a+b,0);
   if(!values.every(nat)||!nat(subtotal))return null;
   const penalty=Math.min(subtotal,sat(errors*error));
@@ -41,7 +58,7 @@ export function scoreStage(stage,combo){
   ]);
   const total=subtotal-penalty,attempts=stage.correct+errors,accuracy=attempts?Math.floor(stage.correct/attempts*100):0;
   const rank=gradeFor(total,accuracy);
-  return Object.freeze({total,rank,accuracy,attempts,errors,correct:stage.correct,completed:stage.completed,localPeak:combo.localPeak,bonus:stage.bonus,points});
+  return Object.freeze({total,rank,accuracy,attempts,errors,correct:stage.correct,completed:stage.completed,specialCompleted,abandoned,precisionPips,royalCompleted,royalSeals,supplyTokens,royalSealBonus,feverHitBonus,feverRepairBonus,blessingHitBonus,blessingRepairBonus,localPeak:combo.localPeak,bonus:stage.bonus,points});
 }
 function validBest(value){
   return value&&nat(value.total)&&validGrade(value.rank)&&nat(value.accuracy)&&value.accuracy<=100&&gradeFor(value.total,value.accuracy)===value.rank;
@@ -56,9 +73,10 @@ export class ScoreBook{
   #recent=[];
   #best=null;
   #last=null;
-  constructor({storage}={}){
+  constructor({storage,recordKey=localKey}={}){
+    this.recordKey=recordKey;
     this.storage=storage??safe(()=>globalThis.localStorage);
-    const saved=safe(()=>JSON.parse(this.storage?.getItem(localKey)||'null'));
+    const saved=safe(()=>JSON.parse(this.storage?.getItem(this.recordKey)||'null'));
     if(validBest(saved))this.#best=Object.freeze({total:saved.total,rank:saved.rank,accuracy:saved.accuracy});
   }
   get last(){return this.#last;}
@@ -78,7 +96,7 @@ export class ScoreBook{
     this.#recent.push(entry);if(this.#recent.length>HISTORY_LIMIT)this.#recent.shift();
     const previous=this.#best;
     const isBest=!previous||score.total>previous.total||(score.total===previous.total&&rankIndex(score.rank)>rankIndex(previous.rank));
-    if(isBest){this.#best=Object.freeze({total:score.total,rank:score.rank,accuracy:score.accuracy});safe(()=>this.storage?.setItem(localKey,JSON.stringify(this.#best)));}
+    if(isBest){this.#best=Object.freeze({total:score.total,rank:score.rank,accuracy:score.accuracy});safe(()=>this.storage?.setItem(this.recordKey,JSON.stringify(this.#best)));}
     this.#last=Object.freeze({...score,token,round:stage.round,index:stage.index,runTotal:this.#total,roundTotal:this.#roundTotal,
       currentCombo:combo.current,runBestCombo:combo.best,breaks:combo.stageBreaks,history:this.history,best:this.#best,isBest});
     return this.#last;

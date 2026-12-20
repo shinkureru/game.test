@@ -56,7 +56,7 @@ test('full incompatible inventory exchanges one idle tool, protects held tool an
   assert.equal(director.advance(.34),null);const event=director.advance(.02);
   assert(event);assert.equal(event.type,'hammer');assert.equal(p.bodies.length,6);assert.equal(p.held.id,held.id);
   assert.equal(p.bodies.filter(b=>b.state==='entering').length,1);assert.equal(exchanges.length,1);
-  assert.deepEqual(flow.visitors.map(v=>[v.id,v.item.id]),before);assert.deepEqual(repair.stats,{correct:0,wrong:0,unavailable:0,miss:0,completed:0});
+  assert.deepEqual(flow.visitors.map(v=>[v.id,v.item.id]),before);assert.deepEqual(repair.stats,{correct:0,wrong:0,unavailable:0,miss:0,completed:0,abandoned:0,specialCompleted:0});
   assert.equal(director.advance(5),null);assert.equal(exchanges.length,1);
   for(let i=0;i<60;i++)p.advance(1/120);assert(p.bodies.some(b=>b.type==='hammer'&&b.state==='tray'));
   assert.equal(director.advance(5),null);
@@ -90,12 +90,13 @@ function smartThrow(loop){
   const {visitors,repairs,physics:p}=loop,committed=new Map();
   for(const f of p.flights){
     const hit=firstRoomHit(f.x,f.y,f.x+f.vx*(PHYSICS.flightLife-f.age),f.y+f.vy*(PHYSICS.flightLife-f.age));
-    if(hit&&repairs.preview(hit.room.id,f.type)===OUTCOME.correct)committed.set(hit.room.id,(committed.get(hit.room.id)||0)+1);
+    if(hit&&repairs.preview(hit.room.id,f.type)===OUTCOME.correct)committed.set(hit.room.id,(committed.get(hit.room.id)||0)+(f.effect==='precision'?2:1));
   }
-  const orders=visitors.activeVisitors.filter(v=>v.state==='waiting'&&repairs.progress(v.room.id)+(committed.get(v.room.id)||0)<3)
+  const orders=visitors.activeVisitors.filter(v=>v.state==='waiting'&&v.patience>1&&repairs.progress(v.room.id)+(committed.get(v.room.id)||0)<3)
     .sort((a,b)=>repairs.progress(b.room.id)-repairs.progress(a.room.id));
   for(const v of orders){
-    const b=p.bodies.find(b=>b.state==='tray'&&b.type===v.item.tool);if(!b)continue;
+    const candidates=p.bodies.filter(b=>b.state==='tray'&&b.type===v.item.tool);
+    const b=(v.commission&&!repairs.sealed(v.room.id)?candidates.find(b=>b.effect==='seal'):candidates.find(b=>b.effect!=='seal'))??candidates[0];if(!b)continue;
     const r=v.room,dx=r.x+r.w/2-b.x,dy=r.y+r.h/2-b.y;
     if(firstRoomHit(b.x,b.y,b.x+dx,b.y+dy)?.room.id!==r.id)continue;
     if(p.holdAt(b.x,b.y)?.id===b.id)return !!p.release(dx,dy,800);
@@ -133,4 +134,62 @@ test('100 full stages with 1–3 attempts/s: real flights, no forced misses, bou
   // Full and waiting but no selectable matching tool cannot persist.
   assert(maxFullBlocked<1.8,'bounded full-tray stalls');assert(maxNoWaiting<1.4,'queued rooms refill promptly');
   t.diagnostic(JSON.stringify({groups,maxStage,maxFullBlocked,maxNoWaiting,exchanges,maxPeople}));
+});
+
+import {BlessingRun} from '../blessing-system.js';
+import {EFFECT_LIMITS} from '../blessing-catalog.js';
+test('24 live-flight boosted stages including all-effects upper envelope terminate and maintain room/stock bounds',t=>{
+ const random=seeded(891),stage=new StageSession(),run=new BlessingRun({random});
+ let maxStage=0,maxFullBlocked=0,maxNoWaiting=0,completed=0;
+ for(let index=0;index<24;index++){
+  const effects=index<12?run.effects:EFFECT_LIMITS;
+  assert(stage.start());const l=createRepairLoop({random,difficulty:stage.difficulty,blessings:effects,
+    onRepair:e=>{if(e.outcome===OUTCOME.complete)assert(stage.award(e.visitorId));}});
+  let n=0,blocked=0,noWaiting=0;const stride=120/(index%3+1);
+  while(stage.state===STAGE_STATE.running&&n<120*800){
+   const dt=stage.slice(PHYSICS.step);l.advance(dt);stage.advance(dt,l.repairs.stats);n++;
+   if(stage.state===STAGE_STATE.running&&n%stride===0)smartThrow(l);
+   const p=l.physics,waiting=l.visitors.activeVisitors.filter(v=>v.state==='waiting');
+   const actionable=waiting.some(v=>p.bodies.some(b=>b.state==='tray'&&b.type===v.item.tool));
+   blocked=p.bodies.length===6&&waiting.length&&!actionable?blocked+dt:0;noWaiting=!waiting.length?noWaiting+dt:0;
+   maxFullBlocked=Math.max(maxFullBlocked,blocked);maxNoWaiting=Math.max(maxNoWaiting,noWaiting);
+   assert(p.spawnInterval>=.70);assert(p.bodies.length<=6);assert(l.visitors.visitors.length<=12);
+   if(n%12===0){const inside=new Set();for(const v of l.visitors.visitors){const actual=roomAt(v.x,v.y);if(actual){assert.equal(actual.id,v.room.id);assert(!inside.has(actual.id));inside.add(actual.id);}}}
+  }
+  assert.equal(stage.state,STAGE_STATE.results,'boosted stage terminates');
+  const stats=l.repairs.stats;assert.equal(stats.wrong+stats.miss+stats.unavailable,0);assert(stats.completed>0);
+  assert.equal(stage.lastResult.bonus,stats.completed*2);assert.equal(stage.lastResult.correct,stats.correct);
+  completed+=stats.completed;maxStage=Math.max(maxStage,n/120);
+  const offer=run.open(index+1);if(offer)assert(run.choose(index+1,offer.choices[0].id));assert(stage.next());
+ }
+ assert(run.full);assert(maxFullBlocked<1.8);assert(maxNoWaiting<1.4);
+ t.diagnostic(JSON.stringify({stages:24,completed,maxStage,maxFullBlocked,maxNoWaiting}));
+});
+
+import {SPECIAL_TOOL_LIMIT} from '../special-tools.js';
+import {ComboTracker} from '../combo-system.js';
+import {scoreStage} from '../score-system.js';
+test('24 special-tool stages with all rotating event rules, maximum blessings, real flights and sealed score invariants',t=>{
+ const random=seeded(4420),stage=new StageSession(),combo=new ComboTracker();
+ let maximum=0,issued=0,precision=0,royals=0,seals=0,supply=0,done=0,errors=0;
+ for(let index=0;index<24;index++){
+  stage.start();combo.beginStage(index+1);
+  const l=createRepairLoop({random,difficulty:stage.difficulty,stageOrdinal:index+1,blessings:EFFECT_LIMITS,specialTools:true,onRepair:e=>{
+   combo.record(index+1,e);if(e.outcome===OUTCOME.complete)assert(stage.award(e.visitorId));
+  }});
+  let n=0;
+  while(stage.state===STAGE_STATE.running&&n<120*800){
+   const dt=stage.slice(PHYSICS.step);l.advance(dt);stage.advance(dt,l.repairs.stats);n++;
+   if(stage.state===STAGE_STATE.running&&n%40===0)smartThrow(l);
+   assert(l.physics.spawnInterval>=.70);assert(l.physics.bodies.length<=6);assert(l.visitors.visitors.length<=12);
+   assert([...l.physics.bodies,...l.physics.flights].filter(b=>b.effect).length<=1);
+   assert(l.specialDirector.issued<=SPECIAL_TOOL_LIMIT);assert(l.visitors.visitors.filter(v=>v.special).length<=1);assert(l.visitors.arrivalInterval>=.55);
+   if(n%12===0){const inside=new Set();for(const v of l.visitors.visitors){const room=roomAt(v.x,v.y);if(room){assert.equal(room.id,v.room.id);assert(!inside.has(room.id));inside.add(room.id);}}}
+  }
+  assert.equal(stage.state,STAGE_STATE.results);l.close();const stats=l.repairs.stats,score=scoreStage(stage.lastResult,combo.endStage(index+1));assert(score);
+  assert.equal(stage.lastResult.bonus,stats.completed*2);assert(stats.completed>0);assert(stats.precisionPips+stats.royalSeals+stats.supplyTokens<=l.specialDirector.issued);
+  maximum=Math.max(maximum,n/120);issued+=l.specialDirector.issued;precision+=stats.precisionPips;royals+=stats.royalCompleted;seals+=stats.royalSeals;supply+=stats.supplyTokens;done+=stats.completed;errors+=score.errors;
+  stage.next();
+ }
+ assert(precision>0&&supply>0&&royals>0&&seals>0);assert.equal(errors,0);t.diagnostic(JSON.stringify({stages:24,maximum,issued,precision,royals,seals,supply,done,errors}));
 });

@@ -1,0 +1,83 @@
+name: Castle Repair browser smoke
+on:
+  pull_request:
+    paths:
+      - 'games/castle-repair/**'
+      - '.github/workflows/castle-repair-browser.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - run: python3 -m http.server 8765 > /tmp/castle-server.log 2>&1 &
+      - name: Browser smoke
+        run: |
+          node --input-type=module <<'JS'
+          import { chromium } from 'playwright';
+          import assert from 'node:assert/strict';
+          const browser = await chromium.launch();
+          try {
+            for (const viewport of [{width:390,height:844},{width:1280,height:720}]) {
+              const page = await browser.newPage({viewport, hasTouch:viewport.width<500});
+              const errors=[];
+              page.on('pageerror', e=>errors.push(e.message));
+              await page.goto('http://127.0.0.1:8765/games/castle-repair/',{waitUntil:'networkidle'});
+              await page.locator('#stageAction').waitFor({state:'visible'});
+              await page.locator('#stageAction').click();
+              await page.locator('#stageModal').waitFor({state:'hidden'});
+              const canvas=await page.locator('#world').boundingBox();
+              assert.ok(canvas && canvas.width>0 && canvas.height>0);
+              await page.waitForFunction(()=>document.querySelector('#clockValue').textContent!=='00:30');
+              // Exercise the production input module with actual browser pointer events.
+              await page.evaluate(async()=>{
+                const {bindSwipe}=await import('./tool-input.js?v=0.12.2');
+                const c=document.createElement('canvas');
+                c.style.cssText='position:fixed;left:0;top:0;width:204px;height:430px;z-index:99999;touch-action:none';
+                document.body.append(c);
+                const counts=window.inputProbe={held:0,launched:0,canceled:0};
+                window.probeBinding=bindSwipe(c,{holdAt(){counts.held++;return {type:'hammer'}},release(dx,dy){if(Math.hypot(dx,dy)>12){counts.launched++;return {}}},cancel(){counts.canceled++}});
+              });
+              await page.mouse.move(50,200);
+              await page.mouse.down();
+              await page.mouse.move(100,100,{steps:4});
+              await page.mouse.up();
+              assert.equal(await page.evaluate(()=>window.inputProbe.launched),1);
+              await page.mouse.move(50,200);
+              await page.mouse.down();
+              await page.waitForFunction(()=>window.inputProbe.canceled===1);
+              await page.mouse.move(100,100);
+              await page.mouse.up();
+              assert.equal(await page.evaluate(()=>window.inputProbe.launched),1);
+              await page.evaluate(()=>window.probeBinding.dispose());
+              assert.deepEqual(errors,[]);
+              await page.close();
+            }
+          } finally { await browser.close(); }
+          JS
+      - name: Blessing stage transition on desktop and emulated mobile
+        run: node games/castle-repair/tests/browser-blessings.mjs
+      - name: Special tool actual emulated touch
+        run: node games/castle-repair/tests/browser-specials.mjs
+      - name: Permanent workshop persistence and actual gameplay
+        run: node games/castle-repair/tests/browser-workshop.mjs
+      - name: Read-only journal and event presentation
+        run: node games/castle-repair/tests/browser-journal.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: blessing-browser-screenshots
+          path: |
+            /tmp/castle-blessing-*.png
+            /tmp/castle-special-*.png
+            /tmp/castle-workshop-*.png
+            /tmp/castle-journal-*.png
+          if-no-files-found: ignore

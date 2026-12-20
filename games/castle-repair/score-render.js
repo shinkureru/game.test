@@ -1,4 +1,4 @@
-import {nextGrade,SCORE_RULES} from './score-system.js?v=0.10.0';
+import {nextGrade,SCORE_RULES} from './score-system.js?v=0.14.6';
 import {TallyPlayback} from './score-timeline.js?v=0.10.0';
 const fmt=n=>n.toLocaleString('en-US');
 const signed=n=>n===0?'0':n<0?'−'+fmt(-n):'+'+fmt(n);
@@ -21,7 +21,7 @@ export function paintGradeFX(ctx,model,rank){
   }
   ctx.restore();
 }
-export function createScoreUI(root,{onCue=()=>{},reduced=()=>false,request=fn=>requestAnimationFrame(fn),cancel=id=>cancelAnimationFrame(id)}={}){
+export function createScoreUI(root,{onCue=()=>{},onComplete=()=>{},reduced=()=>false,request=fn=>requestAnimationFrame(fn),cancel=id=>cancelAnimationFrame(id)}={}){
   const find=id=>root.querySelector(id),panel=find('#scorePanel'),hero=find('#scoreHero'),total=find('#resultScore'),
     rank=find('#resultGrade'),fx=find('#gradeFx').getContext('2d'),skip=find('#skipTally'),action=find('#stageAction'),announcement=find('#scoreAnnouncement');
   const rows=['hits','repairs','combo','errors'].map(id=>({row:find('#tally-'+id),qty:find('#qty-'+id),value:find('#value-'+id)}));
@@ -42,7 +42,7 @@ export function createScoreUI(root,{onCue=()=>{},reduced=()=>false,request=fn=>r
   function finish(){
     if(complete)return;complete=true;cancelFrame();skip.hidden=true;action.disabled=false;
     announcement.textContent='本關得分 '+fmt(data.total)+'，評價 '+data.rank+'，命中率 '+data.accuracy+'%。';
-    action.focus({preventScroll:true});
+    action.focus({preventScroll:true});onComplete();
   }
   function apply(update){
     render(update.model);
@@ -59,18 +59,22 @@ export function createScoreUI(root,{onCue=()=>{},reduced=()=>false,request=fn=>r
   function show(result){
     stop();data=result;playback=new TallyPlayback(result);panel.hidden=false;root.dataset.results='true';
     hero.dataset.rank=result.rank;rank.textContent=result.rank;
-    rows[0].qty.textContent=fmt(result.correct)+' × '+SCORE_RULES.hit;
-    rows[1].qty.textContent=fmt(result.completed)+' × '+SCORE_RULES.complete;
+    rows[0].qty.textContent=fmt(result.correct)+' × '+SCORE_RULES.hit+((result.feverHitBonus+result.blessingHitBonus)>0?' + '+fmt(result.feverHitBonus+result.blessingHitBonus):'');
+    rows[1].qty.textContent=fmt(result.completed)+' × '+SCORE_RULES.complete+((result.specialCompleted*SCORE_RULES.complete+result.feverRepairBonus+result.blessingRepairBonus+(result.royalSealBonus??0))>0?' + '+fmt(result.specialCompleted*SCORE_RULES.complete+result.feverRepairBonus+result.blessingRepairBonus+(result.royalSealBonus??0)):'');
+    rows[1].row.title='皇家完工 '+(result.royalCompleted??0)+' · 王印 +'+(result.royalSealBonus??0)+' 分 · 精準補修 '+(result.precisionPips??0)+' 格';
+    const special=find('#scoreSpecialSummary');if(special){special.hidden=!(result.royalCompleted||result.precisionPips||result.supplyTokens);special.textContent='皇家 '+(result.royalCompleted??0)+' 件 · 王印 +'+(result.royalSealBonus??0)+' · 精準 +'+(result.precisionPips??0)+' 格 · 補給 '+(result.supplyTokens??0)+' 次';}
     rows[2].qty.textContent=fmt(result.localPeak)+'（最多 '+SCORE_RULES.comboCap+'）';
     rows[3].qty.textContent=fmt(result.errors)+' × '+SCORE_RULES.error;
     find('#scoreAccuracy').textContent=result.attempts?result.accuracy+'%':'—';
     find('#scoreBonus').textContent='+'+result.bonus+'s';
+    find('#scoreAbandoned').textContent=fmt(result.abandoned??0);
     find('#scoreCurrentCombo').textContent=fmt(result.currentCombo);
     find('#scoreBestCombo').textContent=fmt(result.runBestCombo);
+    find('#scoreBlessingBonus').textContent='+'+fmt(result.blessingHitBonus+result.blessingRepairBonus);
     find('#scoreRunTotal').textContent=fmt(result.runTotal);
     find('#scoreRoundTotal').textContent=fmt(result.roundTotal);
     find('#scoreRecord').textContent=fmt(result.best.total)+' · '+result.best.rank;
-    find('#scoreRecordLabel').textContent=result.isBest&&result.total>0?'新紀錄':'本機最高';
+    find('#scoreRecordLabel').textContent=result.isBest&&result.total>0?'本版新紀錄':'本版最高';
     const next=nextGrade(result.rank),target=find('#scoreTarget');
     target.hidden=!next;target.textContent=next?next.rank+' 評價需 '+fmt(next.score)+' 分 / '+next.accuracy+'% 命中率':'';
     for(const [i,h] of historySlots.entries()){
