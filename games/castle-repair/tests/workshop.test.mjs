@@ -73,7 +73,7 @@ test('purchase confirmation revision, prerequisite, ownership, affordability, eq
 });
 test('corrupt, unknown and future schema are never reset or overwritten; old keys untouched',async()=>{
  const base=decodeWorkshopSave(null).snapshot;
- for(const [raw,status] of [['{broken','corrupt'],[JSON.stringify({...base,schemaVersion:2}),'future-version'],[JSON.stringify({...base,balance:-1}),'corrupt'],[JSON.stringify({...base,unlockIds:['forge-2']}),'corrupt'],[JSON.stringify({...base,equippedByTrack:{forge:'forge-1',cloth:null,wood:null}}),'corrupt'],[JSON.stringify({...base,extra:true}),'corrupt'],['x'.repeat(8193),'corrupt']]){
+ for(const [raw,status] of [['{broken','corrupt'],[JSON.stringify({...base,schemaVersion:3}),'future-version'],[JSON.stringify({...base,balance:-1}),'corrupt'],[JSON.stringify({...base,unlockIds:['forge-2']}),'corrupt'],[JSON.stringify({...base,equippedByTrack:{forge:'forge-1',cloth:null,wood:null}}),'corrupt'],[JSON.stringify({...base,extra:true}),'corrupt'],['x'.repeat(8193),'corrupt']]){
   const {store,storage}=setup({[WORKSHOP_KEY]:raw,'castle-repair.arcade-specials.best.v1':'best','castle-repair.audio.v1':'prefs'});
   assert.equal(store.read().status,status);assert.equal((await store.beginRun(0,null)).status,status);
   assert.equal(storage.data.get(WORKSHOP_KEY),raw);assert.equal(storage.writes,0);
@@ -130,4 +130,58 @@ test('real sealed ScoreBook result drives reward independently of score and pres
  assert(sealed&&Object.isFrozen(sealed));assert.equal(workshopReward(sealed),4);
  const run=new WorkshopRun(store);await run.begin(store.read().snapshot);assert.equal((await run.settle(sealed)).credited,4);await run.close();
  assert.equal(storage.data.get('castle-repair.arcade-specials.best.v1'),'legacy-score');assert.equal(storage.data.get('castle-repair.audio.v1'),'legacy-audio');assert.equal(storage.data.get('castle-repair.best-score.v1'),'older-score');
+});
+
+test('v1 migration is lazy, exact and preserves legacy balance, cosmetics, run and ordinal',async()=>{
+ const legacy={schemaVersion:1,revision:17,balance:52,unlockIds:['forge-1'],equippedByTrack:{forge:'forge-1',cloth:null,wood:null},activeRunId:9,lastSettledStageOrdinal:3};
+ const raw=JSON.stringify(legacy),{store,storage,locks}=setup({[WORKSHOP_KEY]:raw});
+ const read=store.read();assert.equal(read.status,'ok');assert.deepEqual(read.snapshot,{...legacy,schemaVersion:2,achievementIds:[]});
+ assert(Object.isFrozen(read.snapshot.achievementIds));assert.equal(storage.data.get(WORKSHOP_KEY),raw);assert.equal(storage.writes,0);
+ assert.equal((await store.settle(9,score(3))).status,'already-settled');
+ assert.equal((await store.beginRun(16,9)).status,'stale');
+ locks.blocked=true;assert.equal((await store.settle(9,score(4))).status,'busy');locks.blocked=false;
+ storage.failWrite=true;assert.equal((await store.settle(9,score(4))).status,'storage-error');storage.failWrite=false;
+ assert.equal(storage.data.get(WORKSHOP_KEY),raw);assert.equal(storage.writes,0);
+ const paid=await store.settle(9,score(4,10,3));assert.equal(paid.status,'ok');
+ assert.deepEqual(paid.snapshot,{...legacy,schemaVersion:2,revision:18,balance:66,lastSettledStageOrdinal:4,achievementIds:['first-repair','ten-repairs','royal-service','royal-triple']});
+ assert.deepEqual(new WorkshopStore({storage,locks}).read().snapshot,paid.snapshot);assert.equal(storage.writes,1);
+});
+test('invalid achievement envelope and invalid v1 are preserved, never repaired silently',async()=>{
+ const base=decodeWorkshopSave(null).snapshot,rev={...base,revision:4};
+ const {achievementIds,...legacy}=rev;
+ for(const bad of [{...rev,achievementIds:['unknown']},{...rev,achievementIds:['first-repair','first-repair']},{...base,achievementIds:['first-repair']},{...rev,achievementIds:null},{...rev,schemaVersion:1},{...legacy,schemaVersion:1,balance:-1},{...legacy,schemaVersion:2}]){
+  const raw=JSON.stringify(bad),{store,storage}=setup({[WORKSHOP_KEY]:raw});
+  assert.equal(store.read().status,'corrupt');assert.equal((await store.beginRun(4,null)).status,'corrupt');assert.equal(storage.data.get(WORKSHOP_KEY),raw);assert.equal(storage.writes,0);
+ }
+});
+test('achievement and credit are one durable write, duplicates and future runs never award twice',async()=>{
+ const {store,storage,locks}=setup(),run=await store.beginRun(0,null),peer=new WorkshopStore({storage,locks});
+ const [first,other]=await Promise.all([store.settle(run.runId,score(1,10,3)),peer.settle(run.runId,score(1,10,3))]);
+ assert.equal(first.credited,14);assert.equal(other.status,'busy');assert.equal(first.newAchievementIds.length,4);
+ assert(Object.isFrozen(first.newAchievementIds));assert(Object.isFrozen(first.snapshot.achievementIds));
+ assert.equal(storage.writes,2);assert.deepEqual(first.newAchievementIds,first.snapshot.achievementIds);
+ const duplicate=await peer.settle(run.runId,score(1,10,3));assert.equal(duplicate.status,'already-settled');assert.deepEqual(duplicate.newAchievementIds,[]);
+ const next=await store.settle(run.runId,score(2,10,3));assert.deepEqual(next.newAchievementIds,[]);assert.equal(next.snapshot.balance,28);
+ const takeover=await peer.beginRun(next.snapshot.revision,run.runId);
+ assert.equal((await store.settle(run.runId,score(99,10,3))).status,'stale-run');
+ assert.deepEqual((await peer.settle(takeover.runId,score(1,10,3))).newAchievementIds,[]);
+ assert.equal(peer.read().snapshot.achievementIds.length,4);
+});
+test('failed and untracked claims do not grant ownership, retry captures exactly the original eligible IDs',async()=>{
+ const {store,storage}=setup();const run=new WorkshopRun(store);await run.begin(store.read().snapshot);
+ const claim={...score(1,10,3)};storage.failWrite=true;
+ const failed=await run.settle(claim);assert.equal(failed.status,'storage-error');assert.equal(failed.newAchievementIds,undefined);
+ assert.deepEqual(store.read().snapshot.achievementIds,[]);assert.equal(store.read().snapshot.balance,0);
+ claim.completed=0;claim.royalCompleted=0;storage.failWrite=false;
+ const paid=await run.retry();assert.equal(paid.newAchievementIds.length,4);assert.equal(paid.credited,14);
+ await run.close();const fresh=setup();const untracked=new WorkshopRun(fresh.store);await untracked.begin(null,{untracked:true});
+ assert.equal((await untracked.settle(score(1,10,3))).status,'untracked');assert.deepEqual(fresh.store.read().snapshot.achievementIds,[]);assert.equal(fresh.storage.writes,0);
+});
+test('balance cap does not suppress first achievement; cosmetic transactions preserve collection',async()=>{
+ const base={...decodeWorkshopSave(null).snapshot,revision:5,activeRunId:1,balance:MAX_BALANCE};
+ const {store}=setup({[WORKSHOP_KEY]:JSON.stringify(base)});
+ const zero=await store.settle(1,score(1,0,0));assert.deepEqual(zero.newAchievementIds,[]);
+ const paid=await store.settle(1,score(2,1,0));assert.equal(paid.credited,0);assert.deepEqual(paid.newAchievementIds,['first-repair']);
+ const closed=await store.endRun(1);const bought=await store.purchase('forge-1',closed.snapshot.revision);const equipped=await store.equip('forge','forge-1',bought.snapshot.revision);
+ assert.deepEqual(equipped.snapshot.achievementIds,['first-repair']);
 });

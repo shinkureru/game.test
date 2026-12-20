@@ -16,4 +16,6 @@
 | Permanent workshop data and transactions | workshop-catalog.js, workshop-reward.js, workshop-store.js, workshop-run.js | workshop |
 | Workshop presentation / lifecycle | workshop-ui.js, workshop-art.js, main.js, score-render.js, index.html, style.css | workshop, browser-workshop |
 
+| Stage narrative events and achievement collection | event-catalog.js, achievement-catalog.js, event-presentation.js, achievement-render.js, workshop-store.js | events, workshop, browser-workshop |
+
 Run from root: node --test games/castle-repair/tests/NAME.test.mjs. Full: node --test games/castle-repair/tests/*.test.mjs.

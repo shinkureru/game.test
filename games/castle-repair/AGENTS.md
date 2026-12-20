@@ -21,3 +21,6 @@ Read SPECIAL_TOOLS.md for runtime invariants. Runtime enables specialTools; lega
 
 ## v0.15 workflow
 Read WORKSHOP.md. workshop-catalog/reward/store are pure data, reward and storage transaction boundaries; workshop-run owns per-page claim/retry; workshop-ui/art own cosmetic presentation. Never write without same-origin Web Lock; no fallback pretending localStorage is atomic across tabs. New key only, no migrations/deletions of old score/audio, unknown schema fails closed. No run-only effect or gameplay reward changes. Explicit new run identity and current revision fence stale tabs; preserve genuine stage settlement and bounded ledger. Test workshop plus existing stage/score and browser if touching main; no release until inherited gates.
+
+## v0.16 workflow
+Read EVENTS.md. Achievement IDs in schema 2 share the existing workshop key/lock and atomic reward transaction. Lazy strict v1 normalization, no read-time writes, stale/future data fail closed; no retroactive awards or unrelated storage keys. Collection gallery only, no gameplay effect. Result only announces newly persisted IDs after tally; narrative events are labels, not modifiers. Run workshop/events and browser-workshop if touching collection. Preserve release gates.

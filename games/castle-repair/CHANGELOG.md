@@ -53,3 +53,17 @@
 - Genuine sealed ScoreBook result, immutable pending claim and retry, per-page identity, untracked fallback, explicit close. No changes to hit counts or stage score.
 ## v0.15.3 — playable workshop candidate
 - Ready/result entry, separate credited-token summary, purchase confirmation, owned/equipped banners, return to workshop and unchanged portrait frame. Actual two-tab Web Locks, browser gesture/repair/result/settlement/equip/reload tests added; CI pending. Cache chain corrected. No audio assets or first-game code changed.
+
+## v0.16.0
+- Four narrative events and four per-stage achievement candidates; pure selectors and contract tests. No runtime integration or storage changes.
+
+## v0.16.1
+- Stage event title, result achievement summary explicitly not collected; royal count correction; iframe cache update only in parent.
+
+- v0.16.2: atomic permanent achievement collection in workshop schema 2; lazy v1 migration, no extra currency or score changes. Targeted workshop/events 20/20.
+
+- v0.16.3: pixel medal collection tab, committed-achievement result message after tally, compact event header. Targeted 25/25.
+
+- v0.16.4: regression coverage for v1 migration, true swipes, concurrent achievement settlement and max result footprint; local 128/128.
+
+- v0.16.5: recorded exact successful CI and inspected screenshots; corrected footer and parent iframe version; handoff map cleaned. No behavioral changes.

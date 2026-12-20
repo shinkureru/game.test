@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 const browser=await chromium.launch(),base='http://127.0.0.1:8765/';
 const key='castle-repair.workshop.v1';
 async function scenario(mobile){
- const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1280,height:720},hasTouch:mobile,isMobile:mobile,reducedMotion:'reduce'});
+ const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1280,height:720},hasTouch:mobile,isMobile:mobile,reducedMotion:mobile?'reduce':'no-preference'});
  const page=await context.newPage();const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error(mobile?'mobile':'desktop','page error',e.message);});
  const action=l=>mobile?l.tap():l.click();
  await page.goto(mobile?base:base+'games/castle-repair/',{waitUntil:'domcontentloaded'});
@@ -12,24 +12,20 @@ async function scenario(mobile){
  await find('#stageAction').waitFor({state:'visible'});await find('#surface[data-visible=true]').waitFor({state:'visible'});
  const frame=mobile?page.frames().find(f=>f.url().includes('/games/castle-repair/')):page.mainFrame();
  assert(frame);
- // Use production score and store modules to fund the cosmetic UI fixture.
- // The subsequent normal gameplay is not seeded or credited artificially.
- await frame.evaluate(async()=>{
-  const {WorkshopStore}=await import('./workshop-store.js?v=0.15.1');
-  const {ScoreBook}=await import('./score-system.js?v=0.14.6');
-  const store=new WorkshopStore(),run=await store.beginRun(0,null);
-  if(run.status!=='ok')throw Error('Web Locks unavailable in Chromium localhost: '+run.status);
-  const result=new ScoreBook({recordKey:'castle-repair.workshop.browser-fixture'}).record(
-   {round:1,index:0,correct:60,completed:20,wrong:0,miss:0,unavailable:0,bonus:40,specialCompleted:0,royalCompleted:0},
-   {token:1,correct:60,errors:0,localPeak:60,current:60,best:60,stageBreaks:0});
-  if(!result)throw Error('invalid result fixture');
-  const paid=await store.settle(run.runId,result);if(paid.credited!==20)throw Error('fixture payment');
-  if((await store.endRun(run.runId)).status!=='ok')throw Error('fixture close');
- });
+ // Seed the exact pre-achievement envelope, no runtime debug grants. The
+ // ordinary purchase is the explicit migration; the later repair is real.
+ const legacy={schemaVersion:1,revision:7,balance:20,unlockIds:[],equippedByTrack:{forge:null,cloth:null,wood:null},activeRunId:null,lastSettledStageOrdinal:0};
+ await frame.evaluate(({key,legacy})=>localStorage.setItem(key,JSON.stringify(legacy)),{key,legacy});
  await action(find('#workshopEntry'));await find('#workshopPanel').waitFor({state:'visible'});assert.equal(await find('#workshopBalance').textContent(),'20');
+ await action(find('[data-track="achievements"]'));assert.equal(await find('.collection-item[data-owned=true]').count(),0);
+ assert.equal(await find('.collection-item').count(),4);assert.equal(await find('#workshopDefault').isVisible(),false);
+ assert.deepEqual(await frame.evaluate(key=>JSON.parse(localStorage.getItem(key)),key),legacy);
+ await action(find('[data-track="forge"]'));
  await action(find('[data-item="forge-1"]'));assert.match(await find('#workshopStatus').textContent(),/確認使用 10/);
  await action(find('[data-item="forge-1"]'));await find('[data-item="forge-1"]').filter({hasText:/^裝備$/}).waitFor();
- assert.equal(await find('#workshopBalance').textContent(),'10');await action(find('[data-item="forge-1"]'));
+ assert.equal(await find('#workshopBalance').textContent(),'10');
+ const migrated=await frame.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);assert.equal(migrated.schemaVersion,2);assert.equal(migrated.revision,8);assert.deepEqual(migrated.achievementIds,[]);
+ await action(find('[data-item="forge-1"]'));
  await find('[data-item="forge-1"]').filter({hasText:/^已裝備$/}).waitFor();
  assert.equal(await find('[data-item="forge-2"]').isDisabled(),true);
  const surface=await find('#surface').boundingBox(),panel=await find('#workshopPanel').boundingBox();assert(surface&&panel);assert(panel.y>=surface.y-.5&&panel.y+panel.height<=surface.y+surface.height+.5);
@@ -51,7 +47,7 @@ async function scenario(mobile){
   };
  });
  await action(find('#stageAction'));await find('#stageModal').waitFor({state:'hidden'});
- const before=await frame.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);assert.equal(before.balance,10);assert(before.activeRunId);
+ const before=await frame.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);assert.equal(before.balance,10);assert(before.activeRunId);assert.deepEqual(before.achievementIds,[]);
  const client=mobile?await context.newCDPSession(page):null;
  const touch=(type,p)=>client.send('Input.dispatchTouchEvent',{type,touchPoints:p?[{x:p.x,y:p.y}]:[]});
  // Real browser input, genuine repair completion and actual timer.
@@ -67,14 +63,32 @@ async function scenario(mobile){
  }
  assert(Number(await find('#deliveryCount').textContent())>0,'genuine repair completed through gameplay');
  await find('#scorePanel').waitFor({state:'visible',timeout:65000});
+ if(!mobile){
+  // Before the rank stamp, neither the description nor the collection notice
+  // should disclose the result. Normal motion may still be animating.
+  const revealed=await find('#scorePanel').getAttribute('data-revealed');
+  if(revealed==='false'){assert.equal(await find('#achievementSummary').isVisible(),false);assert.match(await find('#modalDescription').textContent(),/本關修繕紀錄/);assert(!/^(SS|S|A|B|C|D) ·/.test(await find('#modalDescription').textContent()));}
+ }
+
  await find('#workshopPayment').filter({hasText:/工坊代幣 \+/}).waitFor();
- const after=await frame.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);assert(after.balance>before.balance);assert.equal(after.lastSettledStageOrdinal,1);
+ const after=await frame.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);assert(after.balance>before.balance);assert.equal(after.lastSettledStageOrdinal,1);assert(after.achievementIds.includes('first-repair'));
+ await find('#achievementSummary').filter({hasText:/新成就 · 初試身手/}).waitFor({state:'visible'});
+ const resultBounds=await find('#stageCard').boundingBox(),surfaceBounds=await find('#surface').boundingBox();
+ assert(resultBounds.y>=surfaceBounds.y-.5&&resultBounds.y+resultBounds.height<=surfaceBounds.y+surfaceBounds.height+.5);
+
  assert.match(await find('#workshopPayment').textContent(),new RegExp('\\+'+(after.balance-before.balance)));
  await page.screenshot({animations:'disabled',path:'/tmp/castle-workshop-result-'+(mobile?'mobile':'desktop')+'.png'});
  await action(find('#returnWorkshop'));await find('#workshopPanel').waitFor({state:'visible',timeout:15000});
  assert.equal(await find('#workshopBalance').textContent(),String(after.balance));
  assert.equal(await find('[data-item="forge-1"]').textContent(),'已裝備');
- const durable=await find('#surface').evaluate((_,k)=>JSON.parse(localStorage.getItem(k)),key);assert.equal(durable.activeRunId,null);assert.equal(durable.balance,after.balance);
+ const durable=await find('#surface').evaluate((_,k)=>JSON.parse(localStorage.getItem(k)),key);assert.equal(durable.activeRunId,null);assert.equal(durable.balance,after.balance);assert.deepEqual(durable.achievementIds,after.achievementIds);
+ await action(find('[data-track="achievements"]'));
+ assert.equal(await find('[data-achievement="first-repair"]').getAttribute('data-owned'),'true');
+ assert.equal(await find('.collection-item[data-owned=true]').count(),after.achievementIds.length);
+ const collectionBounds=await find('#stageCard').boundingBox(),worldBounds=await find('#surface').boundingBox();
+ assert(collectionBounds.y>=worldBounds.y-.5&&collectionBounds.y+collectionBounds.height<=worldBounds.y+worldBounds.height+.5);
+ await page.screenshot({animations:'disabled',path:'/tmp/castle-workshop-collection-'+(mobile?'mobile':'desktop')+'.png'});
+
  assert.deepEqual(errors,[]);await context.close();
  console.log((mobile?'mobile parent':'desktop')+' actual repair, persisted reward, purchase/equip, reload passed');
 }
@@ -83,18 +97,53 @@ async function conflicts(){
  await Promise.all([a.goto(base+'games/castle-repair/'),b.goto(base+'games/castle-repair/')]);
  // Real Web Locks across two same-origin tabs, not an in-memory mock.
  const started=a.evaluate(async()=>{
-  const {WorkshopStore}=await import('./workshop-store.js?v=0.15.1');return new WorkshopStore().beginRun(0,null);
+  const {WorkshopStore}=await import('./workshop-store.js?v=0.16.2');return new WorkshopStore().beginRun(0,null);
  });
  const competing=b.evaluate(async()=>{
-  const {WorkshopStore}=await import('./workshop-store.js?v=0.15.1');return new WorkshopStore().beginRun(0,null);
+  const {WorkshopStore}=await import('./workshop-store.js?v=0.16.2');return new WorkshopStore().beginRun(0,null);
  });
  const pair=await Promise.all([started,competing]);assert.equal(pair.filter(r=>r.status==='ok').length,1);assert(pair.some(r=>['busy','stale'].includes(r.status)));
  const run=pair.find(r=>r.status==='ok').runId;
  const pay=page=>page.evaluate(async run=>{
-  const {WorkshopStore}=await import('./workshop-store.js?v=0.15.1');return new WorkshopStore().settle(run,{token:1,completed:1,royalCompleted:0,specialCompleted:0,correct:3,precisionPips:0});
+  const {WorkshopStore}=await import('./workshop-store.js?v=0.16.2');return new WorkshopStore().settle(run,{token:1,completed:1,royalCompleted:0,specialCompleted:0,correct:3,precisionPips:0});
  },run);
  const payments=await Promise.all([pay(a),pay(b)]);assert.equal(payments.filter(r=>r.status==='ok').length,1);
- const save=await a.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);assert.equal(save.balance,1);
+ const save=await a.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);assert.equal(save.balance,1);assert.deepEqual(save.achievementIds,['first-repair']);
  await context.close();console.log('real two-page Web Locks fence passed');
 }
-try{await Promise.all([scenario(false),scenario(true),conflicts()]);}finally{await browser.close();}
+// Explicit presentation stress fixture (not a gameplay claim): all four
+// medals, special-result details, history and the three result actions.
+async function maxReceiptLayout(){
+ const page=await browser.newPage({viewport:{width:320,height:568},reducedMotion:'reduce'});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(base+'games/castle-repair/');
+ await page.locator('#stageAction').waitFor({state:'visible'});
+ await page.evaluate(async()=>{
+  const {ScoreBook}=await import('./score-system.js?v=0.14.6');
+  const {createScoreUI}=await import('./score-render.js?v=0.15.2');
+  const {WorkshopStore}=await import('./workshop-store.js?v=0.16.2');
+  const {achievementSummary}=await import('./event-presentation.js?v=0.16.3');
+  const root=document.querySelector('#surface'),store=new WorkshopStore(),run=await store.beginRun(0,null),book=new ScoreBook({recordKey:'castle-repair.workshop.layout-fixture'});
+  let score;
+  for(let i=0;i<5;i++)score=book.record(
+   {round:1,index:i,correct:30,completed:10,wrong:0,unavailable:0,miss:0,bonus:20,specialCompleted:3,royalCompleted:3,royalSeals:1,precisionPips:1,supplyTokens:1},
+   {token:i+1,correct:30,errors:0,localPeak:30,current:30*(i+1),best:30*(i+1),stageBreaks:0});
+  if(!score)throw Error('invalid maximal score fixture');
+  const paid=await store.settle(run.runId,score);if(paid.newAchievementIds?.length!==4)throw Error('missing fixture achievements');
+  document.querySelector('#stageCard').dataset.mode='results';
+  document.querySelector('#modalKicker').textContent='第 1 輪 · 第 5 關';
+  document.querySelector('#modalTitle').textContent='時間到！';
+  document.querySelector('#modalDescription').textContent='王城守夜 · 本關修繕紀錄 · 王城巡禮';
+  const ui=createScoreUI(root,{reduced:()=>true});ui.setVisible(true);ui.show(score);
+  const summary=document.querySelector('#achievementSummary');summary.textContent=achievementSummary(paid);summary.hidden=false;
+  const payment=document.querySelector('#workshopPayment');payment.textContent='工坊代幣 +14 · 餘額 14';payment.hidden=false;
+  document.querySelector('#returnWorkshop').hidden=false;document.querySelector('#workshopRetry').hidden=false;
+ });
+ const card=await page.locator('#stageCard').boundingBox(),surface=await page.locator('#surface').boundingBox();
+ assert(card.y>=surface.y-.5&&card.y+card.height<=surface.y+surface.height+.5,'max result fits small portrait');
+ assert.equal(await page.locator('#achievementSummary').isVisible(),true);
+ assert.match(await page.locator('#achievementSummary').textContent(),/御用工匠/);
+ assert.deepEqual(errors,[]);
+ await page.screenshot({path:'/tmp/castle-workshop-max-receipt.png'});await page.close();
+}
+try{await Promise.all([scenario(false),scenario(true),conflicts(),maxReceiptLayout()]);}finally{await browser.close();}

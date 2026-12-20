@@ -24,3 +24,22 @@ PR #18, branch feature/castle-repair-0.14-commissions. Royal catalog, visitor me
 - Branch feature/castle-repair-0.15-workshop stacked on PR #18 exact accepted head 10a73467c07cbd5683f4ab9a5aacbd9caa76c043; v0.14.7 GitHub regression/browser runs 50512193250 / 50512193312 both success.
 - v0.15.0 contract, v0.15.1 versioned ledger, v0.15.2 run adapter, v0.15.3 ready/results workshop UI and cosmetic art. Dedicated save key; no old storage modification or migration, local-only; see WORKSHOP.md. Browser missing Web Locks falls back to explicit untracked play. No audio change.
 - v0.15.4 local full regression 120/120 passed; browser acceptance pending. No merge/deploy; inherited audio/device/manual gates remain.
+
+## v0.16.0
+Base PR #19 head fa15a14da66f889757f3720e85704652b82dbf49; Node 120/120 and remote runs 50514127091/50514127090 passed. New branch feature/castle-repair-0.16-events: isolated event and achievement catalogs, tests, EVENTS.md. CI pending; no runtime or persistence changes. Next read-only presentation. Release gates unchanged.
+
+## v0.16.1
+Read-only stage event title and settled achievement summary integrated. Royal thresholds use royalCompleted, not specialCompleted. v0.16.0 regression 50555383452 passed. Latest CI pending. Next High for durable ownership and atomic settlement; no storage changes yet.
+
+## v0.16.2
+Schema-2 collection transaction implemented; 20/20 targeted workshop/event tests pass. Legacy strict read, lazy migration, atomic ownership and reward, quota/retry and stale-run fences covered. Next v0.16.3 collection presentation. No production release.
+
+## v0.16.3
+Collection tab and receipt-only result notice integrated. Targeted 25/25 workshop/events/presentation tests passed. Event label moved out of stage title, rank reveal preserved. Next actual browser migration, repair, collection/reload and layout verification.
+
+## v0.16.4 candidate
+Full local Node 128/128; actual v0.15.4 store read/write refuses schema 2, retains bytes. Browser CI now covers migration, genuine swipes and first achievement, persisted collection/reload, concurrent tabs, maximum result height at 320×568. Local Chromium missing; GitHub browser and regression pending. No merge/deploy.
+
+## v0.16.5 acceptance/handoff
+- v0.16.4 exact remote head 9bf97e4a27a56560b35d90476787cd4b5cabbf6f: GitHub regression 50556526470 and browser smoke 50556526467 success. Artifact 17337895866: actual mobile collection, mobile result and 320×568 max result visually inspected; card fits and medal ownership readable. Footer still showed 0.16.1; fixed footer and parent iframe cache only in 0.16.5. Existing JS/CSS runtime byte-identical to tested v0.16.4.
+- Next Instant: presentation-only event descriptions and commission journal/catalog, UX polish and content tuning. Do not add persisted IDs without schema compatibility review, do not alter storage/physics/economy for content batches. High only for genuine event rule modifiers or new transaction/schema contract. Release BLOCKED: selected audio files/provenance and physical-device/manual feedback still unverified. No merge/deploy.

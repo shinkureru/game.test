@@ -1,35 +1,47 @@
 import {WORKSHOP_TRACKS,WORKSHOP_ITEMS,workshopItem,workshopTrack} from './workshop-catalog.js?v=0.15.1';
+import {ACHIEVEMENTS,eligibleAchievements} from './achievement-catalog.js?v=0.16.2';
 import {workshopReward} from './workshop-reward.js?v=0.15.1';
 
 export const WORKSHOP_KEY='castle-repair.workshop.v1';
 export const WORKSHOP_LOCK='castle-repair.workshop.write.v1';
-export const WORKSHOP_SCHEMA=1;
+export const WORKSHOP_SCHEMA=2;
 export const MAX_BALANCE=1_000_000;
 const nat=n=>Number.isSafeInteger(n)&&n>=0;
 const positive=n=>nat(n)&&n>0;
 const record=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 const keys=(o,expected)=>record(o)&&Object.keys(o).length===expected.length&&expected.every(k=>Object.hasOwn(o,k));
 const TRACKS=WORKSHOP_TRACKS.map(t=>t.id);
-const fields=['schemaVersion','revision','balance','unlockIds','equippedByTrack','activeRunId','lastSettledStageOrdinal'];
-const freeze=s=>Object.freeze({...s,unlockIds:Object.freeze([...s.unlockIds]),equippedByTrack:Object.freeze({...s.equippedByTrack})});
-const initial=()=>({schemaVersion:WORKSHOP_SCHEMA,revision:0,balance:0,unlockIds:[],equippedByTrack:Object.fromEntries(TRACKS.map(t=>[t,null])),activeRunId:null,lastSettledStageOrdinal:0});
+// Keep the original storage key and lock name: an older tab must see schema 2
+// under the same lock and refuse to write, not fork the player's progress.
+const legacyFields=['schemaVersion','revision','balance','unlockIds','equippedByTrack','activeRunId','lastSettledStageOrdinal'];
+const fields=[...legacyFields,'achievementIds'];
+const knownAchievements=new Set(ACHIEVEMENTS.map(a=>a.id));
+const freeze=s=>Object.freeze({...s,unlockIds:Object.freeze([...s.unlockIds]),equippedByTrack:Object.freeze({...s.equippedByTrack}),achievementIds:Object.freeze([...s.achievementIds])});
+const initial=()=>({schemaVersion:WORKSHOP_SCHEMA,revision:0,balance:0,unlockIds:[],achievementIds:[],equippedByTrack:Object.fromEntries(TRACKS.map(t=>[t,null])),activeRunId:null,lastSettledStageOrdinal:0});
 const reply=(status,snapshot=null,extra={})=>Object.freeze({status,snapshot,...extra});
 
-export function validWorkshopSave(s){
- if(!keys(s,fields)||s.schemaVersion!==WORKSHOP_SCHEMA||!nat(s.revision)||!nat(s.balance)||s.balance>MAX_BALANCE||
+function validEnvelope(s,version){
+ if(!keys(s,version===1?legacyFields:fields)||s.schemaVersion!==version||!nat(s.revision)||!nat(s.balance)||s.balance>MAX_BALANCE||
    !nat(s.lastSettledStageOrdinal)||!Array.isArray(s.unlockIds)||s.unlockIds.length>WORKSHOP_ITEMS.length||
    new Set(s.unlockIds).size!==s.unlockIds.length||!keys(s.equippedByTrack,TRACKS))return false;
+ if(version===2&&(!Array.isArray(s.achievementIds)||s.achievementIds.length>knownAchievements.size||
+   new Set(s.achievementIds).size!==s.achievementIds.length||!s.achievementIds.every(id=>knownAchievements.has(id))||
+   (s.revision===0&&s.achievementIds.length)))return false;
  if(s.activeRunId===null?s.lastSettledStageOrdinal!==0:!positive(s.activeRunId)||s.activeRunId>s.revision)return false;
  if(s.revision===0&&(s.balance!==0||s.unlockIds.length||s.activeRunId!==null))return false;
  for(const id of s.unlockIds){const item=workshopItem(id);if(!item||(item.requires&&!s.unlockIds.includes(item.requires)))return false;}
  return TRACKS.every(track=>{const id=s.equippedByTrack[track];return id===null||
   (s.unlockIds.includes(id)&&workshopItem(id)?.track===track);});
 }
+export function validWorkshopSave(s){return validEnvelope(s,WORKSHOP_SCHEMA);}
 export function decodeWorkshopSave(raw){
  if(raw===null)return reply('ok',freeze(initial()));
  if(typeof raw!=='string'||raw.length>8192)return reply('corrupt');
  let s;try{s=JSON.parse(raw);}catch{return reply('corrupt');}
  if(record(s)&&nat(s.schemaVersion)&&s.schemaVersion>WORKSHOP_SCHEMA)return reply('future-version');
+ // Normalize a valid legacy envelope in memory only. The first successful
+ // explicit transaction writes the new version and preserves its revision fence.
+ if(validEnvelope(s,1))return reply('ok',freeze({...s,schemaVersion:WORKSHOP_SCHEMA,achievementIds:[]}));
  return validWorkshopSave(s)?reply('ok',freeze(s)):reply('corrupt');
 }
 const getStorage=()=>{try{return globalThis.localStorage;}catch{return null;}};
@@ -86,13 +98,18 @@ export class WorkshopStore{
  settle(runId,score){
   // Capture verified primitives before requesting the lock; callers cannot
   // mutate the claim while waiting. No presentation fields enter this path.
-  const earned=workshopReward(score),ordinal=score?.token;
+  const claim=score?{token:score.token,completed:score.completed,royalCompleted:score.royalCompleted,
+   specialCompleted:score.specialCompleted,correct:score.correct,precisionPips:score.precisionPips}:null;
+  const earned=workshopReward(claim),ordinal=claim?.token;
+  const eligible=earned===null?[]:eligibleAchievements(claim).map(a=>a.id);
   return this.#transact(s=>{
    if(!positive(runId)||earned===null||!positive(ordinal))return {status:'invalid'};
    if(s.activeRunId!==runId)return {status:'stale-run'};
-   if(ordinal<=s.lastSettledStageOrdinal)return {status:'already-settled',extra:{credited:0}};
+   if(ordinal<=s.lastSettledStageOrdinal)return {status:'already-settled',extra:{credited:0,newAchievementIds:Object.freeze([])}};
    const credited=Math.min(earned,MAX_BALANCE-s.balance);
-   return {next:{...s,lastSettledStageOrdinal:ordinal,balance:s.balance+credited},extra:{credited,earned}};
+   const newAchievementIds=Object.freeze(eligible.filter(id=>!s.achievementIds.includes(id)));
+   return {next:{...s,lastSettledStageOrdinal:ordinal,balance:s.balance+credited,
+     achievementIds:[...s.achievementIds,...newAchievementIds]},extra:{credited,earned,newAchievementIds}};
   });
  }
  purchase(id,expectedRevision){
