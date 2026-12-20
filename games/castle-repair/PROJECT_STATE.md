@@ -107,3 +107,6 @@ R1: exact initial regression passed; browser failed at old HTML media-only short
 R2: R1 regression passed but short-cue browser assertion still timed out. Await pending context resume before starting decoded cue; suspended context no longer triggers asset fallback. Warm six common clips on first gesture; retain bounded voices. Test records decoded source before returning buffer and reports missing cue and observed events. No assertion removed. CI pending.
 
 R3: R2 browser log shows native BGM only, missing pickup.wav. Correct default fetch receiver (Window rather than BufferAudio instance) and test fetch wrapper receiver. This is a concrete possible illegal-invocation failure; actual playback still gated by CI. No playback assertion removed.
+
+## v0.21 room score candidate
+Draft PR #31: runtime opts into room multipliers ×1.1 forge / ×1.2 cloth / ×1.0 wood; immutable per-room ledger from deduplicated repair outcomes. Only base hit and completion points (including special base) are multiplied; FEVER, blessings, seal, combo, penalty and time remain independent. New best-score key preserves legacy keys. 22/22 targeted tests; 12 paired live-flight cases preserve time, accuracy, completions, rewards and ranks, while score increases appropriately. Baseline 47/47. Browser/full CI and physical acceptance still required. No audio changes, no deployment.

@@ -39,12 +39,12 @@ function throwTool(l,rng,profile){
  }
  return false;
 }
-export function simulate({ordinal=1,seed=1,skill='regular',boosted=false}={}){
+export function simulate({ordinal=1,seed=1,skill='regular',boosted=false,roomMultipliers=false}={}){
  const profile=PROFILES[skill];if(!profile)throw Error('invalid profile');
  const stage=new StageSession();stage.round=Math.floor((ordinal-1)/5)+1;stage.index=(ordinal-1)%5;stage.start();
  const combo=new ComboTracker();combo.beginStage(ordinal);const rng=seeded(seed^0x52ac98);
  let feverStarts=0,feverSeconds=0,active=0,throws=0,noReady=0,maxBlocked=0,blocked=0,maxNoWaiting=0,noWaiting=0;
- const l=createRepairLoop({difficulty:stage.difficulty,stageOrdinal:ordinal,blessings:boosted?EFFECT_LIMITS:BASE_EFFECTS,random:seeded(seed),specialTools:true,
+ const l=createRepairLoop({difficulty:stage.difficulty,stageOrdinal:ordinal,blessings:boosted?EFFECT_LIMITS:BASE_EFFECTS,random:seeded(seed),specialTools:true,roomMultipliers,
   onFever:e=>{if(e.kind==='start')feverStarts++;},
   onRepair:e=>{combo.record(ordinal,e);if(e.outcome===OUTCOME.complete&&!stage.award(e.visitorId))throw Error('award rejected');}});
  let n=0;
@@ -62,7 +62,7 @@ export function simulate({ordinal=1,seed=1,skill='regular',boosted=false}={}){
  if(!score||stage.bonus!==score.completed*2)throw Error('score / award invariant');
  const reward=workshopReward({...score,token:ordinal});
  l.close();
- return {ordinal,seed,skill,boosted,seconds:+active.toFixed(2),completed:score.completed,correct:score.correct,errors:score.errors,accuracy:score.accuracy,rank:score.rank,score:score.total,reward,feverStarts,feverShare:+(feverSeconds/active).toFixed(3),throws,noReady,maxBlocked:+maxBlocked.toFixed(2),maxNoWaiting:+maxNoWaiting.toFixed(2),precision:score.precisionPips,royals:score.royalCompleted,seals:score.royalSeals};
+ return {ordinal,seed,skill,boosted,seconds:+active.toFixed(2),completed:score.completed,correct:score.correct,errors:score.errors,accuracy:score.accuracy,rank:score.rank,score:score.total,roomBonus:score.roomHitBonus+score.roomRepairBonus,reward,feverStarts,feverShare:+(feverSeconds/active).toFixed(3),throws,noReady,maxBlocked:+maxBlocked.toFixed(2),maxNoWaiting:+maxNoWaiting.toFixed(2),precision:score.precisionPips,royals:score.royalCompleted,seals:score.royalSeals};
 }
 export function matrix(){
  const rows=[];

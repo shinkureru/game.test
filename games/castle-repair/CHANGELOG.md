@@ -107,3 +107,7 @@ Physical Safari screenshot: 2 FPS, 133ms simulation phase, 2ms mean CPU draw. Ke
 
 ## v0.20.6 audio backend candidate
 Physical iPhone Safari A/B both 60 FPS with music/effects off, versus 2–3 enabled. Shared AudioContext for short cues, lazy decoded buffer cache, max eight pending/active voices, cancellation generation, async playback, existing native music and result tracks retained. Existing assets/preferences unchanged. Native fallback on unsupported context; selected decode failure retries approved fallback on subsequent cue. Browser tests may need adaptation to observe Web Audio rather than native short media. Physical audio-on FPS and OGG compatibility unverified. CI pending.
+
+## v0.21 room score
+- Score room-specific base hits and completion points from genuine outcomes; preserve independent bonus rules and previous best-score records.
+- Add immutable ledger validation and paired seeded real-flight tests.

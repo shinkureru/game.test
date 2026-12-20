@@ -1,3 +1,4 @@
+import {newRoomLedger,recordRoomEvent} from './room-score.js';
 import {SpecialToolDirector} from './special-tools.js?v=0.14.6';
 import {BASE_EFFECTS,validEffects} from './blessing-catalog.js?v=0.13.0';
 import {VisitorFlow} from './visitors.js?v=0.18.0';
@@ -9,7 +10,7 @@ import {SupplyDirector} from './supply-director.js?v=0.14.6';
 
 // The same per-stage composition is used by browser gameplay and stress tests.
 // All actions are deterministic under an injected random generator and dt.
-export function createRepairLoop({difficulty={},stageOrdinal=1,blessings=BASE_EFFECTS,random=Math.random,specialTools=false,onVisitor=()=>{},onRepair=()=>{},onExchange=()=>{},onFever=()=>{}}={}){
+export function createRepairLoop({difficulty={},stageOrdinal=1,blessings=BASE_EFFECTS,random=Math.random,specialTools=false,roomMultipliers=false,onVisitor=()=>{},onRepair=()=>{},onExchange=()=>{},onFever=()=>{}}={}){
   if(!validEffects(blessings))throw new TypeError('Invalid blessing effects');
   const effects=Object.freeze({...blessings}),eventRule=stageEventRule(stageOrdinal);
   let director,repairs,specialDirector,closed=false;
@@ -18,6 +19,7 @@ export function createRepairLoop({difficulty={},stageOrdinal=1,blessings=BASE_EF
     nextItem:context=>director.nextItem(context),onEvent:e=>{repairs?.onVisitorEvent(e);onVisitor(e);}});
   repairs=new RepairSystem(visitors,{specialTools,onEvent:event=>{
     if(event.effectApplied==='supply')director.requestPriority();
+    if(roomMultipliers)recordRoomEvent(repairs.stats.roomLedger,event);
     const boosted=fever.active;
     if(boosted&&(event.outcome==='correct'||event.outcome==='complete'))repairs.stats.feverHitBonus+=100;
     if(event.outcome==='complete'){
@@ -27,6 +29,7 @@ export function createRepairLoop({difficulty={},stageOrdinal=1,blessings=BASE_EF
     onRepair(event);
   }});
   Object.assign(repairs.stats,{feverHitBonus:0,feverRepairBonus:0,blessings:effects});
+  if(roomMultipliers)repairs.stats.roomLedger=newRoomLedger();
   const physics=new ToolPhysics({random,spawnInterval:Math.max(.70,(difficulty.spawnInterval??.8)-(effects.supply+eventRule.supplyMs)/1000),
     chooseType:(_bodies,rng)=>director.chooseType(rng),chooseEffect:type=>specialDirector?.select(type),onResult:result=>repairs.resolve(result)});
   director=new SupplyDirector(visitors,repairs,physics,{random,demandWeight:difficulty.demandWeight,onExchange});

@@ -11,7 +11,7 @@ import {createExterior} from './exterior.js?v=0.12.6';
 import {makeBackdrop,torch,rect,drawTool} from './art.js?v=0.11.5';
 import {createLighting,TORCHES,renderAtmosphere} from './lighting.js?v=0.20.4';
 import {PHYSICS} from './tool-physics.js?v=0.21-pickup';
-import {createRepairLoop} from './repair-loop.js?v=0.21-pickup';
+import {createRepairLoop} from './repair-loop.js?v=0.21-room-score';
 import {bindSwipe} from './tool-input.js?v=0.12.2';
 import {activeImpacts} from './impact-render.js?v=0.12.7';
 import {renderTools} from './tool-render.js?v=0.21-pickup';
@@ -21,17 +21,17 @@ import {OUTCOME} from './repair-system.js?v=0.14.6';
 import {ROOM_STATES} from './visitors.js?v=0.14.4';
 import {renderVisitors,createVisitorBubbles} from './visitor-render.js?v=0.20.2';
 import {RepairEffects,renderRepairEffects} from './repair-effects.js?v=0.11.4';
-import {StageSession,STAGE_STATE} from './stage-system.js?v=0.20.0';
+import {StageSession,STAGE_STATE} from './stage-system.js?v=0.21-room-score';
 import {createStageUI} from './stage-render.js?v=0.20.2';
 import {ComboTracker} from './combo-system.js?v=0.12.7';
 import {createComboUI} from './combo-render.js?v=0.21-combo-a4';
 import {CastleAudio} from './audio-system.js?v=0.20.6-r3';
-import {ScoreBook,BALANCED_BEST_SCORE_KEY} from './score-system.js?v=0.20.0';
+import {ScoreBook,ROOM_BEST_SCORE_KEY} from './score-system.js?v=0.21-room-score';
 import {createScoreUI} from './score-render.js?v=0.20.0';
 import {BlessingRun} from './blessing-system.js?v=0.13.0';
 import {createBlessingUI} from './blessing-render.js?v=0.13.2';
 const audio=new CastleAudio(),blessings=new BlessingRun();
-const stage=new StageSession(),combo=new ComboTracker(),scores=new ScoreBook({recordKey:BALANCED_BEST_SCORE_KEY});
+const stage=new StageSession(),combo=new ComboTracker(),scores=new ScoreBook({recordKey:ROOM_BEST_SCORE_KEY});
 const surface=document.querySelector('#surface');
 const canvas=document.querySelector('#world'),ctx=canvas.getContext('2d',{alpha:false});
 ctx.imageSmoothingEnabled=false;
@@ -160,7 +160,7 @@ function prepareStage(){
   clearEventEntrance(document.querySelector('#eventEntrance'));input?.dispose();loop?.close();input=null;closeFallback=false;elapsed=0;last=0;aim=null;effects=[];statusUntil=0;repairFx=new RepairEffects();
   const difficulty=stage.difficulty;
   const token=++stageToken;comboUI.clearTransient();
-  loop=createRepairLoop({difficulty,stageOrdinal:token,specialTools:true,blessings:blessings.effects,onFever:event=>{if(event.kind==='start'){audio.play('fever');say('FEVER！ 基礎分數 ×2',1.5);}},onVisitor:event=>{audio.visitor(event);if(event.kind==='abandoned')say('客人等不及了…',1.1);},
+  loop=createRepairLoop({difficulty,stageOrdinal:token,specialTools:true,roomMultipliers:true,blessings:blessings.effects,onFever:event=>{if(event.kind==='start'){audio.play('fever');say('FEVER！ 基礎分數 ×2',1.5);}},onVisitor:event=>{audio.visitor(event);if(event.kind==='abandoned')say('客人等不及了…',1.1);},
     onExchange:event=>{effects.push({...event,time:elapsed});if(!aim)say('補給調度 · '+TOOL_NAMES[event.type],1.1);audio.play('pickup');},
     onRepair:event=>{
     if(token!==stageToken||stage.state!==STAGE_STATE.running)return;
