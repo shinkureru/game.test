@@ -1,3 +1,4 @@
+import {BufferAudio} from './buffer-audio.js?v=0.20.6-r3';
 // Local prerecorded assets only; manifest and hashes in audio/manifest.json.
 import {AUDIO_PATHS,AUDIO_FALLBACKS,AUDIO_DURATION_MS} from "./audio-catalog.js?v=0.19.0";
 const SFX=Object.freeze({
@@ -14,14 +15,17 @@ const safe=fn=>{try{return fn();}catch{return undefined;}};
 const start=el=>{try{Promise.resolve(el.play()).catch(()=>{});}catch{}};
 const stop=el=>{safe(()=>el.pause());safe(()=>{el.currentTime=0;});};
 export class CastleAudio {
-  constructor({makeAudio=src=>new Audio(src),storage,now=()=>performance.now(),schedule=(fn,ms)=>setTimeout(fn,ms),unschedule=id=>clearTimeout(id)}={}){
+  constructor({makeAudio,storage,now=()=>performance.now(),schedule=(fn,ms)=>setTimeout(fn,ms),unschedule=id=>clearTimeout(id)}={}){
+    const Context=globalThis.AudioContext??globalThis.webkitAudioContext;
+    this.bufferAudio=!makeAudio&&Context?safe(()=>new BufferAudio({context:new Context()})):null;
+    makeAudio??=src=>new Audio(src);
     this.storage=storage??safe(()=>globalThis.localStorage);this.now=now;this.schedule=schedule;this.unschedule=unschedule;this.resultReady=true;this.resultTimer=null;this.resultCleanup=null;this.resultGeneration=0;
     const prefs=safe(()=>JSON.parse(this.storage?.getItem(key)||'{}'))||{};
     this.music=prefs.music!==false;this.effects=prefs.effects!==false;
     this.unlocked=false;this.visible=false;this.running=false;this.results=false;this.last=new Map();this.pool=new Map();this.clock=new Set();this.duckUntil=0;
     const create=(cue,defaultPath)=>{
       const path=AUDIO_PATHS[cue]??defaultPath,fallback=AUDIO_FALLBACKS[cue];
-      const el=makeAudio(path);
+      const el=this.bufferAudio&&cue!=='music'&&cue!=='results'?this.bufferAudio.clip(path):makeAudio(path);
       // A failed selected resource may use its approved local fallback once.
       // Autoplay rejection is not a load error; subsequent gestures retry normally.
       if(fallback&&path!==fallback&&el.addEventListener){
@@ -39,18 +43,18 @@ export class CastleAudio {
     this.resultMusic=create('results');this.resultMusic.preload='metadata';this.resultMusic.loop=false;this.resultMusic.volume=RESULT_VOLUME;
     for(const [cue,[volume,rate]] of Object.entries(SFX)){
       this.pool.set(cue,Array.from({length:2},()=>{
-        const el=create(cue,cue==='row'?'./audio/tick.ogg':'./audio/rush/'+cue+'.ogg');el.preload='auto';el.volume=volume;el.playbackRate=rate;return el;
+        const el=create(cue,cue==='row'?'./audio/tick.ogg':'./audio/rush/'+cue+'.ogg');el.preload=this.bufferAudio?'none':'metadata';el.volume=volume;el.playbackRate=rate;return el;
       }));
     }
   }
-  unlock(){this.unlocked=true;this.syncMusic();}
+  unlock(){this.unlocked=true;if(this.effects&&this.bufferAudio){this.bufferAudio.unlock();if(!this.warmed){this.warmed=true;for(const cue of ['pickup','throw','impact','complete','end','ui'])this.bufferAudio.warm(this.pool.get(cue)[0].src);}}this.syncMusic();}
   syncMusic(){
     if(this.unlocked&&this.visible&&this.running&&!this.results&&this.music){if(this.bgm.paused)start(this.bgm);}
     else safe(()=>this.bgm.pause());
     if(this.unlocked&&this.visible&&this.results&&this.resultReady&&this.music){if(this.resultMusic.paused&&!this.resultMusic.ended)start(this.resultMusic);}
     else safe(()=>this.resultMusic.pause());
   }
-  resetDuck(){this.duckUntil=0;this.bgm.volume=BGM_VOLUME;}
+  resetDuck(){this.duckUntil=0;if(this.bgm.volume!==BGM_VOLUME)this.bgm.volume=BGM_VOLUME;}
   setState(visible,running,results=false){
     this.visible=!!visible;this.running=!!running;this.results=!!results;
     if(!visible){
@@ -105,7 +109,7 @@ export class CastleAudio {
     if(!el)return false;
     this.last.set(cue,now);safe(()=>{el.currentTime=0;el.playbackRate=SFX[cue][1]*Math.max(.75,Math.min(cue==='tick'?1.85:1.3,rateScale));});onSelected?.(el);start(el);
     if(this.running&&!this.results&&DUCK_MS[cue]){
-      this.duckUntil=Math.max(this.duckUntil,now+DUCK_MS[cue]);this.bgm.volume=DUCK_VOLUME;
+      this.duckUntil=Math.max(this.duckUntil,now+DUCK_MS[cue]);if(this.bgm.volume!==DUCK_VOLUME)this.bgm.volume=DUCK_VOLUME;
     }
     return true;
   }
@@ -125,7 +129,7 @@ export class CastleAudio {
     if(event.kind==='collected'&&!event.abandoned)this.play('pickup');
   }
   urgency(remaining,clockRate=1){
-    if(this.duckUntil){const left=this.duckUntil-this.now();this.bgm.volume=DUCK_VOLUME+(BGM_VOLUME-DUCK_VOLUME)*Math.max(0,Math.min(1,1-left/300));if(left<=0)this.resetDuck();}
+    if(this.duckUntil){const left=this.duckUntil-this.now();if(left<=0)this.resetDuck();else {const target=DUCK_VOLUME+(BGM_VOLUME-DUCK_VOLUME)*Math.max(0,Math.min(1,1-left/300));if(Math.abs(this.bgm.volume-target)>=.01)this.bgm.volume=target;}}
     const seconds=Math.ceil(remaining);
     if(this.running&&!this.results&&seconds>=1&&seconds<=5&&!this.clock.has(seconds)){this.clock.add(seconds);this.play('tick',clockRate>1?Math.min(1.85,clockRate*1.06):1);}
   }
