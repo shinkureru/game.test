@@ -113,7 +113,7 @@ const setText=(node,text)=>{if(node.textContent!==text)node.textContent=text;};
 export function createComboUI(root,tracker,reduced=()=>false){
   const panel=root.querySelector('#comboPanel'),number=root.querySelector('#comboCount'),best=root.querySelector('#comboBest'),notice=root.querySelector('#comboNotice');
   const canvas=root.querySelector('#comboFx'),c=canvas.getContext('2d');
-  let hit=null,milestone=null,broken=null;
+  let hit=null,milestone=null,broken=null,lastFxKey='';
   const ghost=number.cloneNode(false);ghost.removeAttribute('id');ghost.setAttribute('aria-hidden','true');
   Object.assign(ghost.style,{position:'absolute',left:'0',top:'0',pointerEvents:'none',opacity:'0',transformOrigin:'center',font:'inherit',whiteSpace:'nowrap'});
   number.parentElement.style.position='relative';number.parentElement.insertBefore(ghost,number);
@@ -128,7 +128,7 @@ export function createComboUI(root,tracker,reduced=()=>false){
   }
   function render(t){
     const count=String(tracker.count),tier=tracker.tier;
-    setText(number,count);setText(best,String(tracker.best));panel.dataset.tier=String(tier);
+    setText(number,count);setText(best,String(tracker.best));if(panel.dataset.tier!==String(tier))panel.dataset.tier=String(tier);
     const lowMotion=reduced(),hitAge=age(t,hit),upAge=age(t,milestone),breakAge=age(t,broken);
     const tierActive=milestone&&milestone.tier===tier&&upAge<.92;
     const frames=JELLY_FRAMES;
@@ -140,11 +140,12 @@ export function createComboUI(root,tracker,reduced=()=>false){
       }
     }
     const baseSize=Math.min(44,Math.floor(115/(Math.max(2,count.length)*.64)));
-    number.style.setProperty('--combo-size',baseSize+'px');
+    if(number.style.getPropertyValue('--combo-size')!==baseSize+'px')number.style.setProperty('--combo-size',baseSize+'px');
     const transform=`scale(${sx.toFixed(3)},${sy.toFixed(3)})`;
     if(number.style.transform!==transform)number.style.transform=transform;
     if(number.style.transformOrigin!=='center center')number.style.transformOrigin='center center';
-    number.style.setProperty('--combo-glow',lowMotion?'7px':(5+tier*3+wave(t*6)*5)+'px');
+    const glow=(lowMotion?7:Math.round(5+tier*3+wave(t*6)*5))+'px';
+    if(number.style.getPropertyValue('--combo-glow')!==glow)number.style.setProperty('--combo-glow',glow);
     const countColor=tracker.count>=100?'#ff6942':tracker.count>=50?'#ffb642':tracker.count>=20?'#29c45f':tracker.count>=10?'#52b8ff':'#e3c37e';
     if(number.style.getPropertyValue('--combo-ink')!==countColor)number.style.setProperty('--combo-ink',countColor);
     const active=!lowMotion&&hitAge<.33;
@@ -159,8 +160,10 @@ export function createComboUI(root,tracker,reduced=()=>false){
     const flash=!lowMotion&&hitAge<.16?'brightness('+(1+(1-hitAge/.16)*.65)+')':'';
     if(number.style.filter!==flash)number.style.filter=flash;
     setText(notice,tierActive?'突破 '+milestone.threshold:breakAge<.55?'連擊中斷':'');
-    panel.dataset.broken=String(breakAge<.55);
-    drawComboFX(c,t,tier,hit,milestone,broken,lowMotion);
+    if(panel.dataset.broken!==String(breakAge<.55))panel.dataset.broken=String(breakAge<.55);
+    const moving=!lowMotion&&(tier>0||hitAge<.36||upAge<.92||breakAge<.55);
+    const fxKey=[tier,lowMotion,hitAge<.36,upAge<.92,breakAge<.55,moving?Math.floor(t*30):0].join(':');
+    if(fxKey!==lastFxKey){lastFxKey=fxKey;drawComboFX(c,t,tier,hit,milestone,broken,lowMotion);}
   }
   return {onEvent,render,clearTransient(){hit=null;milestone=null;broken=null;}};
 }
