@@ -98,7 +98,9 @@ test('real flight simulation over five stages crosses all three thresholds, pres
 test('HUD: visible count, best, milestone, break, expiration and stage transition match tracker',()=>{
   const tracker=new ComboTracker();const nodes=new Map();let drawCalls=0;
   const context=new Proxy({},{get:(_,key)=>key==='globalAlpha'?1:()=>{drawCalls++;},set:()=>true});
-  const root={querySelector:id=>{if(!nodes.has(id))nodes.set(id,{textContent:'',dataset:{},style:{setProperty(){}},getContext:()=>context});return nodes.get(id);}};
+  const parent={style:{},insertBefore(node){this.ghost=node;}};
+  const makeNode=()=>({textContent:'',dataset:{},style:{setProperty(k,v){this[k]=v;},getPropertyValue(k){return this[k]||'';}},getContext:()=>context,parentElement:parent,cloneNode:()=>makeNode(),removeAttribute(){},setAttribute(){}});
+  const root={querySelector:id=>{if(!nodes.has(id))nodes.set(id,makeNode());return nodes.get(id);}};
   const get=id=>root.querySelector(id),ui=createComboUI(root,tracker,()=>false);tracker.beginStage(1);
   for(let i=1;i<=30;i++)ui.onEvent(tracker.record(1,e(i)),i*.1);
   ui.render(3);assert.equal(get('#comboCount').textContent,'30');assert.equal(get('#comboBest').textContent,'30');assert.equal(get('#comboNotice').textContent,'突破 30');assert.equal(get('#comboPanel').dataset.tier,'1');
@@ -107,7 +109,7 @@ test('HUD: visible count, best, milestone, break, expiration and stage transitio
   ui.render(4.6);assert.equal(get('#comboNotice').textContent,'');assert.equal(get('#comboBest').textContent,'30');
   streak(tracker,1,32,81);ui.render(5);tracker.endStage(1);ui.clearTransient();tracker.beginStage(2);ui.render(5);
   assert.equal(get('#comboPanel').dataset.tier,'2');assert.equal(get('#comboCount').textContent,'50');assert.equal(get('#comboNotice').textContent,'');
-  assert(drawCalls>0);
+  assert(drawCalls>0);assert.equal(parent.ghost.style.opacity,'0');
 });
 test('effects are bounded and reduced-motion draws static tiers without per-frame motion',()=>{
   function render(t,tier,reduced){
