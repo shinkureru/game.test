@@ -6,6 +6,7 @@ const COLORS=[
   {ink:'#e2ccff',edge:'#be83ff',core:'#32214e',spark:'#78ebff'},
   {ink:'#fff1cf',edge:'#ff705c',core:'#4d222d',spark:'#ffe8a0'}
 ];
+const JELLY_FRAMES=[[0,1,1],[.0432,1.24,.76],[.1224,.84,1.32],[.2016,1.12,.91],[.2808,.96,1.06],[.36,1,1]];
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const age=(t,event)=>event?Math.max(0,t-event.time):Infinity;
 const rect=(c,x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),w,h);};
@@ -130,7 +131,7 @@ export function createComboUI(root,tracker,reduced=()=>false){
     setText(number,count);setText(best,String(tracker.best));panel.dataset.tier=String(tier);
     const lowMotion=reduced(),hitAge=age(t,hit),upAge=age(t,milestone),breakAge=age(t,broken);
     const tierActive=milestone&&milestone.tier===tier&&upAge<.92;
-    const frames=[[0,1,1],[.0432,1.24,.76],[.1224,.84,1.32],[.2016,1.12,.91],[.2808,.96,1.06],[.36,1,1]];
+    const frames=JELLY_FRAMES;
     let sx=1,sy=1;
     if(!lowMotion&&hitAge<.36){
       for(let i=1;i<frames.length;i++){
@@ -144,12 +145,14 @@ export function createComboUI(root,tracker,reduced=()=>false){
     if(number.style.transform!==transform)number.style.transform=transform;
     if(number.style.transformOrigin!=='center center')number.style.transformOrigin='center center';
     number.style.setProperty('--combo-glow',lowMotion?'7px':(5+tier*3+wave(t*6)*5)+'px');
+    const countColor=tracker.count>=100?'#ff6942':tracker.count>=50?'#ffb642':tracker.count>=20?'#29c45f':tracker.count>=10?'#52b8ff':'#e3c37e';
+    if(number.style.getPropertyValue('--combo-ink')!==countColor)number.style.setProperty('--combo-ink',countColor);
     const active=!lowMotion&&hitAge<.33;
     if(active){
       const q=hitAge/.33;
       setText(ghost,count);
-      ghost.style.font=getComputedStyle(number).font;
-      ghost.style.color=COLORS[tier].ink;
+      ghost.style.font='900 '+baseSize+'px/1 ui-monospace,monospace';
+      ghost.style.color=countColor;
       ghost.style.opacity=String((1-q)*.48);
       ghost.style.transform='scale('+(1+q*.55)+')';
     }else if(ghost.style.opacity!=='0')ghost.style.opacity='0';
