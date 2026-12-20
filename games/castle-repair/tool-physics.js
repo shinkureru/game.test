@@ -45,6 +45,7 @@ function constrain(body){
   if(body.y>b.bottom){body.y=b.bottom;body.vy=-Math.abs(body.vy)*PHYSICS.wallRestitution;}
 }
 function collide(a,b){
+  if(a.state==='held'||b.state==='held')return;
   const invA=a.state==='tray'?1:0,invB=b.state==='tray'?1:0,sum=invA+invB;if(!sum)return;
   let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);const penetration=a.r+b.r-d;if(penetration<=0)return;
   if(d<1e-6){dx=0;dy=1;d=1;}
@@ -123,10 +124,12 @@ export class ToolPhysics{
         if(b.x<=trayBounds(b.r).right){b.state='tray';b.x=trayBounds(b.r).right;}
       }else{
         b.vx*=damp;b.vy*=damp;b.spin*=Math.exp(-5*dt);
+        if(Math.hypot(b.vx,b.vy)<.5)b.vx=b.vy=0;
+        if(Math.abs(b.spin)<.025)b.spin=0;
         b.x+=b.vx*dt;b.y+=b.vy*dt;b.angle+=b.spin*dt;constrain(b);
       }
     }
-    // A few iterations are enough for 6 circles; held/entering bodies push but are not displaced.
+    // Held bodies are isolated; entering bodies push tray bodies.
     for(let k=0;k<6;k++){
       for(let i=0;i<this.bodies.length;i++)for(let j=i+1;j<this.bodies.length;j++)collide(this.bodies[i],this.bodies[j]);
       for(const b of this.bodies)constrain(b);
