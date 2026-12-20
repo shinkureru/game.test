@@ -24,3 +24,6 @@ Read WORKSHOP.md. workshop-catalog/reward/store are pure data, reward and storag
 
 ## v0.16 workflow
 Read EVENTS.md. Achievement IDs in schema 2 share the existing workshop key/lock and atomic reward transaction. Lazy strict v1 normalization, no read-time writes, stale/future data fail closed; no retroactive awards or unrelated storage keys. Collection gallery only, no gameplay effect. Result only announces newly persisted IDs after tally; narrative events are labels, not modifiers. Run workshop/events and browser-workshop if touching collection. Preserve release gates.
+
+## v0.18 workflow
+Read EVENTS.md (latest section). stage-event-rules.js owns immutable stage-ordinal rule data, repair-loop composes one rule per stage; visitors owns capped chance/cadence/movement. Use the same rule description in HUD and journal. No score/storage/time/audio changes, no event stacking, floor .70s tool refill and .55s arrivals, preserve 1 special visitor / 12 visitors / 6 tools / 4 special-tool issues. For rule changes run stage-event-rules, supply, event-entrance and browser-blessings/journal, then full suite. Keep inherited release gates.

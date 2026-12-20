@@ -16,3 +16,15 @@
 - Stage event label uses the compact kicker, keeping the normal stage name and timer intact. No early rank disclosure in result description. Newly owned achievements appear only after tally completion and successful settlement receipt; no announcement on failure, untracked play, or repeat grants.
 
 - Future content: adding/removing persisted achievement IDs is a schema-compatibility decision; keep four IDs stable in the next Instant-only content batches.
+
+## v0.17.6 read-only journal
+Two four-entry pages, canonical tool names, route-independent art and genuine third-stage entrance. No persisted journal state, no scrolling gameplay surface.
+
+## v0.18.0 gameplay contract
+- Existing deterministic cadence (stage ordinals 3, 6, 9, 12 then repeat) selects exactly one sealed rule for the current repair-loop instance; all other stages use neutral values. Stage token is the single runtime source. No random selection, mutable global modifiers, or stacking event rules.
+- 王城巡禮: special visitor roll 8% → 16% on eligible new arrivals only; at most one special among all queued/active/departing customers; initial guests remain ordinary. Only matching catalog items are royal commissions.
+- 工匠集會: subtract 45ms from ordinary refill interval, combine with existing supply blessing, floor 700ms both normally and in FEVER. No instant refill/exchange override.
+- 守夜之約: multiply existing visitor movement rates by 1.12; not patience, not toss duration, not tool velocity. Cross-room/queue occupancy caps remain unchanged.
+- 商旅來訪: new customer arrival interval ×0.85 with existing 550ms floor; no extra customer capacity. At the floor the rule may yield no additional improvement.
+- Presentation: brief event entrance shows actual rule and persistent header short label. Journal lists the same descriptions from the immutable rule catalog. No direct score, bonus currency, achievement, storage, timer or audio change. No new score schema. Existing repair and event caps, including +2s/repair and special-tool limit, remain mandatory.
+- These are provisional tuning values, not proven optimal for human play. The accelerated perfect-play scenario can yield long rounds despite finite replenishment; manual tuning is still open.

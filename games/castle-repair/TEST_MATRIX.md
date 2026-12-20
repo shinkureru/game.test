@@ -58,3 +58,10 @@
 
 ## v0.17.6
 - v0.17.5 exact remote regression 50558472461 and Chromium 50558472468 success; 130/130 local. New journal split tests both cards and return within surface at 320×568 and desktop, confirms all eight unique entries and canonical tool labels, no storage writes. Real third-stage entrance and timer verified by added browser scenario (pending CI).
+
+## v0.18.0
+- Targeted 14/14 pass (event rule, entrance and supply); validates strict ordinal, immutable nonstacking effects, neutral stages, actual special selection threshold, floors and max effects over 60 stage ordinals. 24 full-stage live-flight stress exercise includes all four events twice, 3,453 repairs, 27 royal completions, 10 paid seals, zero errors, max 598s; all finish with inherited caps and sealed score/time invariants.
+- Browser stage 3 genuine transition asserts rule description + persistent header, journal actual four entries per page, current codes, both screen sizes and no read-time writes. CI pending. Physical device and actual chosen audio remain unverified.
+
+## v0.18.1 evidence
+- Exact v0.18.0 remote regression 50559170962 and Chromium 50559171017 success; artifact 17338875605 inspected. Persistent rule label and journal details present; both journal pages contained at 320×568. Banner capture was at initial fade; updated browser test captures opacity >= .95 and asserts no overlap with clock/audio, persistent label above timebar. Four event-specific visual accents only, no mechanics. Latest v0.18.1 CI pending.

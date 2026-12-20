@@ -52,8 +52,9 @@ export function departureRoute(room){
 // Queue and outward walking are independent of repairs. At most four customer
 // entities per room total, including those still on their exit path.
 export class VisitorFlow{
-  constructor({rooms=ROOM_LAYOUT,random=Math.random,onEvent=()=>{},nextItem=createItemBag(random),arrivalSpeed=1,respawnScale=1,arrivalInterval=VISITOR.arrivalInterval,patienceSeconds=PATIENCE_SECONDS}={}){
+  constructor({rooms=ROOM_LAYOUT,random=Math.random,onEvent=()=>{},nextItem=createItemBag(random),arrivalSpeed=1,respawnScale=1,arrivalInterval=VISITOR.arrivalInterval,patienceSeconds=PATIENCE_SECONDS,specialChance=SPECIAL_CHANCE}={}){
     this.patienceSeconds=Number.isFinite(patienceSeconds)?Math.max(PATIENCE_SECONDS,Math.min(14,patienceSeconds)):PATIENCE_SECONDS;this.rooms=rooms;this.random=random;this.arrivalSpeed=arrivalSpeed;this.arrivalInterval=Math.max(.55,arrivalInterval*respawnScale);
+    this.specialChance=Number.isFinite(specialChance)?Math.max(SPECIAL_CHANCE,Math.min(.16,specialChance)):SPECIAL_CHANCE;
     this.nextItem=nextItem;this.onEvent=onEvent;this.nextId=1;this.accumulator=0;this.time=0;this.arrivalClock=this.arrivalInterval;this.cursor=0;
     this.slots=new Map(rooms.map(room=>[room.id,{room,visitor:null,queue:[],exiting:[]}]));
   }
@@ -67,7 +68,7 @@ export class VisitorFlow{
   emit(kind,v){this.onEvent({kind,visitorId:v.id,roomId:v.room.id,item:v.item,visitorKind:v.kind,special:v.special?.id??null,abandoned:!!v.abandoned});}
   makeVisitor(slot,position,state,phase,allowSpecial=false){
     const room=slot.room,ordinaryKind=this.random()<.5?'guard':'resident',item=this.nextItem({roomId:room.id,phase});
-    const special=allowSpecial&&!this.visitors.some(v=>v.special)&&this.random()<SPECIAL_CHANCE?SPECIAL_VISITORS[Math.min(3,Math.floor(this.random()*4))]:null;
+    const special=allowSpecial&&!this.visitors.some(v=>v.special)&&this.random()<this.specialChance?SPECIAL_VISITORS[Math.min(3,Math.floor(this.random()*4))]:null;
     const kind=special?.kind??ordinaryKind;
     return {id:this.nextId++,room,kind,item,special,commission:special?commissionFor(item.id):null,variant:Math.floor(this.random()*3),line:INCOMING_LINES[Math.floor(this.random()*INCOMING_LINES.length)],
       ...position,path:[],waypoint:0,facing:room.portal.x<0?'right':'left',walkDistance:0,speed:VISITOR.queueSpeed*this.arrivalSpeed,state,age:0,patience:this.patienceSeconds,abandoned:false};

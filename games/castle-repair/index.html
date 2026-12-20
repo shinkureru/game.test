@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>王城修補匠 · Castle Repair Rush</title>
-<link rel="stylesheet" href="style.css?v=0.17.6">
+<link rel="stylesheet" href="style.css?v=0.18.1">
 </head>
 <body>
 <main id="surface" aria-label="王城修補匠 維修玩法試玩">
   <canvas id="world" width="204" height="430" aria-label="俯視城堡三間維修室及工具區。將工具滑向待修中的房間。"></canvas>
   <header class="stage">
     <canvas id="portrait" width="44" height="44" aria-hidden="true"></canvas>
-    <div class="stage-copy"><div class="stage-kicker"><span id="stageEventKicker">王城修補匠</span><span class="cycle" id="cycleValue">輪 1 · 1/5</span></div><h1 id="stageName">王城晨間整備</h1><div class="stage-index" aria-label="第一關，共五關"><i class="current"></i><i></i><i></i><i></i><i></i></div></div>
+    <div class="stage-copy"><div class="stage-kicker"><span id="stageEventKicker">王城修補匠</span><span class="cycle" id="cycleValue">輪 1 · 1/5</span></div><h1 id="stageName">王城晨間整備</h1><small id="stageEventRule" hidden></small><div class="stage-index" aria-label="第一關，共五關"><i class="current"></i><i></i><i></i><i></i><i></i></div></div>
     <div class="clock"><span>關卡時間</span><strong id="clockValue">00:30</strong><em id="timeBonus" hidden>+2s</em></div>
     <div class="timebar"><i id="timeFill"></i></div>
   </header>
@@ -31,7 +31,7 @@
   <div class="tray-label">工具投擲區 <small><b id="toolCount">4</b>/6</small><span>輕觸即滑 · 500ms 超時取消</span></div>
   <div id="eventEntrance" role="status" hidden></div>
   <div id="visitorBubbles" aria-hidden="true"></div>
-  <footer><span>維修試玩 · 維修進度 3 格 · 完工 +2s</span><span>v0.17.6</span></footer>
+  <footer><span>維修試玩 · 維修進度 3 格 · 完工 +2s</span><span>v0.18.1</span></footer>
   <p class="status" id="status" aria-live="polite">看準物品，滑出對應工具</p>
   <div id="blessingHud" hidden><strong>✦ 祝福 <b id="blessingCount">0/8</b></strong><small id="blessingPaths"></small></div>
   <div class="audio-controls" aria-label="聲音設定"><button type="button" id="musicToggle" aria-pressed="true">音樂 開</button><button type="button" id="effectsToggle" aria-pressed="true">音效 開</button></div>
@@ -96,6 +96,6 @@
     </div>
   </section>
 </main>
-<script type="module" src="main.js?v=0.17.6"></script>
+<script type="module" src="main.js?v=0.18.1"></script>
 </body>
 </html>

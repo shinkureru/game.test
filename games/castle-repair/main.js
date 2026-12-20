@@ -1,8 +1,8 @@
-import {showEventEntrance,clearEventEntrance} from './event-entrance.js?v=0.17.3';
+import {showEventEntrance,clearEventEntrance} from './event-entrance.js?v=0.18.1';
 import {stageEventLabel,stageEventKicker,achievementSummary} from './event-presentation.js?v=0.16.3';
 import {WORKSHOP_KEY,WorkshopStore} from './workshop-store.js?v=0.16.2';
 import {WorkshopRun} from './workshop-run.js?v=0.15.2';
-import {createWorkshopUI,workshopMessage} from './workshop-ui.js?v=0.17.6';
+import {createWorkshopUI,workshopMessage} from './workshop-ui.js?v=0.18.0';
 import {drawWorkshopBanner} from './workshop-art.js?v=0.15.3';
 import {SPECIAL_TOOLS,ROYAL_SEAL_SCORE} from './special-tools.js?v=0.14.6';
 import {ROOM_LAYOUT,fitScale} from './layout.js?v=0.10.2';
@@ -10,7 +10,7 @@ import {createExterior} from './exterior.js?v=0.12.6';
 import {makeBackdrop,torch,rect,drawTool} from './art.js?v=0.11.5';
 import {createLighting,TORCHES,renderAtmosphere} from './lighting.js?v=0.11.5';
 import {PHYSICS} from './tool-physics.js?v=0.14.4';
-import {createRepairLoop} from './repair-loop.js?v=0.14.6';
+import {createRepairLoop} from './repair-loop.js?v=0.18.0';
 import {bindSwipe} from './tool-input.js?v=0.12.2';
 import {activeImpacts} from './impact-render.js?v=0.12.7';
 import {renderTools} from './tool-render.js?v=0.14.7';
@@ -151,7 +151,7 @@ function prepareStage(){
   clearEventEntrance(document.querySelector('#eventEntrance'));input?.dispose();loop?.close();input=null;closeFallback=false;elapsed=0;last=0;aim=null;effects=[];statusUntil=0;repairFx=new RepairEffects();
   const difficulty=stage.difficulty;
   const token=++stageToken;comboUI.clearTransient();
-  loop=createRepairLoop({difficulty,specialTools:true,blessings:blessings.effects,onFever:event=>{if(event.kind==='start'){audio.play('fever');say('FEVER！ 基礎分數 ×2',1.5);}},onVisitor:event=>{audio.visitor(event);if(event.kind==='abandoned')say('客人等不及了…',1.1);},
+  loop=createRepairLoop({difficulty,stageOrdinal:token,specialTools:true,blessings:blessings.effects,onFever:event=>{if(event.kind==='start'){audio.play('fever');say('FEVER！ 基礎分數 ×2',1.5);}},onVisitor:event=>{audio.visitor(event);if(event.kind==='abandoned')say('客人等不及了…',1.1);},
     onExchange:event=>{effects.push({...event,time:elapsed});if(!aim)say('補給調度 · '+TOOL_NAMES[event.type],1.1);audio.play('pickup');},
     onRepair:event=>{
     if(token!==stageToken||stage.state!==STAGE_STATE.running)return;
@@ -167,7 +167,7 @@ function prepareStage(){
   }});
   ({visitors,repairs,physics}=loop);
   for(const label of orderLabels.values())delete label.dataset.visitor;
-  updateStats();toolCount.textContent=String(physics.bodies.length);say(IDLE);stageUI.reset();stageUI.update(0);document.querySelector('#stageEventKicker').textContent=stageEventKicker(token);render(0);
+  updateStats();toolCount.textContent=String(physics.bodies.length);say(IDLE);stageUI.reset();stageUI.update(0);document.querySelector('#stageEventKicker').textContent=stageEventKicker(token);const ruleLabel=document.querySelector('#stageEventRule');ruleLabel.textContent=loop.eventRule.label;ruleLabel.dataset.event=loop.eventRule.id??'';ruleLabel.hidden=!loop.eventRule.id;render(0);
 }
 function enableInput(){
   if(input)return;
