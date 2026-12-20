@@ -8,6 +8,16 @@ export const PHYSICS=Object.freeze({maxTools:6,spawnInterval:.8,step:1/120,maxFr
   damping:7.5,restitution:.18,wallRestitution:.14});
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
+// Approximate visible sprite silhouettes in local rotated coordinates.
+const PICK_SHAPES={hammer:[[-10,-8,10,1],[-3,-3,3,11]],needle:[[-8,-9,7,9],[-1,-10,8,11]],awl:[[-10,3,-1,10],[1,3,11,10],[-8,-10,8,4]],mallet:[[-11,-6,5,5],[2,-8,11,8]]};
+export function pickupDistance(b,x,y){
+  const a=b.angle||0,dx=x-b.x,dy=y-b.y,u=dx*Math.cos(a)+dy*Math.sin(a),v=-dx*Math.sin(a)+dy*Math.cos(a);
+  const shapes=PICK_SHAPES[b.type];
+  if(!shapes)return Math.max(0,Math.hypot(dx,dy)-PHYSICS.radius);
+  let d=Infinity;
+  for(const [l,t,r,z] of shapes)d=Math.min(d,Math.hypot(Math.max(l-u,0,u-r),Math.max(t-v,0,v-z)));
+  return d;
+}
 export function trayBounds(radius=PHYSICS.radius){return {left:TRAY.x+4+radius,right:TRAY.x+TRAY.w-4-radius,top:TRAY.y+22+radius,bottom:TRAY.y+TRAY.h-4-radius};}
 
 export function segmentRect(x0,y0,x1,y1,rect,padding=0){
@@ -85,7 +95,7 @@ export class ToolPhysics{
   }
   holdAt(x,y){
     if(this.held)return null;let best=null,d=Infinity;
-    for(const b of this.bodies){if(b.state!=='tray')continue;const dist=Math.hypot(b.x-x,b.y-y);if(dist<=PHYSICS.pickRadius&&dist<d){best=b;d=dist;}}
+    for(let i=this.bodies.length-1;i>=0;i--){const b=this.bodies[i];if(b.state!=='tray')continue;const dist=pickupDistance(b,x,y);if(dist<=5&&dist<d){best=b;d=dist;if(d===0)break;}}
     if(!best)return null;best.state='held';best.vx=best.vy=best.spin=0;this.held=best;return best;
   }
   release(dx,dy,speed){
