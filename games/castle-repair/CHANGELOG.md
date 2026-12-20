@@ -67,3 +67,6 @@
 - v0.16.4: regression coverage for v1 migration, true swipes, concurrent achievement settlement and max result footprint; local 128/128.
 
 - v0.16.5: recorded exact successful CI and inspected screenshots; corrected footer and parent iframe version; handoff map cleaned. No behavioral changes.
+
+## v0.17.0–6
+- Read-only journal, original pixel icons, stage event entrance. v0.17.6 splits pages, labels matching tools, fixes stale status and verifies actual stage 3 transition. No gameplay/persistence changes.

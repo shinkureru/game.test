@@ -49,3 +49,7 @@ Draft PR #21: read-only journal catalog, fifth workshop tab, eight original pixe
 
 ## v0.17.4
 Event entrance uses isolated DOM presenter, pointer-transparent CSS animation and reduced-motion fallback; cleared on preparation/results. Added lifecycle test. CI pending; no gameplay or storage changes.
+
+## v0.17.6 journal acceptance
+- Exact v0.17.5 head 11d5f9338b8c4926f0601cb9f4a0d352fcad36d6 remote regression 50558472461 and browser 50558472468 succeeded; local 130/130.
+- Split eight journal entries into two four-entry pages, show canonical tool names, clear stale purchase confirmation, fix version label/cache. Browser regression now checks both page/card bounds at 320×568 and landscape, read-only bytes, back action, and true stage 3 transition rather than injecting an entrance. New CI pending. No storage, clock, gameplay or audio changes.

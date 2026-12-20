@@ -1,4 +1,4 @@
-import {renderJournal} from './journal-render.js?v=0.17.2';
+import {renderJournal} from './journal-render.js?v=0.17.6';
 import {renderCollection} from './achievement-render.js?v=0.16.3';
 import {WORKSHOP_TRACKS,WORKSHOP_ITEMS} from './workshop-catalog.js?v=0.15.1';
 import {drawWorkshopBanner} from './workshop-art.js?v=0.15.3';
@@ -10,7 +10,7 @@ export function createWorkshopUI(root,store,{canInteract=()=>true,onClose=()=>{}
  let active=false,busy=false,track=WORKSHOP_TRACKS[0].id,confirmation=null,read=store.read();
  const collection='achievements',journal='journal';
  const readOnly=()=>track===collection||track===journal;
- const buttons=[...WORKSHOP_TRACKS,{id:collection,name:'成就'},{id:journal,name:'圖鑑'}].map(t=>{const b=document.createElement('button');b.type='button';b.textContent=t.name;b.dataset.track=t.id;b.addEventListener('click',()=>{if(!allowed())return;track=t.id;confirmation=null;render();});tabs.append(b);return b;});
+ const buttons=[...WORKSHOP_TRACKS,{id:collection,name:'成就'},{id:journal,name:'圖鑑'}].map(t=>{const b=document.createElement('button');b.type='button';b.textContent=t.name;b.dataset.track=t.id;b.addEventListener('click',()=>{if(!allowed())return;track=t.id;confirmation=null;showMessage();render();});tabs.append(b);return b;});
  const allowed=()=>active&&!busy&&canInteract();
  const mutable=()=>allowed()&&read.status==='ok'&&store.writable;
  const purchasing=()=>mutable()&&read.snapshot.activeRunId===null;
@@ -29,7 +29,7 @@ export function createWorkshopUI(root,store,{canInteract=()=>true,onClose=()=>{}
   defaultButton.hidden=readOnly();
   defaultButton.disabled=readOnly()||!purchasing()||s?.equippedByTrack[track]===null;list.replaceChildren();
   if(track===collection){renderCollection(list,s);return;}
-  if(track===journal){renderJournal(list);return;}
+  if(track===journal){renderJournal(list,{canInteract:allowed});return;}
   for(const item of WORKSHOP_ITEMS.filter(i=>i.track===track)){
    const owned=s?.unlockIds.includes(item.id)??false,equipped=s?.equippedByTrack[track]===item.id,requires=item.requires&&!s?.unlockIds.includes(item.requires);
    const row=document.createElement('article');row.className='workshop-item';row.dataset.equipped=String(equipped);

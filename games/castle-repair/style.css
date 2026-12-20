@@ -230,3 +230,15 @@
 #eventEntrance strong,#eventEntrance small{display:block}#eventEntrance strong{font-size:16px}#eventEntrance small{font-size:11px;margin-top:3px;color:#d1d9d5}
 #eventEntrance[hidden]{display:none}@keyframes eventEntrance{0%{opacity:0;transform:translateY(-8px)}12%,78%{opacity:1;transform:translateY(0)}100%{opacity:0;visibility:hidden}}
 @media(prefers-reduced-motion:reduce){#eventEntrance{animation:eventEntranceStill 2.4s both}@keyframes eventEntranceStill{0%,99%{opacity:1}100%{opacity:0;visibility:hidden}}}
+
+/* Two compact journal pages: never require scrolling the gesture surface. */
+.journal-nav{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.stage-card .journal-nav button{min-height:44px;padding:5px;font:700 12px system-ui,sans-serif;background:#1c2c31;border:1px solid #716f57;color:#d9d0b8}
+.stage-card .journal-nav button[aria-pressed=true]{background:#443a27;border-color:#e0bb77;color:#ffdc9c}
+.journal-list{display:grid;gap:5px}.journal-entry .journal-tool{color:#f3ca86;font-size:11px}
+.stage-card[data-mode=workshop] .modal-kicker{margin:0 0 6px}
+.stage-card[data-mode=workshop] h2{margin:0 0 5px}
+.stage-card[data-mode=workshop] p#modalDescription{margin:0 0 8px;font-size:12px}
+.stage-card[data-mode=workshop] .workshop-wallet{margin:7px 0;padding:6px 10px}
+.stage-card[data-mode=workshop] #workshopStatus{min-height:16px}
+.stage-card[data-mode=workshop] .workshop-actions:has(button[hidden]+button[hidden]){display:none}
