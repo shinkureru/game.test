@@ -54,7 +54,7 @@ export class CastleAudio {
     if(this.unlocked&&this.visible&&this.results&&this.resultReady&&this.music){if(this.resultMusic.paused&&!this.resultMusic.ended)start(this.resultMusic);}
     else safe(()=>this.resultMusic.pause());
   }
-  resetDuck(){this.duckUntil=0;this.bgm.volume=BGM_VOLUME;}
+  resetDuck(){this.duckUntil=0;if(this.bgm.volume!==BGM_VOLUME)this.bgm.volume=BGM_VOLUME;}
   setState(visible,running,results=false){
     this.visible=!!visible;this.running=!!running;this.results=!!results;
     if(!visible){
@@ -109,7 +109,7 @@ export class CastleAudio {
     if(!el)return false;
     this.last.set(cue,now);safe(()=>{el.currentTime=0;el.playbackRate=SFX[cue][1]*Math.max(.75,Math.min(cue==='tick'?1.85:1.3,rateScale));});onSelected?.(el);start(el);
     if(this.running&&!this.results&&DUCK_MS[cue]){
-      this.duckUntil=Math.max(this.duckUntil,now+DUCK_MS[cue]);this.bgm.volume=DUCK_VOLUME;
+      this.duckUntil=Math.max(this.duckUntil,now+DUCK_MS[cue]);if(this.bgm.volume!==DUCK_VOLUME)this.bgm.volume=DUCK_VOLUME;
     }
     return true;
   }
@@ -129,7 +129,7 @@ export class CastleAudio {
     if(event.kind==='collected'&&!event.abandoned)this.play('pickup');
   }
   urgency(remaining,clockRate=1){
-    if(this.duckUntil){const left=this.duckUntil-this.now();this.bgm.volume=DUCK_VOLUME+(BGM_VOLUME-DUCK_VOLUME)*Math.max(0,Math.min(1,1-left/300));if(left<=0)this.resetDuck();}
+    if(this.duckUntil){const left=this.duckUntil-this.now();if(left<=0)this.resetDuck();else {const target=DUCK_VOLUME+(BGM_VOLUME-DUCK_VOLUME)*Math.max(0,Math.min(1,1-left/300));if(Math.abs(this.bgm.volume-target)>=.01)this.bgm.volume=target;}}
     const seconds=Math.ceil(remaining);
     if(this.running&&!this.results&&seconds>=1&&seconds<=5&&!this.clock.has(seconds)){this.clock.add(seconds);this.play('tick',clockRate>1?Math.min(1.85,clockRate*1.06):1);}
   }
