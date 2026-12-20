@@ -29,3 +29,5 @@ Run from root: node --test games/castle-repair/tests/NAME.test.mjs. Full: node -
 - workshop-reward.js — bounded post-20 diminishing return, independent of score; workshop-store retains exactly existing ownership/schema/locks.
 
 | Render cadence and diagnostics | render-budget.js, main.js | render-budget |
+
+| Shared SFX backend | buffer-audio.js, audio-system.js | audio, buffer-audio |

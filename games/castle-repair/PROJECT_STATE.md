@@ -98,3 +98,6 @@ Physical iPhone 13 Pro feedback C: still severe lag. Three session-only quality 
 
 ## v0.20.5 simulation budget diagnostic
 Physical Safari screenshot: 2 FPS, 133ms simulation phase, 2ms mean CPU draw. Keep 120Hz fixed collision steps and six iterations. Stop catch-up after a completed step if CPU simulation exceeds 6ms; discard unprocessed active time (clock and simulation remain in lockstep, slow devices may take longer in wall time). Cannot interrupt a single synchronous step. Profile fever, NPC, collision including callbacks, supply, audio urgency, frame gap, steps and budget cuts. No claim of root cause or physical FPS improvement. Standalone page can be compared with launcher. CI pending.
+
+## v0.20.6 audio backend candidate
+Physical iPhone Safari A/B both 60 FPS with music/effects off, versus 2–3 enabled. Shared AudioContext for short cues, lazy decoded buffer cache, max eight pending/active voices, cancellation generation, async playback, existing native music and result tracks retained. Existing assets/preferences unchanged. Native fallback on unsupported context; selected decode failure retries approved fallback on subsequent cue. Browser tests may need adaptation to observe Web Audio rather than native short media. Physical audio-on FPS and OGG compatibility unverified. CI pending.
