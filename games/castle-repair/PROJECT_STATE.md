@@ -53,3 +53,9 @@ Event entrance uses isolated DOM presenter, pointer-transparent CSS animation an
 ## v0.17.6 journal acceptance
 - Exact v0.17.5 head 11d5f9338b8c4926f0601cb9f4a0d352fcad36d6 remote regression 50558472461 and browser 50558472468 succeeded; local 130/130.
 - Split eight journal entries into two four-entry pages, show canonical tool names, clear stale purchase confirmation, fix version label/cache. Browser regression now checks both page/card bounds at 320×568 and landscape, read-only bytes, back action, and true stage 3 transition rather than injecting an entrance. New CI pending. No storage, clock, gameplay or audio changes.
+
+## v0.18.0 candidate
+- Stacked branch feature/castle-repair-0.18-event-rules on PR #21 v0.17.6 final head 513b049bf6a511b854906c57dfc5c6595be23b28; parent latest browser CI pending at branch creation, regression 50559025880 success. Changes confined to game 02, parent iframe cache string only.
+- Four rotating immutable rule modifiers now affect true repair-loop gameplay. Fixed special chance cap, refill and arrival floors; no change to clock, score formulas, storage schema, currency, existing audio or item identities. Persistent HUD label and matching journal explanations. See EVENTS.md.
+- 14/14 targeted tests: four rule-contract tests, actual eligible visitor probability, 60 ordinals with max difficulty/blessings/FEVER, 24 full special-tool stages with all events (3,453 actual repairs, 27 royal completions, 10 paid seals, zero simulated errors, max 598s). All terminate under stress, but perfect-play length is a human tuning concern.
+- Next: actual browser event transition, journal bounds/screenshots, physical touch/audio and human tuning. No merge/deploy pending gates. Instant suitable for presentation/content only after core CI green.

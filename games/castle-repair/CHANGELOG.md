@@ -70,3 +70,6 @@
 
 ## v0.17.0–6
 - Read-only journal, original pixel icons, stage event entrance. v0.17.6 splits pages, labels matching tools, fixes stale status and verifies actual stage 3 transition. No gameplay/persistence changes.
+
+## v0.18.0
+- Four rotating gameplay events, capped special arrival probability, faster scheduled supply, faster movement, more frequent arrivals. Added persistent status and consistent descriptions without modifying scores, currencies, storage or time awards. All event/maximum blessing stress scenario uses real projectiles.

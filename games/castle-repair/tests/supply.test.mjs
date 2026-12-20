@@ -169,12 +169,12 @@ test('24 live-flight boosted stages including all-effects upper envelope termina
 import {SPECIAL_TOOL_LIMIT} from '../special-tools.js';
 import {ComboTracker} from '../combo-system.js';
 import {scoreStage} from '../score-system.js';
-test('24 special-tool stages with maximum blessings, real flights and sealed score invariants',t=>{
+test('24 special-tool stages with all rotating event rules, maximum blessings, real flights and sealed score invariants',t=>{
  const random=seeded(4420),stage=new StageSession(),combo=new ComboTracker();
  let maximum=0,issued=0,precision=0,royals=0,seals=0,supply=0,done=0,errors=0;
  for(let index=0;index<24;index++){
   stage.start();combo.beginStage(index+1);
-  const l=createRepairLoop({random,difficulty:stage.difficulty,blessings:EFFECT_LIMITS,specialTools:true,onRepair:e=>{
+  const l=createRepairLoop({random,difficulty:stage.difficulty,stageOrdinal:index+1,blessings:EFFECT_LIMITS,specialTools:true,onRepair:e=>{
    combo.record(index+1,e);if(e.outcome===OUTCOME.complete)assert(stage.award(e.visitorId));
   }});
   let n=0;
@@ -183,7 +183,7 @@ test('24 special-tool stages with maximum blessings, real flights and sealed sco
    if(stage.state===STAGE_STATE.running&&n%40===0)smartThrow(l);
    assert(l.physics.spawnInterval>=.70);assert(l.physics.bodies.length<=6);assert(l.visitors.visitors.length<=12);
    assert([...l.physics.bodies,...l.physics.flights].filter(b=>b.effect).length<=1);
-   assert(l.specialDirector.issued<=SPECIAL_TOOL_LIMIT);
+   assert(l.specialDirector.issued<=SPECIAL_TOOL_LIMIT);assert(l.visitors.visitors.filter(v=>v.special).length<=1);assert(l.visitors.arrivalInterval>=.55);
    if(n%12===0){const inside=new Set();for(const v of l.visitors.visitors){const room=roomAt(v.x,v.y);if(room){assert.equal(room.id,v.room.id);assert(!inside.has(room.id));inside.add(room.id);}}}
   }
   assert.equal(stage.state,STAGE_STATE.results);l.close();const stats=l.repairs.stats,score=scoreStage(stage.lastResult,combo.endStage(index+1));assert(score);

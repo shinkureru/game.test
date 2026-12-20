@@ -55,6 +55,8 @@ async function scenario(mobile){
  assert.equal(await find('#surface').getAttribute('data-running'),'true');
  await find('#eventEntrance').waitFor({state:'visible'});
  assert.equal(await find('#eventEntrance strong').textContent(),'王城巡禮');
+ assert.equal(await find('#stageEventRule').textContent(),'特殊客人 16%');
+ assert.match(await find('#eventEntrance small').textContent(),/8% → 16%/);
  assert.equal(await find('#eventEntrance').evaluate(n=>getComputedStyle(n).pointerEvents),'none');
  await page.screenshot({path:'/tmp/castle-journal-event-'+(mobile?'mobile':'desktop')+'.png'});
  await find('#eventEntrance').waitFor({state:'hidden',timeout:5000});

@@ -20,3 +20,7 @@
 - v0.14.6: reserved royal seal & mark-on-correct-hit, improves natural completion; review PR #18 CI and human tuning. Next stage v0.15.0 contract/catalog preparation; storage migration remains a High core task.
 
 - v0.15.0–3: contract, catalog, exclusive versioned ledger, reward settlement and workshop appearance integrated. v0.15.4: full Node and Chromium emulated touch regression, artifact inspection, documented limitations. v0.16 next: events/achievements (separate contract, no new persisted effects until reviewed). Inherited release gates unchanged.
+
+## v0.18 gameplay events
+- 0.18.0 stage-token-derived four bounded rules, shared HUD/journal rule descriptions, sealed composition and cross-system stress tests.
+- 0.18.1 acceptance/presentation tuning: actual third stage, both journal pages, mobile bounds, full regression and visual evidence. No production merge before all inherited audio, hardware and human tuning gates.

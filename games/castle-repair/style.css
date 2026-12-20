@@ -242,3 +242,6 @@
 .stage-card[data-mode=workshop] .workshop-wallet{margin:7px 0;padding:6px 10px}
 .stage-card[data-mode=workshop] #workshopStatus{min-height:16px}
 .stage-card[data-mode=workshop] .workshop-actions:has(button[hidden]+button[hidden]){display:none}
+
+#stageEventRule{display:block;font:700 11px/1.2 system-ui,sans-serif;color:#eacc8c;margin:-3px 0 5px}
+#stageEventRule[hidden]{display:none}

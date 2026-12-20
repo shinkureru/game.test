@@ -1,5 +1,6 @@
 import {drawJournalIcon} from './journal-art.js?v=0.17.2';
 import {journalEntries} from './journal-catalog.js?v=0.17.0';
+import {eventRuleForId} from './stage-event-rules.js?v=0.18.0';
 import {TOOL_NAMES} from './items.js';
 export function renderJournal(list,{canInteract=()=>true}={}){
  const doc=list.ownerDocument,nav=doc.createElement('div'),entries=doc.createElement('div');
@@ -17,6 +18,7 @@ export function renderJournal(list,{canInteract=()=>true}={}){
    const icon=doc.createElement('canvas');icon.width=24;icon.height=24;icon.setAttribute('aria-hidden','true');drawJournalIcon(icon,entry.id);
    const copy=doc.createElement('div');title.textContent=entry.title;story.textContent=entry.story;copy.append(title,story);
    if(entry.tool){const tool=doc.createElement('small');tool.className='journal-tool';tool.textContent='對應工具：'+TOOL_NAMES[entry.tool];copy.append(tool);}
+   if(entry.category==='event'){const detail=doc.createElement('small');detail.className='journal-tool';detail.textContent=eventRuleForId(entry.id).description;copy.append(detail);}
    row.append(icon,copy);entries.append(row);
   }
  }

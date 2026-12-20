@@ -14,7 +14,7 @@ try{
    await page.locator('[data-journal-category="'+category+'"]').click();
    assert.equal(await page.locator('.journal-entry').count(),4);
    assert.equal(await page.locator('.journal-entry canvas').count(),4);
-   assert.equal(await page.locator('.journal-tool').count(),category==='commission'?4:0);
+   assert.equal(await page.locator('.journal-tool').count(),4);
    ids.push(...await page.locator('.journal-entry').evaluateAll(nodes=>nodes.map(n=>n.dataset.journal)));
    assert.equal(await page.locator('#workshopDefault').isVisible(),false);
    const surf=await page.locator('#surface').boundingBox();
