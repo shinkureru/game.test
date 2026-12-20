@@ -11,7 +11,7 @@ import {createExterior} from './exterior.js?v=0.12.6';
 import {makeBackdrop,torch,rect,drawTool} from './art.js?v=0.11.5';
 import {createLighting,TORCHES,renderAtmosphere} from './lighting.js?v=0.20.4';
 import {PHYSICS} from './tool-physics.js?v=0.14.4';
-import {createRepairLoop} from './repair-loop.js?v=0.18.0';
+import {createRepairLoop} from './repair-loop.js?v=0.20.5';
 import {bindSwipe} from './tool-input.js?v=0.12.2';
 import {activeImpacts} from './impact-render.js?v=0.12.7';
 import {renderTools} from './tool-render.js?v=0.14.7';
@@ -42,6 +42,7 @@ const budget=createRenderBudget();
 const perf=document.querySelector('#perfReadout');
 const qualityButton=document.querySelector('#qualityToggle'),qualityModes=['high','balanced','fast'],qualityNames=['高畫質','平衡','極速'];let qualityIndex=1;
 const timings={physics:0,world:0,visitors:0,light:0,tools:0,ui:0};
+const sub={fever:0,npc:0,collision:0,supply:0};let steps=0,cut=0,gap=0,audioMs=0;const STEP_BUDGET_MS=6;
 function setQuality(){surface.dataset.quality=qualityModes[qualityIndex];qualityButton.textContent=qualityNames[qualityIndex];}
 qualityButton.addEventListener('click',()=>{qualityIndex=(qualityIndex+1)%3;setQuality();if(loop)render(elapsed);});setQuality();
 document.querySelector('#perfToggle').addEventListener('click',()=>{perf.hidden=!perf.hidden;document.querySelector('#perfToggle').setAttribute('aria-pressed',String(!perf.hidden));});
@@ -260,23 +261,25 @@ function finishStage(){
 }
 function tick(now){
   frame=0;if(!tabActive||document.hidden||stage.state!==STAGE_STATE.running)return;
-  let dt=last?Math.min((now-last)/1000,PHYSICS.maxFrame):0;last=now;
+  gap=last?now-last:0;let dt=Math.min(gap/1000,PHYSICS.maxFrame);last=now;
+  steps=0;for(const k of Object.keys(sub))sub[k]=0;
   // Advance both systems and the clock in lockstep. Only time inside the
   // deadline can produce a repair bonus; a last-moment completion extends it.
   const physicsStart=performance.now();
   while(dt>1e-9&&stage.state===STAGE_STATE.running){
     const step=stage.slice(Math.min(dt,PHYSICS.step));if(step<=0)break;
-    elapsed+=step;comboTime+=step;loop.advance(step);dt-=step;
+    elapsed+=step;comboTime+=step;loop.advance(step,perf.hidden?null:sub);dt-=step;steps++;
     if(stage.advance(step,repairs.stats)){finishStage();break;}
+    if(dt>1e-9&&performance.now()-physicsStart>=STEP_BUDGET_MS){cut++;break;}
   }
   timings.physics=performance.now()-physicsStart;
   effects=activeImpacts(effects,elapsed);repairFx.advance(elapsed);
   if(statusUntil&&elapsed>=statusUntil&&!aim)say(IDLE);
-  audio.urgency(stage.remaining,stage.clockRate);
+  const audioStart=performance.now();audio.urgency(stage.remaining,stage.clockRate);audioMs=performance.now()-audioStart;
   const count=String(physics.bodies.length);if(toolCount.textContent!==count)toolCount.textContent=count;
   if(budget.due(now)||stage.state!==STAGE_STATE.running){
     const began=performance.now();stageUI.update(elapsed);render(elapsed);surface.dataset.frames=String((Number(surface.dataset.frames)||0)+1);
-    const stats=budget.sample(now,performance.now()-began);if(stats&&!perf.hidden)perf.textContent=Math.round(stats.fps)+' FPS · '+stats.mean.toFixed(1)+' ms 繪製 · '+(stats.low?'節能':'標準')+' | '+Object.entries(timings).map(([k,v])=>k+':'+v.toFixed(1)).join(' ');
+    const stats=budget.sample(now,performance.now()-began);if(stats&&!perf.hidden)perf.textContent=Math.round(stats.fps)+' FPS · '+stats.mean.toFixed(1)+' ms 繪製 · '+(stats.low?'節能':'標準')+' | '+Object.entries(timings).map(([k,v])=>k+':'+v.toFixed(1)).join(' ')+' | '+Object.entries(sub).map(([k,v])=>k+':'+v.toFixed(1)).join(' ')+' audio:'+audioMs.toFixed(1)+' steps:'+steps+' cut:'+cut+' gap:'+gap.toFixed(0);
   }
   if(stage.state===STAGE_STATE.running)frame=requestAnimationFrame(tick);
 }

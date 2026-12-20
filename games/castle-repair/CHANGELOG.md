@@ -101,3 +101,6 @@ User reports severe lag after starting game 02 on iPhone 13 Pro Safari. Cache da
 
 ## v0.20.4 Safari diagnostic candidate
 Physical iPhone 13 Pro feedback C: still severe lag. Three session-only quality modes, default balanced; high retains live screen passes, balanced caches screen glow at 15Hz, fast retains darkness mask but skips glow and ambient particles, disables CSS animations. FPS panel adds last-frame CPU segment timings, not GPU timing. No simulation changes. Sprite cache deferred pending profiling; physical device improvement unverified. CI pending.
+
+## v0.20.5 simulation budget diagnostic
+Physical Safari screenshot: 2 FPS, 133ms simulation phase, 2ms mean CPU draw. Keep 120Hz fixed collision steps and six iterations. Stop catch-up after a completed step if CPU simulation exceeds 6ms; discard unprocessed active time (clock and simulation remain in lockstep, slow devices may take longer in wall time). Cannot interrupt a single synchronous step. Profile fever, NPC, collision including callbacks, supply, audio urgency, frame gap, steps and budget cuts. No claim of root cause or physical FPS improvement. Standalone page can be compared with launcher. CI pending.
