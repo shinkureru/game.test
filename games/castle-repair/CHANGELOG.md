@@ -115,3 +115,6 @@ Physical iPhone Safari A/B both 60 FPS with music/effects off, versus 2–3 enab
 ## v0.21 swipe tolerance
 - Small invisible correction for unique grazing misses; direct hits and wrong-room throws stay unchanged.
 - Remove selection-time correct-room beacons; no reticle or aiming preview.
+
+## v0.21 NEXT foundation
+- Add tested four-tool reservation queue; live supply and vertical preview integration remain pending.

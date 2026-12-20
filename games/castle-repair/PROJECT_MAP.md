@@ -31,3 +31,7 @@ Run from root: node --test games/castle-repair/tests/NAME.test.mjs. Full: node -
 | Render cadence and diagnostics | render-budget.js, main.js | render-budget |
 
 | Shared SFX backend | buffer-audio.js, audio-system.js | audio, buffer-audio |
+
+| Room score ledger | room-score.js, repair-loop.js, score-system.js, stage-system.js | room-score |
+| Hidden swipe assistance | tool-physics.js, tool-render.js | assist, tool-physics |
+| NEXT reservations (isolated) | next-queue.js | next-queue |

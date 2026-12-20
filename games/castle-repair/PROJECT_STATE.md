@@ -113,3 +113,6 @@ Draft PR #31: runtime opts into room multipliers ×1.1 forge / ×1.2 cloth / ×1
 
 ## v0.21 hidden swipe assistance
 Opt-in runtime assist corrects only a unique near miss (≤3° and ≤6 world pixels at a room corner), preserves speed, direct hits and ambiguous misses, and never considers tool correctness. Removed correct-room highlight on selection; held-tool ring remains. Tested with actual emitted hit/miss and existing flight/score cases (17/17). Thresholds provisional pending real touch acceptance; no layout, audio or deployment change.
+
+## v0.21 NEXT foundation
+Isolated four-slot reservation queue with immutable preview, exact scheduled-spawn acknowledgement, explicit priority promotion and stage reset. 3/3 focused tests. Not wired to live adaptive supply or UI; emergency exchange and priority fallback for missing types require integration and paired balance evidence. Do not display speculative tools. No runtime or audio change.
