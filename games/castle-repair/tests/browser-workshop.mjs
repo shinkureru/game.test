@@ -48,7 +48,7 @@ async function scenario(mobile){
  await action(find('#workshopBack'));await find('#stageAction').waitFor({state:'visible'});
  // Observe the real live physics from the browser test only. No debug API in app.
  await frame.evaluate(async()=>{
-  const {ToolPhysics,firstRoomHit}=await import('./tool-physics.js?v=0.14.4');
+  const {ToolPhysics,firstRoomHit}=await import('./tool-physics.js?v=0.21-layout');
   const original=ToolPhysics.prototype.advance;ToolPhysics.prototype.advance=function(dt){window.workshopPhysics=this;return original.call(this,dt);};
   window.workshopTarget=()=>{
    const p=window.workshopPhysics;if(!p||p.flights.length||p.held)return null;

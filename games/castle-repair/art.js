@@ -1,4 +1,4 @@
-import {WIDTH,HEIGHT,ROOM_LAYOUT,TRAY} from './layout.js?v=0.10.2';
+import {WIDTH,HEIGHT,ROOM_LAYOUT,TRAY,trayPolygon} from './layout.js?v=0.21-layout';
 import {TOOL_CUES} from './tool-cues.js?v=0.11.3';
 export function rect(c,x,y,w,h,color){c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));}
 export function poly(c,pts,color){c.fillStyle=color;c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(Math.round(x),Math.round(y)):c.moveTo(Math.round(x),Math.round(y)));c.closePath();c.fill();}
@@ -23,14 +23,29 @@ function arrows(c,x,y,dir){c.save();c.translate(x,y);c.rotate(dir*Math.PI/2);pol
 function doorway(c,r){const x=r.entry.x,y=r.entry.y;stone(c,x-9,y-2,18,20,['#29353d','#4d5350','#696962','#77796d'],8,6);rect(c,x-11,y-2,2,20,'#394650');rect(c,x+9,y-2,2,20,'#394650');rect(c,x-11,y-2,3,2,'#9a9d8b');rect(c,x+8,y-2,3,2,'#9a9d8b');rect(c,x-9,y+15,18,2,'#949187');}
 function drawRoom(c,r){let {x,y,w,h,theme}=r;rect(c,x+3,y+4,w+3,h+4,'#080d16');const floor=theme==='forge'?['#2a3038','#55504a','#665c50','#72685b','#847666']:theme==='cloth'?['#29363b','#465658','#566664','#64736a','#737f72']:['#343337','#615647','#71644f','#7b6d57','#93816a'];stone(c,x,y+15,w,h-15,floor,10,8);wall(c,x,y,w);sideWalls(c,r);rect(c,x+2,y+h-5,w-4,3,'#29343e');rect(c,x+2,y+h-5,w-4,1,'#7b8177');doorway(c,r);
  if(theme==='forge'){
-  poly(c,[[x+65,y+15],[x+76,y+15],[x+54,y+64],[x+38,y+64]],'#9bced222');forge(c,x+11,y+20);window(c,x+65,y+3,12);shelf(c,x+49,y+24,31);barrel(c,x+72,y+43);
-  bench(c,x+10,y+65,32,13);rect(c,x+14,y+67,24,9,'#55473a');anvil(c,x+43,y+80);bench(c,x+57,y+53,24,8);sword(c,x+58,y+54);crate(c,x+11,y+89);
+  poly(c,[[x+65,y+15],[x+76,y+15],[x+54,y+64],[x+38,y+64]],'#9bced222');
+  forge(c,x+11,y+20);window(c,x+65,y+3,12);shelf(c,x+49,y+24,31);barrel(c,x+72,y+43);
+  bench(c,x+10,y+99,39,13);rect(c,x+14,y+101,31,9,'#55473a');anvil(c,x+52,y+111);
+  bench(c,x+57,y+66,24,8);sword(c,x+58,y+67);crate(c,x+11,y+57);
  }else if(theme==='cloth'){
-  window(c,x+13,y+3,13);poly(c,[[x+14,y+15],[x+25,y+15],[x+49,y+67],[x+31,y+67]],'#9bced222');shelf(c,x+51,y+22,24);fabric(c,x+56,y+24,'#96687b');rug(c,x+49,y+47,24,26,'#8b625a');bench(c,x+9,y+32,25,13);fabric(c,x+11,y+33,'#698b8a');fabric(c,x+19,y+36,'#b58067');
-  bench(c,x+9,y+61,35,14);rect(c,x+14,y+63,25,10,'#514a43');bench(c,x+55,y+69,19,7);fabric(c,x+58,y+69,'#b58c58');barrel(c,x+65,y+35);
+  window(c,x+13,y+3,13);poly(c,[[x+14,y+15],[x+25,y+15],[x+49,y+52],[x+31,y+52]],'#9bced222');
+  shelf(c,x+51,y+21,24);fabric(c,x+56,y+23,'#96687b');rug(c,x+49,y+39,24,24,'#8b625a');
+  bench(c,x+9,y+28,25,12);fabric(c,x+11,y+29,'#698b8a');
+  bench(c,x+9,y+57,35,13);rect(c,x+14,y+59,25,8,'#514a43');barrel(c,x+65,y+34);
  }else{
-  window(c,x+w-19,y+3,12);poly(c,[[x+w-18,y+15],[x+w-7,y+15],[x+48,y+63],[x+36,y+63]],'#9bced222');shelf(c,x+8,y+22,22);bench(c,x+w-26,y+24,20,9);shield(c,x+w-23,y+23);crate(c,x+9,y+40);rug(c,x+32,y+40,24,18,'#726e54');
-  bench(c,x+9,y+h-41,35,12);rect(c,x+14,y+h-39,25,9,'#55473a');bench(c,x+w-23,y+h-47,17,8);barrel(c,x+w-17,y+39);
+  window(c,x+w-19,y+3,12);poly(c,[[x+w-18,y+15],[x+w-7,y+15],[x+35,y+63],[x+23,y+63]],'#9bced222');
+  shelf(c,x+8,y+22,20);bench(c,x+w-25,y+25,19,9);shield(c,x+w-22,y+24);crate(c,x+9,y+40);rug(c,x+26,y+44,22,16,'#726e54');
+  bench(c,x+7,y+75,27,12);rect(c,x+10,y+77,20,9,'#55473a');barrel(c,x+w-17,y+52);
+ }
+ // Rear service exit matches the NPC route without adding another target.
+ if(r.exit){
+  const ex=r.exit.x,ey=r.exit.y;
+  if(r.exit.side==='left'){
+    rect(c,x,ey-7,7,14,'#37434c');rect(c,x,ey-7,7,2,'#89918d');rect(c,x,ey+5,7,2,'#89918d');
+  }else{
+    rect(c,ex-6,y+h-6,12,6,'#37434c');
+    rect(c,ex-6,y+h-6,2,6,'#89918d');rect(c,ex+4,y+h-6,2,6,'#89918d');
+  }
  }
 }
 export function makeBackdrop(){const a=document.createElement('canvas');a.width=WIDTH;a.height=HEIGHT;const c=a.getContext('2d');rect(c,0,0,WIDTH,HEIGHT,'#161e27');stone(c,0,75,WIDTH,340,['#26333f','#333f4c','#3b4854','#404f5c','#485861'],14,10);wall(c,0,77,WIDTH,11);for(let i=0;i<WIDTH;i+=32){rect(c,i,75,17,4,'#66777b');rect(c,i,75,17,1,'#a0a59b');}for(let i=0;i<4;i++){window(c,18+i*53,79,10);}for(const r of ROOM_LAYOUT){
@@ -42,10 +57,18 @@ export function makeBackdrop(){const a=document.createElement('canvas');a.width=
   rect(c,r.entry.x+12,r.y-2,r.x+r.w-r.entry.x-12,1,'#71838a');
  }
  // Cool-lit central corridor, open launch lanes between the three rooms.
- for(let [x,y] of [[2,94],[112,130],[105,230],[199,268],[98,304],[2,292]]){shadow(c,x,y+5,5,8);rect(c,x,y,5,12,'#586671');rect(c,x,y,5,2,'#a1a79e');rect(c,x,y+10,5,2,'#2b3946');}
- for(let x=25;x<105;x+=24)arrows(c,x,267,0);
+ for(let [x,y] of [[2,94],[110,130],[110,230],[172,272],[90,302],[2,276]]){shadow(c,x,y+5,5,8);rect(c,x,y,5,12,'#586671');rect(c,x,y,5,2,'#a1a79e');rect(c,x,y+10,5,2,'#2b3946');}
+ for(let x=25;x<105;x+=24)arrows(c,x,262,0);
  ROOM_LAYOUT.forEach(r=>drawRoom(c,r));
- const {x,y,w,h}=TRAY;rect(c,x-2,y-2,w+4,h+4,'#0b1019');rect(c,x,y,w,h,'#292c31');rect(c,x+3,y+3,w-6,h-6,'#151e29');rect(c,x+5,y+22,w-10,h-26,'#29343d');for(let i=0;i<6;i++)rect(c,x+6,y+25+i*11,w-12,1,'#35464d');rect(c,x,y,w,2,'#b49a6c');rect(c,x,y,2,h,'#7f7561');rect(c,x+w-2,y,2,h,'#817964');rect(c,x,y+h-2,w,2,'#524d43');for(let [xx,yy] of [[x+3,y+3],[x+w-6,y+3],[x+3,y+h-6],[x+w-6,y+h-6]])rect(c,xx,yy,3,3,'#b9a77c');
+ const {x,y,w,h}=TRAY;
+ poly(c,trayPolygon().map(([a,b])=>[a+1,b+2]),'#0b1019');
+ poly(c,trayPolygon(),'#8d795a');poly(c,trayPolygon(2),'#292c31');poly(c,trayPolygon(4),'#151e29');
+ const interior=trayPolygon(4,TRAY.header);
+ poly(c,interior,'#29343d');c.save();c.beginPath();interior.forEach(([a,b],i)=>i?c.lineTo(a,b):c.moveTo(a,b));c.closePath();c.clip();
+ for(let i=0;i<7;i++)rect(c,x+4,y+TRAY.header+4+i*11,w-8,1,'#35464d');c.restore();
+ for(const [xx,yy] of [[x+TRAY.chamfer+3,y+3],[x+w-6,y+3],[x+3,y+h-6],[x+w-6,y+h-6]])rect(c,xx,yy,3,3,'#b9a77c');
+ // right-side opening: the same floor lane the refill enters through.
+ rect(c,x+w-2,y+TRAY.header,2,h-TRAY.header-4,'#35464d');
  rect(c,0,415,204,15,'#111923');rect(c,4,416,196,1,'#45525c');return a;}
 export function drawPortrait(canvas){const c=canvas.getContext('2d');rect(c,0,0,44,44,'#283647');rect(c,0,0,44,19,'#627984');rect(c,2,2,40,12,'#7d9292');rect(c,28,4,7,7,'#d6c9a2');poly(c,[[0,20],[12,12],[21,22],[31,15],[44,24],[44,44],[0,44]],'#354854');rect(c,0,35,44,9,'#26343c');for(let [x,y,w,h] of [[6,17,10,22],[16,23,12,16],[28,12,10,27]]){rect(c,x,y,w,h,'#969185');rect(c,x+2,y+2,w-4,h-2,'#706f6d');for(let i=0;i<w;i+=4)rect(c,x+i,y-3,3,3,'#b1a898');rect(c,x+1,y,1,h,'#c8b8a0');rect(c,x+4,y+6,2,5,'#eac78b');}rect(c,20,30,5,10,'#372f30');poly(c,[[17,23],[30,23],[24,16]],'#4f4140');rect(c,32,5,1,7,'#513f36');rect(c,33,5,7,4,'#b6614c');rect(c,0,40,44,4,'#181f27');}
 // Original pixel sprites: one hammer, round spool, open scissors and toothed saw.

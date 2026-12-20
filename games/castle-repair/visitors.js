@@ -1,4 +1,4 @@
-import {ROOM_LAYOUT} from './layout.js?v=0.10.2';
+import {ROOM_LAYOUT} from './layout.js?v=0.21-layout';
 
 import {createItemBag} from './items.js';
 import {commissionFor} from './royal-catalog.js';
@@ -31,9 +31,8 @@ function move(v,dt){
   return v.waypoint>=v.path.length;
 }
 
-// Queue feet use a separate approach lane. The departure path turns away from
-// the queue, clears the doorway before releasing the room, and stays outside
-// every other room. The cloth exit uses the central service corridor.
+// Each room has an independent front entry and rear service exit. The exit
+// releases the reservation only once the old customer has left its room.
 export function queuePoint(room,index=0){
   const dir=room.portal.x<0?1:-1;
   return point(room.entry.x-dir*(8+VISITOR.queueSpacing*index),room.portal.y+3);
@@ -42,10 +41,13 @@ export function entryRoute(room){
   const head=queuePoint(room);return [head,point(room.entry.x,head.y),point(room.entry.x,room.entry.y+19),room.wait];
 }
 export function departureRoute(room){
+  if(room.exit){
+    const {x,y,tail,route}=room.exit;
+    if(route)return [...route,...tail];
+    return [point(x,room.wait.y),point(x,room.y+room.h-1),point(x,y),...tail];
+  }
   const dir=room.portal.x<0?1:-1,y=room.y-1,x=room.entry.x;
-  const clear=point(x+dir*20,y);
-  const tail=room.id==='cloth'?[point(112,y),point(112,252),point(216,252)]:[point(216,y)];
-  return [point(x,room.entry.y+19),point(x,y),clear,...tail];
+  return [point(x,room.entry.y+19),point(x,y),point(x+dir*20,y),point(216,y)];
 }
 
 // One active order per room (including the customer leaving through the door).
@@ -165,7 +167,7 @@ export class VisitorFlow{
             if(v.age>=VISITOR.collectTime-1e-8){v.state='leaving';v.age=0;v.speed=VISITOR.departureSpeed*this.arrivalSpeed;v.path=departureRoute(v.room);v.waypoint=0;this.emit('collected',v);}break;
           case 'leaving':{
             const done=move(v,dt);
-            // The third waypoint clears the doorway by 20 pixels.
+            // The third waypoint is outside the room; then a new order may enter.
             if(v.waypoint>=3){
               slot.visitor=null;this.emit('released',v);
               if(!done)slot.exiting.push(v);else this.emit('departed',v);

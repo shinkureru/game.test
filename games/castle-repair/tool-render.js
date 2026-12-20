@@ -1,9 +1,9 @@
 import {SPECIAL_TOOLS} from './special-tools.js?v=0.14.6';
-import {drawTool,rect} from './art.js?v=0.11.3';
-import {ROOM_LAYOUT,TRAY} from './layout.js?v=0.10.2';
+import {drawTool,rect} from './art.js?v=0.21-layout';
+import {ROOM_LAYOUT,TRAY,trayPolygon} from './layout.js?v=0.21-layout';
 import {OUTCOME} from './repair-system.js?v=0.14.6';
 import {TOOL_CUES} from './tool-cues.js?v=0.11.3';
-import {drawRoomBeacon,renderImpact,activeImpacts} from './impact-render.js?v=0.12.7';
+import {drawRoomBeacon,renderImpact,activeImpacts} from './impact-render.js?v=0.21-layout';
 function circle(ctx,x,y,r,color,line=1){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.strokeStyle=color;ctx.lineWidth=line;ctx.stroke();}
 // Highlight valid destinations even before the thumb starts moving. This is
 // feedback only: firstRoomHit still decides the actual destination.
@@ -40,7 +40,7 @@ function drawHeld(ctx,aim){
 export function renderTools(ctx,physics,aim,effects,t,reduced,preview=()=>OUTCOME.correct){
   // Selection feedback only; no correct-room beacon or pre-launch aiming cue.
   // Draw arriving objects at the tray's right opening, then the held object on top.
-  ctx.save();ctx.beginPath();ctx.rect(TRAY.x+3,TRAY.y+21,TRAY.w-3,TRAY.h-24);ctx.clip();
+  ctx.save();ctx.beginPath();const clip=trayPolygon(4,TRAY.header);clip.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.clip();
   for(const b of physics.bodies){if(b.state==='held')continue;
     const color=TOOL_CUES[b.type].color,hover=0,angle=b.angle;
     rect(ctx,b.x-8,b.y+10,16,2,'#101821');ctx.globalAlpha=.16;circle(ctx,b.x,b.y+hover,12,color,3);

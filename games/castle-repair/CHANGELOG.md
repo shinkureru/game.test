@@ -118,3 +118,8 @@ Physical iPhone Safari A/B both 60 FPS with music/effects off, versus 2–3 enab
 
 ## v0.21 NEXT foundation
 - Add tested four-tool reservation queue; live supply and vertical preview integration remain pending.
+
+## v0.21 reference geometry
+- Reshape three repair rooms and real chamfered tray; keep six-tool bounds and direct shots to every room.
+- Align room furniture, exits, label positions, larger number-only combo bounce and independent FEVER/stats.
+- Validate new geometry against prior seeded balance, ray coverage, tray and NPC bounds; align real browser fixture module identity.

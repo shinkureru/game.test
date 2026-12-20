@@ -1,16 +1,16 @@
-import {WIDTH,HEIGHT,ROOM_LAYOUT} from './layout.js?v=0.10.2';
+import {WIDTH,HEIGHT,ROOM_LAYOUT} from './layout.js?v=0.21-layout';
 // Room pools and the two actual corridor torches. Cool window fill is
 // deliberately dimmer than the warm firelight. All kernels are cached.
-export const TORCHES=[...ROOM_LAYOUT.map(({light:{x,y}})=>({x,y})),{x:112,y:103},{x:101,y:280}];
+export const TORCHES=[...ROOM_LAYOUT.map(({light:{x,y}})=>({x,y})),{x:112,y:103},{x:94,y:278}];
 export const LIGHT_SOURCES=Object.freeze([
  ...ROOM_LAYOUT.map(r=>({...r.light,phase:r.x*.3,warm:true,stretch:.96})),
  {x:112,y:103,r:49,color:[255,142,48],phase:3,warm:true,stretch:1.18},
- {x:101,y:280,r:53,color:[255,157,55],phase:7,warm:true,stretch:1.18},
+ {x:94,y:278,r:53,color:[255,157,55],phase:7,warm:true,stretch:1.18},
  {x:25,y:94,r:38,phase:1,warm:false,stretch:.82},
  {x:174,y:116,r:39,phase:4,warm:false,stretch:.85},
  {x:178,y:278,r:40,phase:8,warm:false,stretch:.82}
 ]);
-const forgeY=ROOM_LAYOUT[0].y-121;
+const forgeY=ROOM_LAYOUT[0].y-132;
 export const LIGHT_PALETTES=Object.freeze([
  {ambient:[5,9,21],cool:[113,163,204],dark:.84},
  {ambient:[12,12,25],cool:[143,166,205],dark:.86},

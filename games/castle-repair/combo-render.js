@@ -22,9 +22,9 @@ export function drawComboFX(c,t,tier,lastHit,milestone,lastBreak,reduced){
   c.clearRect(0,0,w,h);c.save();c.lineWidth=1;c.beginPath();c.rect(0,0,w,h);c.clip();
   // Dark HUD footing leaves the corridor geometry visible. Only panel edges,
   // not the repair rooms or swipe tray, receive persistent particles.
-  c.globalAlpha=.62;rect(c,0,0,w,h,'#0e1720');c.globalAlpha=1;
+  // Transparent base: the number sits on the chamfer, not in a second HUD box.
   if(tier){
-    c.globalAlpha=.23+pulse*.13;rect(c,1,1,w-2,h-2,theme.core);c.globalAlpha=1;
+    c.globalAlpha=.10+pulse*.10;rect(c,1,1,w-2,h-2,theme.core);c.globalAlpha=1;
     outline(c,0,0,w,h,theme.edge,.55+pulse*.3);
     if(tier>=2)outline(c,2,2,w-4,h-4,theme.spark,.16+pulse*.23);
     if(tier===3)outline(c,4,4,w-8,h-8,theme.edge,.22+pulse*.2);
@@ -115,7 +115,7 @@ export function createComboUI(root,tracker,reduced=()=>false){
   const canvas=root.querySelector('#comboFx'),c=canvas.getContext('2d');
   let hit=null,milestone=null,broken=null,lastFxKey='';
   const ghost=number.cloneNode(false);ghost.removeAttribute('id');ghost.setAttribute('aria-hidden','true');
-  Object.assign(ghost.style,{position:'absolute',left:'0',top:'0',pointerEvents:'none',opacity:'0',transformOrigin:'center',font:'inherit',whiteSpace:'nowrap'});
+  Object.assign(ghost.style,{position:'absolute',left:'0',top:'0',pointerEvents:'none',opacity:'0',transformOrigin:'center',font:'inherit',whiteSpace:'nowrap',zIndex:'-1'});
   number.parentElement.style.position='relative';number.parentElement.insertBefore(ghost,number);
   function onEvent(event,t){
     if(!event)return;
@@ -139,7 +139,7 @@ export function createComboUI(root,tracker,reduced=()=>false){
         if(hitAge<=b[0]){const q=(hitAge-a[0])/(b[0]-a[0]);sx=a[1]+(b[1]-a[1])*q;sy=a[2]+(b[2]-a[2])*q;break;}
       }
     }
-    const baseSize=Math.min(44,Math.floor(115/(Math.max(2,count.length)*.64)));
+    const baseSize=Math.min(66,Math.floor(115/(Math.max(2,count.length)*.64)));
     if(number.style.getPropertyValue('--combo-size')!==baseSize+'px')number.style.setProperty('--combo-size',baseSize+'px');
     const transform=`scale(${sx.toFixed(3)},${sy.toFixed(3)})`;
     if(number.style.transform!==transform)number.style.transform=transform;

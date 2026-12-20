@@ -1,5 +1,5 @@
 import {rect} from './art.js?v=0.11.3';
-import {ROOM_LAYOUT} from './layout.js';
+import {ROOM_LAYOUT} from './layout.js?v=0.21-layout';
 import {TOOL_CUES} from './tool-cues.js?v=0.11.3';
 import {OUTCOME} from './repair-system.js?v=0.12.4';
 

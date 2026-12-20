@@ -1,11 +1,11 @@
 import {newRoomLedger,recordRoomEvent} from './room-score.js';
 import {SpecialToolDirector} from './special-tools.js?v=0.14.6';
 import {BASE_EFFECTS,validEffects} from './blessing-catalog.js?v=0.13.0';
-import {VisitorFlow} from './visitors.js?v=0.18.0';
+import {VisitorFlow} from './visitors.js?v=0.21-layout';
 import {stageEventRule} from './stage-event-rules.js?v=0.18.0';
 import {FeverSystem} from './fever-system.js?v=0.13.1';
 import {RepairSystem} from './repair-system.js?v=0.14.6';
-import {ToolPhysics} from './tool-physics.js?v=0.21-assist';
+import {ToolPhysics} from './tool-physics.js?v=0.21-layout';
 import {SupplyDirector} from './supply-director.js?v=0.14.6';
 
 // The same per-stage composition is used by browser gameplay and stress tests.

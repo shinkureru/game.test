@@ -1,4 +1,4 @@
-import {WIDTH,HEIGHT,ROOM_LAYOUT,TRAY,TOOLS} from './layout.js?v=0.10.2';
+import {WIDTH,HEIGHT,ROOM_LAYOUT,TRAY,TOOLS} from './layout.js?v=0.21-layout';
 
 // World units are 1/2 the logical screen pixels. Time is measured in seconds.
 // Tray physics has a fixed step; flight uses a swept segment to prevent tunnelling.
@@ -18,7 +18,13 @@ export function pickupDistance(b,x,y){
   for(const [l,t,r,z] of shapes)d=Math.min(d,Math.hypot(Math.max(l-u,0,u-r),Math.max(t-v,0,v-z)));
   return d;
 }
-export function trayBounds(radius=PHYSICS.radius){return {left:TRAY.x+4+radius,right:TRAY.x+TRAY.w-4-radius,top:TRAY.y+22+radius,bottom:TRAY.y+TRAY.h-4-radius};}
+export function trayBounds(radius=PHYSICS.radius){
+ const pad=4+radius;
+ return {left:TRAY.x+pad,right:TRAY.x+TRAY.w-pad,top:TRAY.y+TRAY.header+radius,bottom:TRAY.y+TRAY.h-pad,diagonal:TRAY.x+TRAY.y+TRAY.chamfer+pad*Math.SQRT2};
+}
+export function containsTrayCenter(x,y,radius=PHYSICS.radius){
+ const b=trayBounds(radius);return x>=b.left-1e-8&&x<=b.right+1e-8&&y>=b.top-1e-8&&y<=b.bottom+1e-8&&x+y>=b.diagonal-1e-8;
+}
 
 export function segmentRect(x0,y0,x1,y1,rect,padding=0){
   let enter=0,exit=1;const dx=x1-x0,dy=y1-y0;
@@ -70,6 +76,12 @@ function constrain(body){
   if(body.x>b.right){body.x=b.right;body.vx=-Math.abs(body.vx)*PHYSICS.wallRestitution;}
   if(body.y<b.top){body.y=b.top;body.vy=Math.abs(body.vy)*PHYSICS.wallRestitution;}
   if(body.y>b.bottom){body.y=b.bottom;body.vy=-Math.abs(body.vy)*PHYSICS.wallRestitution;}
+  const penetration=b.diagonal-body.x-body.y;
+  if(penetration>0){
+    body.x+=penetration/2;body.y+=penetration/2;
+    const vn=(body.vx+body.vy)/2;
+    if(vn<0){body.vx-=(1+PHYSICS.wallRestitution)*vn;body.vy-=(1+PHYSICS.wallRestitution)*vn;}
+  }
 }
 function collide(a,b){
   if(a.state==='held'||b.state==='held')return;

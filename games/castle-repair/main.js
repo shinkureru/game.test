@@ -6,25 +6,25 @@ import {WorkshopRun} from './workshop-run.js?v=0.15.2';
 import {createWorkshopUI,workshopMessage} from './workshop-ui.js?v=0.18.0';
 import {drawWorkshopBanner} from './workshop-art.js?v=0.15.3';
 import {SPECIAL_TOOLS,ROYAL_SEAL_SCORE} from './special-tools.js?v=0.14.6';
-import {ROOM_LAYOUT,fitScale} from './layout.js?v=0.10.2';
+import {ROOM_LAYOUT,fitScale} from './layout.js?v=0.21-layout';
 import {createExterior} from './exterior.js?v=0.12.6';
-import {makeBackdrop,torch,rect,drawTool} from './art.js?v=0.11.5';
-import {createLighting,TORCHES,renderAtmosphere} from './lighting.js?v=0.20.4';
-import {PHYSICS} from './tool-physics.js?v=0.21-assist';
-import {createRepairLoop} from './repair-loop.js?v=0.21-assist';
+import {makeBackdrop,torch,rect,drawTool} from './art.js?v=0.21-layout';
+import {createLighting,TORCHES,renderAtmosphere} from './lighting.js?v=0.21-layout';
+import {PHYSICS} from './tool-physics.js?v=0.21-layout';
+import {createRepairLoop} from './repair-loop.js?v=0.21-layout';
 import {bindSwipe} from './tool-input.js?v=0.12.2';
-import {activeImpacts} from './impact-render.js?v=0.12.7';
-import {renderTools} from './tool-render.js?v=0.21-no-preview';
+import {activeImpacts} from './impact-render.js?v=0.21-layout';
+import {renderTools} from './tool-render.js?v=0.21-layout';
 import {TOOL_CUES,demandMatch} from './tool-cues.js?v=0.11.3';
 import {TOOL_NAMES} from './items.js?v=0.11.3';
 import {OUTCOME} from './repair-system.js?v=0.14.6';
-import {ROOM_STATES} from './visitors.js?v=0.14.4';
-import {renderVisitors,createVisitorBubbles} from './visitor-render.js?v=0.20.2';
-import {RepairEffects,renderRepairEffects} from './repair-effects.js?v=0.11.4';
+import {ROOM_STATES} from './visitors.js?v=0.21-layout';
+import {renderVisitors,createVisitorBubbles} from './visitor-render.js?v=0.21-layout';
+import {RepairEffects,renderRepairEffects} from './repair-effects.js?v=0.21-layout';
 import {StageSession,STAGE_STATE} from './stage-system.js?v=0.21-room-score';
 import {createStageUI} from './stage-render.js?v=0.20.2';
 import {ComboTracker} from './combo-system.js?v=0.12.7';
-import {createComboUI} from './combo-render.js?v=0.21-combo-a4';
+import {createComboUI} from './combo-render.js?v=0.21-layout';
 import {CastleAudio} from './audio-system.js?v=0.20.6-r3';
 import {ScoreBook,ROOM_BEST_SCORE_KEY} from './score-system.js?v=0.21-room-score';
 import {createScoreUI} from './score-render.js?v=0.20.0';
@@ -65,8 +65,9 @@ for(const r of ROOM_LAYOUT){
   for(const el of [roomLabels.get(r.id).parentElement,orderLabels.get(r.id)]){
     el.style.setProperty('--room-left',((r.x+2)*2)+'px');
     el.style.setProperty('--room-width',((r.w-4)*2)+'px');
-    el.style.setProperty('--room-state-top',((r.y+r.h-9)*2)+'px');
-    el.style.setProperty('--room-order-top',((r.y+r.h-26)*2)+'px');
+    el.style.setProperty('--room-state-top',((r.y+r.h-(r.id==='wood'?14:9))*2)+'px');
+    el.style.setProperty('--room-order-top',((r.y+r.h-(r.id==='wood'?32:26))*2)+'px');
+    el.style.setProperty('--room-mult-top',((18-r.h+(r.id==='wood'?14:9))*2)+'px');
   }
 }
 function say(message,seconds=0){if(status.textContent!==message)status.textContent=message;statusUntil=seconds?elapsed+seconds:0;}
@@ -232,7 +233,7 @@ function render(t){
       for(const [key,value] of [['special',!!v.special],['royal',!!v.commission],['sealed',repairs.sealed(r.id)]])if(label.dataset[key]!==String(value))label.dataset[key]=String(value);
       const patienceState=patience<=3?'urgent':patience<=5?'warning':'normal';if(label.dataset.patience!==patienceState)label.dataset.patience=patienceState;
       const patienceRatio=String(Math.round(Math.min(1,patience/visitors.patienceSeconds)*200)/200);if(label.style.getPropertyValue('--patience')!==patienceRatio)label.style.setProperty('--patience',patienceRatio);
-      const points=repairs.progress(r.id),type=v.item.tool,cue=TOOL_CUES[type],match=demandMatch(v,aim?.tool.type);
+      const points=repairs.progress(r.id),type=v.item.tool,cue=TOOL_CUES[type],match=demandMatch(v,null);
       if(label.dataset.match!==match)label.dataset.match=match;
       if(label.dataset.tool!==type){
         label.dataset.tool=type;label.style.setProperty('--tool-color',cue.color);
