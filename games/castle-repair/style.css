@@ -260,3 +260,6 @@
 [data-closing-rush="true"]:not([data-urgent="true"]) .clock strong{color:#ffd08c}
 
 #surface[data-quality=fast] .need-icon{filter:none!important} #surface[data-quality=fast] *{animation:none!important}
+
+/* v0.21 combo palette; temporary existing HUD placement. */
+.combo[data-tier] strong#comboCount{color:var(--combo-ink,#e3c37e);transform-origin:center center;-webkit-text-stroke:1px #fff;paint-order:stroke fill;}
