@@ -1,3 +1,4 @@
+import {renderJournal} from './journal-render.js?v=0.17.6';
 import {renderCollection} from './achievement-render.js?v=0.16.3';
 import {WORKSHOP_TRACKS,WORKSHOP_ITEMS} from './workshop-catalog.js?v=0.15.1';
 import {drawWorkshopBanner} from './workshop-art.js?v=0.15.3';
@@ -7,8 +8,9 @@ const fmt=n=>n.toLocaleString('zh-TW');
 export function createWorkshopUI(root,store,{canInteract=()=>true,onClose=()=>{},onSnapshot=()=>{}}={}){
  const find=s=>root.querySelector(s),panel=find('#workshopPanel'),card=find('#stageCard'),balance=find('#workshopBalance'),status=find('#workshopStatus'),tabs=find('#workshopTabs'),list=find('#workshopItems'),defaultButton=find('#workshopDefault'),endButton=find('#workshopEndPrevious'),back=find('#workshopBack');
  let active=false,busy=false,track=WORKSHOP_TRACKS[0].id,confirmation=null,read=store.read();
- const collection='achievements';
- const buttons=[...WORKSHOP_TRACKS,{id:collection,name:'成就'}].map(t=>{const b=document.createElement('button');b.type='button';b.textContent=t.name;b.dataset.track=t.id;b.addEventListener('click',()=>{if(!allowed())return;track=t.id;confirmation=null;render();});tabs.append(b);return b;});
+ const collection='achievements',journal='journal';
+ const readOnly=()=>track===collection||track===journal;
+ const buttons=[...WORKSHOP_TRACKS,{id:collection,name:'成就'},{id:journal,name:'圖鑑'}].map(t=>{const b=document.createElement('button');b.type='button';b.textContent=t.name;b.dataset.track=t.id;b.addEventListener('click',()=>{if(!allowed())return;track=t.id;confirmation=null;showMessage();render();});tabs.append(b);return b;});
  const allowed=()=>active&&!busy&&canInteract();
  const mutable=()=>allowed()&&read.status==='ok'&&store.writable;
  const purchasing=()=>mutable()&&read.snapshot.activeRunId===null;
@@ -24,9 +26,10 @@ export function createWorkshopUI(root,store,{canInteract=()=>true,onClose=()=>{}
   else if(s.activeRunId!==null&&!confirmation)showMessage('先前遊戲仍有紀錄，結束後才能改裝。');
   endButton.hidden=!(s&&s.activeRunId!==null);endButton.disabled=!mutable();
   endButton.textContent=confirmation?.kind==='end'?'確認結束前次遊戲':'結束前次遊戲';
-  defaultButton.hidden=track===collection;
-  defaultButton.disabled=track===collection||!purchasing()||s?.equippedByTrack[track]===null;list.replaceChildren();
+  defaultButton.hidden=readOnly();
+  defaultButton.disabled=readOnly()||!purchasing()||s?.equippedByTrack[track]===null;list.replaceChildren();
   if(track===collection){renderCollection(list,s);return;}
+  if(track===journal){renderJournal(list,{canInteract:allowed});return;}
   for(const item of WORKSHOP_ITEMS.filter(i=>i.track===track)){
    const owned=s?.unlockIds.includes(item.id)??false,equipped=s?.equippedByTrack[track]===item.id,requires=item.requires&&!s?.unlockIds.includes(item.requires);
    const row=document.createElement('article');row.className='workshop-item';row.dataset.equipped=String(equipped);
@@ -52,7 +55,7 @@ export function createWorkshopUI(root,store,{canInteract=()=>true,onClose=()=>{}
   if(!allowed())return;busy=true;render();
   const result=await fn();busy=false;confirmation=null;syncRead();showMessage(result.status==='ok'?success:workshopMessage(result.status));render();
  }
- defaultButton.addEventListener('click',()=>{if(track!==collection&&purchasing())void transact(()=>store.equip(track,null,read.snapshot.revision),'已恢復原始旗幟。');});
+ defaultButton.addEventListener('click',()=>{if(!readOnly()&&purchasing())void transact(()=>store.equip(track,null,read.snapshot.revision),'已恢復原始旗幟。');});
  endButton.addEventListener('click',()=>{
   if(!mutable()||read.snapshot.activeRunId===null)return;
   if(confirmation?.kind!=='end'){confirmation={kind:'end',runId:read.snapshot.activeRunId};showMessage('確認結束先前遊戲？已結算代幣將保留。');render();return;}

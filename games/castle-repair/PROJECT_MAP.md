@@ -19,3 +19,4 @@
 | Stage narrative events and achievement collection | event-catalog.js, achievement-catalog.js, event-presentation.js, achievement-render.js, workshop-store.js | events, workshop, browser-workshop |
 
 Run from root: node --test games/castle-repair/tests/NAME.test.mjs. Full: node --test games/castle-repair/tests/*.test.mjs.
+| Journal / event entrance | journal-catalog.js, journal-art.js, journal-render.js, event-entrance.js | journal, event-entrance, browser-journal, browser-blessings |

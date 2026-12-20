@@ -219,3 +219,26 @@
 .collection-state{font-size:11px;color:#9da9ab;text-align:right;font-weight:700}
 .collection-item[data-owned=true] .collection-state{color:#f3cf84}
 #achievementSummary{font-size:11px;line-height:1.35;color:#f0cb85;margin:4px 0;text-align:center;overflow-wrap:anywhere}
+
+#workshopTabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+.journal-entry{padding:8px;background:#101c24;border:1px solid #465255;min-width:0}
+.journal-entry strong,.journal-entry small{display:block;overflow-wrap:anywhere}.journal-entry strong{font-size:14px;color:#e0c58e}.journal-entry small{font-size:12px;line-height:1.5;color:#b2c0bd;margin-top:4px}
+
+.journal-entry{display:grid;grid-template-columns:48px minmax(0,1fr);gap:8px;align-items:center}.journal-entry canvas{width:48px;height:48px;image-rendering:pixelated}
+
+#eventEntrance{position:absolute;z-index:12;top:184px;left:12%;right:12%;padding:9px 12px;text-align:center;background:#17252eee;border:1px solid #d7b66e;color:#f4e2b0;pointer-events:none;animation:eventEntrance 2.4s both}
+#eventEntrance strong,#eventEntrance small{display:block}#eventEntrance strong{font-size:16px}#eventEntrance small{font-size:11px;margin-top:3px;color:#d1d9d5}
+#eventEntrance[hidden]{display:none}@keyframes eventEntrance{0%{opacity:0;transform:translateY(-8px)}12%,78%{opacity:1;transform:translateY(0)}100%{opacity:0;visibility:hidden}}
+@media(prefers-reduced-motion:reduce){#eventEntrance{animation:eventEntranceStill 2.4s both}@keyframes eventEntranceStill{0%,99%{opacity:1}100%{opacity:0;visibility:hidden}}}
+
+/* Two compact journal pages: never require scrolling the gesture surface. */
+.journal-nav{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.stage-card .journal-nav button{min-height:44px;padding:5px;font:700 12px system-ui,sans-serif;background:#1c2c31;border:1px solid #716f57;color:#d9d0b8}
+.stage-card .journal-nav button[aria-pressed=true]{background:#443a27;border-color:#e0bb77;color:#ffdc9c}
+.journal-list{display:grid;gap:5px}.journal-entry .journal-tool{color:#f3ca86;font-size:11px}
+.stage-card[data-mode=workshop] .modal-kicker{margin:0 0 6px}
+.stage-card[data-mode=workshop] h2{margin:0 0 5px}
+.stage-card[data-mode=workshop] p#modalDescription{margin:0 0 8px;font-size:12px}
+.stage-card[data-mode=workshop] .workshop-wallet{margin:7px 0;padding:6px 10px}
+.stage-card[data-mode=workshop] #workshopStatus{min-height:16px}
+.stage-card[data-mode=workshop] .workshop-actions:has(button[hidden]+button[hidden]){display:none}

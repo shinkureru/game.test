@@ -1,7 +1,8 @@
+import {showEventEntrance,clearEventEntrance} from './event-entrance.js?v=0.17.3';
 import {stageEventLabel,stageEventKicker,achievementSummary} from './event-presentation.js?v=0.16.3';
 import {WORKSHOP_KEY,WorkshopStore} from './workshop-store.js?v=0.16.2';
 import {WorkshopRun} from './workshop-run.js?v=0.15.2';
-import {createWorkshopUI,workshopMessage} from './workshop-ui.js?v=0.16.3';
+import {createWorkshopUI,workshopMessage} from './workshop-ui.js?v=0.17.6';
 import {drawWorkshopBanner} from './workshop-art.js?v=0.15.3';
 import {SPECIAL_TOOLS,ROYAL_SEAL_SCORE} from './special-tools.js?v=0.14.6';
 import {ROOM_LAYOUT,fitScale} from './layout.js?v=0.10.2';
@@ -136,6 +137,7 @@ function startStage(){
   if(!stage.start())return;
   if(!combo.beginStage(stageToken))throw new Error('Combo stage lifecycle mismatch');
   stageUI.hide();stageUI.update(elapsed);audio.unlock();syncWorkshopActions();sync();audio.stageStart();
+  showEventEntrance(document.querySelector('#eventEntrance'),stageToken);
 }
 function nextStage(){
   if(blessings.pending||!stage.next())return;
@@ -146,7 +148,7 @@ function updateStats(){
   hitCount.textContent=String(stats.correct);missCount.textContent=String(stats.wrong+stats.unavailable+stats.miss);deliveryCount.textContent=String(stats.completed);
 }
 function prepareStage(){
-  input?.dispose();loop?.close();input=null;closeFallback=false;elapsed=0;last=0;aim=null;effects=[];statusUntil=0;repairFx=new RepairEffects();
+  clearEventEntrance(document.querySelector('#eventEntrance'));input?.dispose();loop?.close();input=null;closeFallback=false;elapsed=0;last=0;aim=null;effects=[];statusUntil=0;repairFx=new RepairEffects();
   const difficulty=stage.difficulty;
   const token=++stageToken;comboUI.clearTransient();
   loop=createRepairLoop({difficulty,specialTools:true,blessings:blessings.effects,onFever:event=>{if(event.kind==='start'){audio.play('fever');say('FEVER！ 基礎分數 ×2',1.5);}},onVisitor:event=>{audio.visitor(event);if(event.kind==='abandoned')say('客人等不及了…',1.1);},
@@ -227,7 +229,7 @@ function finishStage(){
   const result=combo.endStage(stageToken),score=scores.record(stage.lastResult,result);
   if(!score)throw new Error('Score stage lifecycle mismatch');
   const offer=blessings.open(stageToken);
-  stageUI.update(elapsed);stageUI.results();document.querySelector('#modalDescription').textContent=stage.name+' · 本關修繕紀錄'+stageEventLabel(stageToken);if(offer)document.querySelector('#stageAction').textContent='選擇祝福 · 下一關';surface.dataset.running='false';audio.setState(tabActive&&!document.hidden,false);
+  clearEventEntrance(document.querySelector('#eventEntrance'));stageUI.update(elapsed);stageUI.results();document.querySelector('#modalDescription').textContent=stage.name+' · 本關修繕紀錄'+stageEventLabel(stageToken);if(offer)document.querySelector('#stageAction').textContent='選擇祝福 · 下一關';surface.dataset.running='false';audio.setState(tabActive&&!document.hidden,false);
   audio.beginResults(tabActive&&!document.hidden);void workshopRun.settle(score);scoreUI.show(score);
 }
 function tick(now){

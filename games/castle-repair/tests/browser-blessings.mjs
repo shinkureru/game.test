@@ -44,6 +44,21 @@ async function scenario(mobile){
  assert.equal(await find('#surface').getAttribute('data-running'),'true');
  assert.equal(await find('#cycleValue').textContent(),'輪 1 · 2/5');
  assert.equal(await find('#surface').getAttribute('data-blessing'),'false');
+ // Genuine stage 3 transition, not a manually injected banner.
+ await find('#scorePanel').waitFor({state:'visible',timeout:65000});
+ if(await find('#skipTally').isVisible())await action(find('#skipTally'));
+ await action(find('#stageAction'));
+ await find('#blessingPanel').waitFor({state:'visible'});
+ await action(find('#blessingChoice1'));
+ await find('#stageModal').waitFor({state:'hidden'});
+ assert.equal(await find('#cycleValue').textContent(),'輪 1 · 3/5');
+ assert.equal(await find('#surface').getAttribute('data-running'),'true');
+ await find('#eventEntrance').waitFor({state:'visible'});
+ assert.equal(await find('#eventEntrance strong').textContent(),'王城巡禮');
+ assert.equal(await find('#eventEntrance').evaluate(n=>getComputedStyle(n).pointerEvents),'none');
+ await page.screenshot({path:'/tmp/castle-journal-event-'+(mobile?'mobile':'desktop')+'.png'});
+ await find('#eventEntrance').waitFor({state:'hidden',timeout:5000});
+ assert.notEqual(await find('#clockValue').textContent(),'00:30');
  assert.deepEqual(errors,[]);
  await page.close();console.log(mobile?'Mobile emulation + parent tab passed':'Desktop landscape passed');
 }
