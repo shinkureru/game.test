@@ -4,6 +4,15 @@ const browser=await chromium.launch(),base='http://127.0.0.1:8765/';
 const key='castle-repair.workshop.v1';
 async function scenario(mobile){
  const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1280,height:720},hasTouch:mobile,isMobile:mobile,reducedMotion:mobile?'reduce':'no-preference'});
+ // Observe genuine HTMLAudioElement playback without replacing play() or its promises.
+ await context.addInitScript(()=>{
+  const Native=window.Audio;window.castleAudioProbe={elements:[],events:[]};
+  window.Audio=new Proxy(Native,{construct(target,args){
+   const el=Reflect.construct(target,args);window.castleAudioProbe.elements.push(el);
+   for(const kind of ['play','playing','pause','ended','error'])el.addEventListener(kind,()=>window.castleAudioProbe.events.push({kind,src:el.currentSrc||el.src,at:performance.now()}));
+   return el;
+  }});
+ });
  const page=await context.newPage();const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error(mobile?'mobile':'desktop','page error',e.message);});
  const action=l=>mobile?l.tap():l.click();
  await page.goto(mobile?base:base+'games/castle-repair/',{waitUntil:'domcontentloaded'});
@@ -47,6 +56,31 @@ async function scenario(mobile){
   };
  });
  await action(find('#stageAction'));await find('#stageModal').waitFor({state:'hidden'});
+ // Actual selected gameplay BGM must decode and advance after a user gesture.
+ await frame.waitForFunction(()=>window.castleAudioProbe.elements.some(a=>a.currentSrc.endsWith('/audio/selected/music.mp3')&&!a.paused&&a.currentTime>.1),{},{timeout:10000});
+ if(mobile){
+  // Decode every vendored selected MP3/WAV using the real browser decoder.
+  const decoded=await frame.evaluate(async()=>{
+   const manifest=await (await fetch('./audio/manifest.json')).json(),ctx=new AudioContext();
+   try{
+    const result=[];
+    for(const [cue,item] of Object.entries(manifest.events)){
+     if(!item.selectedFile)continue;
+     const response=await fetch('./'+item.selectedFile);if(!response.ok)throw Error(cue+' failed HTTP '+response.status);
+     const data=await response.arrayBuffer();if(data.byteLength!==item.bytes)throw Error(cue+' byte count mismatch');
+     const buffer=await ctx.decodeAudioData(data);if(Math.abs(buffer.duration-item.duration)>.15)throw Error(cue+' duration mismatch');
+     result.push(cue);
+    }
+    return result;
+   }finally{await ctx.close();}
+  });
+  assert.equal(decoded.length,11);
+  await action(page.locator('[data-tab="1"]'));
+  await frame.waitForFunction(()=>window.castleAudioProbe.elements.filter(a=>a.currentSrc.endsWith('/audio/selected/music.mp3')).every(a=>a.paused));
+  await action(page.locator('[data-tab="2"]'));
+  await frame.waitForFunction(()=>window.castleAudioProbe.elements.some(a=>a.currentSrc.endsWith('/audio/selected/music.mp3')&&!a.paused));
+ }
+
  const before=await frame.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);assert.equal(before.balance,10);assert(before.activeRunId);assert.deepEqual(before.achievementIds,[]);
  const client=mobile?await context.newCDPSession(page):null;
  const touch=(type,p)=>client.send('Input.dispatchTouchEvent',{type,touchPoints:p?[{x:p.x,y:p.y}]:[]});
@@ -62,6 +96,8 @@ async function scenario(mobile){
   await page.waitForTimeout(350);
  }
  assert(Number(await find('#deliveryCount').textContent())>0,'genuine repair completed through gameplay');
+ for(const path of ['pickup.wav','throw.wav','impact.wav','complete.mp3'])await frame.waitForFunction(path=>window.castleAudioProbe.events.some(e=>e.kind==='playing'&&e.src.endsWith('/audio/selected/'+path)),path,{timeout:6000});
+
  await find('#scorePanel').waitFor({state:'visible',timeout:65000});
  if(!mobile){
   // Before the rank stamp, neither the description nor the collection notice
@@ -73,6 +109,13 @@ async function scenario(mobile){
  await find('#workshopPayment').filter({hasText:/工坊代幣 \+/}).waitFor();
  const after=await frame.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);assert(after.balance>before.balance);assert.equal(after.lastSettledStageOrdinal,1);assert(after.achievementIds.includes('first-repair'));
  await find('#achievementSummary').filter({hasText:/新成就 · 初試身手/}).waitFor({state:'visible'});
+ await frame.waitForFunction(()=>window.castleAudioProbe.elements.some(a=>a.currentSrc.endsWith('/audio/selected/results.mp3')&&!a.paused&&a.currentTime>.05),{},{timeout:10000});
+ const tracks=await frame.evaluate(()=>window.castleAudioProbe.events.filter(e=>e.kind==='playing'&&(e.src.endsWith('/audio/rush/end.ogg')||e.src.endsWith('/audio/selected/results.mp3'))));
+ const end=tracks.find(e=>e.src.endsWith('/audio/rush/end.ogg')),resultMusic=tracks.find(e=>e.src.endsWith('/audio/selected/results.mp3'));
+ assert(end&&resultMusic&&resultMusic.at-end.at>=1650,'actual end cue precedes selected results track');
+ assert.equal(await frame.evaluate(()=>window.castleAudioProbe.elements.some(a=>a.currentSrc.endsWith('/audio/selected/music.mp3')&&!a.paused)),false);
+ assert.deepEqual(await frame.evaluate(()=>window.castleAudioProbe.events.filter(e=>e.kind==='error'&&e.src.includes('/audio/selected/'))),[]);
+
  const resultBounds=await find('#stageCard').boundingBox(),surfaceBounds=await find('#surface').boundingBox();
  assert(resultBounds.y>=surfaceBounds.y-.5&&resultBounds.y+resultBounds.height<=surfaceBounds.y+surfaceBounds.height+.5);
 

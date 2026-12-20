@@ -75,3 +75,8 @@
 - Four rotating gameplay events, capped special arrival probability, faster scheduled supply, faster movement, more frequent arrivals. Added persistent status and consistent descriptions without modifying scores, currencies, storage or time awards. All event/maximum blessing stress scenario uses real projectiles.
 
 - v0.18.1: event accents and fully visible browser screenshot/geometry acceptance; v0.18.0 core regression and screenshot evidence recorded. No new mechanics.
+
+## v0.19.0
+- Recovered supplied RAR; verified and vendored 11 CC0 selections as compact local MP3/WAV with exact per-file asset manifest and source/converted hashes. Superseded Five Armies with Fun Little Happy Song. Held two unverified sources separately; retain licensed fallback.
+- Audio catalog maps selected sources with one-time local fallback on load failure. Music/results remain exclusive; short bounded ducking for complete, special, FEVER and tier cues; successful completed commission plays the reward rather than layering a redundant material effect. Reset/pause/mute fences and results replay timer prevent stale playback.
+- Local 12/12 audio tests; full 137/137 regression. Native Chromium playback/decoder acceptance added. No gameplay, storage or first-game changes; only root iframe cache version changed.

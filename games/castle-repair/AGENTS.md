@@ -27,3 +27,6 @@ Read EVENTS.md. Achievement IDs in schema 2 share the existing workshop key/lock
 
 ## v0.18 workflow
 Read EVENTS.md (latest section). stage-event-rules.js owns immutable stage-ordinal rule data, repair-loop composes one rule per stage; visitors owns capped chance/cadence/movement. Use the same rule description in HUD and journal. No score/storage/time/audio changes, no event stacking, floor .70s tool refill and .55s arrivals, preserve 1 special visitor / 12 visitors / 6 tools / 4 special-tool issues. For rule changes run stage-event-rules, supply, event-entrance and browser-blessings/journal, then full suite. Keep inherited release gates.
+
+## v0.19 audio workflow
+For audio-only work read `audio/manifest.json`, `AUDIO_CREDITS.md`, `audio-catalog.js`, `audio-system.js`, `tests/audio.test.mjs`; inspect `main.js` only for event call sites. Never rescan unrelated games/assets or re-upload verified binary blobs. Record Git SHA and SHA-256 for selected files, use relative local URLs, retain reviewed legacy fallback, and do not ship held originals/archive. Only root iframe cache string may change outside game 02. Run audio tests, full regression and browser-workshop when changing playback/lifecycle. Physical listening remains a separate acceptance gate; do not infer audio quality from decoder success.
