@@ -5,12 +5,12 @@ import {VisitorFlow} from './visitors.js?v=0.21-layout';
 import {stageEventRule} from './stage-event-rules.js?v=0.18.0';
 import {FeverSystem} from './fever-system.js?v=0.13.1';
 import {RepairSystem} from './repair-system.js?v=0.14.6';
-import {ToolPhysics} from './tool-physics.js?v=0.21-layout';
-import {SupplyDirector} from './supply-director.js?v=0.14.6';
+import {ToolPhysics} from './tool-physics.js?v=0.21-next';
+import {SupplyDirector} from './supply-director.js?v=0.21-next';
 
 // The same per-stage composition is used by browser gameplay and stress tests.
 // All actions are deterministic under an injected random generator and dt.
-export function createRepairLoop({difficulty={},stageOrdinal=1,blessings=BASE_EFFECTS,random=Math.random,specialTools=false,roomMultipliers=false,assist=false,onVisitor=()=>{},onRepair=()=>{},onExchange=()=>{},onFever=()=>{}}={}){
+export function createRepairLoop({difficulty={},stageOrdinal=1,blessings=BASE_EFFECTS,random=Math.random,specialTools=false,roomMultipliers=false,assist=false,forecast=false,onVisitor=()=>{},onRepair=()=>{},onExchange=()=>{},onFever=()=>{}}={}){
   if(!validEffects(blessings))throw new TypeError('Invalid blessing effects');
   const effects=Object.freeze({...blessings}),eventRule=stageEventRule(stageOrdinal);
   let director,repairs,specialDirector,closed=false;
@@ -31,10 +31,10 @@ export function createRepairLoop({difficulty={},stageOrdinal=1,blessings=BASE_EF
   Object.assign(repairs.stats,{feverHitBonus:0,feverRepairBonus:0,blessings:effects});
   if(roomMultipliers)repairs.stats.roomLedger=newRoomLedger();
   const physics=new ToolPhysics({random,assist,spawnInterval:Math.max(.70,(difficulty.spawnInterval??.8)-(effects.supply+eventRule.supplyMs)/1000),
-    chooseType:(_bodies,rng)=>director.chooseType(rng),chooseEffect:type=>specialDirector?.select(type),onResult:result=>repairs.resolve(result)});
-  director=new SupplyDirector(visitors,repairs,physics,{random,demandWeight:difficulty.demandWeight,onExchange});
+    chooseType:(_bodies,rng)=>director.chooseType(rng),onScheduledSpawn:type=>director.scheduledSpawn(type),chooseEffect:type=>specialDirector?.select(type),onResult:result=>repairs.resolve(result)});
+  director=new SupplyDirector(visitors,repairs,physics,{random,demandWeight:difficulty.demandWeight,forecast,onExchange});
   if(specialTools)specialDirector=new SpecialToolDirector({random,flow:visitors,physics});
   const baseInterval=physics.spawnInterval;
-  visitors.prime();
+  visitors.prime();director.primeForecast();
   return {visitors,repairs,physics,director,fever,specialDirector,eventRule,close(){closed=true;repairs.close();physics.cancel();physics.flights.length=0;},advance(dt,profile){if(closed)return;let t=profile?performance.now():0;const mark=key=>{if(profile){const n=performance.now();profile[key]+=n-t;t=n;}};fever.advance(dt);physics.spawnInterval=fever.interval(baseInterval);mark('fever');visitors.advance(dt);mark('npc');physics.advance(dt);mark('collision');director.advance(dt);mark('supply');}};
 }

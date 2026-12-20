@@ -39,12 +39,12 @@ function throwTool(l,rng,profile){
  }
  return false;
 }
-export function simulate({ordinal=1,seed=1,skill='regular',boosted=false,roomMultipliers=false}={}){
+export function simulate({ordinal=1,seed=1,skill='regular',boosted=false,roomMultipliers=false,forecast=false,assist=false}={}){
  const profile=PROFILES[skill];if(!profile)throw Error('invalid profile');
  const stage=new StageSession();stage.round=Math.floor((ordinal-1)/5)+1;stage.index=(ordinal-1)%5;stage.start();
  const combo=new ComboTracker();combo.beginStage(ordinal);const rng=seeded(seed^0x52ac98);
  let feverStarts=0,feverSeconds=0,active=0,throws=0,noReady=0,maxBlocked=0,blocked=0,maxNoWaiting=0,noWaiting=0;
- const l=createRepairLoop({difficulty:stage.difficulty,stageOrdinal:ordinal,blessings:boosted?EFFECT_LIMITS:BASE_EFFECTS,random:seeded(seed),specialTools:true,roomMultipliers,
+ const l=createRepairLoop({difficulty:stage.difficulty,stageOrdinal:ordinal,blessings:boosted?EFFECT_LIMITS:BASE_EFFECTS,random:seeded(seed),specialTools:true,roomMultipliers,forecast,assist,
   onFever:e=>{if(e.kind==='start')feverStarts++;},
   onRepair:e=>{combo.record(ordinal,e);if(e.outcome===OUTCOME.complete&&!stage.award(e.visitorId))throw Error('award rejected');}});
  let n=0;
@@ -64,11 +64,11 @@ export function simulate({ordinal=1,seed=1,skill='regular',boosted=false,roomMul
  l.close();
  return {ordinal,seed,skill,boosted,seconds:+active.toFixed(2),completed:score.completed,correct:score.correct,errors:score.errors,accuracy:score.accuracy,rank:score.rank,score:score.total,roomBonus:score.roomHitBonus+score.roomRepairBonus,reward,feverStarts,feverShare:+(feverSeconds/active).toFixed(3),throws,noReady,maxBlocked:+maxBlocked.toFixed(2),maxNoWaiting:+maxNoWaiting.toFixed(2),precision:score.precisionPips,royals:score.royalCompleted,seals:score.royalSeals};
 }
-export function matrix(){
+export function matrix(options={}){
  const rows=[];
- for(const skill of ['novice','regular','expert'])for(const ordinal of [1,3,6,12,25])for(const seed of [213,4420,891])rows.push(simulate({ordinal,seed,skill,boosted:ordinal>=12}));
- for(const ordinal of [1,3,6,9,12,25])for(const seed of [4420,891])rows.push(simulate({ordinal,seed,skill:'expert',boosted:true}));
- rows.push(simulate({skill:'idle'}));
+ for(const skill of ['novice','regular','expert'])for(const ordinal of [1,3,6,12,25])for(const seed of [213,4420,891])rows.push(simulate({ordinal,seed,skill,boosted:ordinal>=12,...options}));
+ for(const ordinal of [1,3,6,9,12,25])for(const seed of [4420,891])rows.push(simulate({ordinal,seed,skill:'expert',boosted:true,...options}));
+ rows.push(simulate({skill:'idle',...options}));
  return rows;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)console.log(JSON.stringify(matrix(),null,2));

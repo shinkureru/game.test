@@ -99,8 +99,8 @@ function collide(a,b){
 }
 
 export class ToolPhysics{
-  constructor({random=Math.random,onResult=()=>{},rooms=ROOM_LAYOUT,chooseType=null,chooseEffect=null,assist=false,spawnInterval=PHYSICS.spawnInterval}={}){
-    this.random=random;this.onResult=onResult;this.rooms=rooms;this.chooseType=chooseType;this.chooseEffect=chooseEffect;this.assist=assist;this.spawnInterval=spawnInterval;
+  constructor({random=Math.random,onResult=()=>{},rooms=ROOM_LAYOUT,chooseType=null,chooseEffect=null,onScheduledSpawn=()=>{},assist=false,spawnInterval=PHYSICS.spawnInterval}={}){
+    this.random=random;this.onResult=onResult;this.rooms=rooms;this.chooseType=chooseType;this.chooseEffect=chooseEffect;this.onScheduledSpawn=onScheduledSpawn;this.assist=assist;this.spawnInterval=spawnInterval;
     this.bodies=[];this.flights=[];this.nextId=1;this.spawnClock=0;this.accumulator=0;this.bag=[];this.held=null;
     this.reset();
   }
@@ -117,12 +117,14 @@ export class ToolPhysics{
     if(!this.bag.length){this.bag=[...TOOLS];for(let i=this.bag.length-1;i>0;i--){const j=Math.floor(this.random()*(i+1));[this.bag[i],this.bag[j]]=[this.bag[j],this.bag[i]];}}
     return this.bag.pop();
   }
-  spawn(type=this.nextType(),{specialEligible=true}={}){
-    if(!TOOLS.includes(type)||this.bodies.length>=PHYSICS.maxTools||this.bodies.some(b=>b.state==='entering'))return null;
+  spawn(type,{specialEligible=true}={}){
+    if(this.bodies.length>=PHYSICS.maxTools||this.bodies.some(b=>b.state==='entering'))return null;
+    const scheduled=type===undefined;if(scheduled)type=this.nextType();
+    if(!TOOLS.includes(type))return null;
     const b=trayBounds();const y=lerp(b.top+2,b.bottom-2,this.random());
     const tool=this.makeBody(type,WIDTH+PHYSICS.radius+2,y,(this.random()-.5)*1.5,'entering');
     if(specialEligible){const effect=this.chooseEffect?.(type);if(effect)tool.effect=effect;}
-    tool.vx=-PHYSICS.entrySpeed;tool.spin=(this.random()-.5)*2;this.bodies.push(tool);return tool;
+    tool.vx=-PHYSICS.entrySpeed;tool.spin=(this.random()-.5)*2;this.bodies.push(tool);if(scheduled)this.onScheduledSpawn(type);return tool;
   }
   // A one-for-one emergency supply exchange. Never replace a held, incoming
   // or flying tool, and never emit a projectile result or change the score.

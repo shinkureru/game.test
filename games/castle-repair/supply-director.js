@@ -1,6 +1,7 @@
+import {NextToolQueue} from './next-queue.js?v=0.21-next';
 import {TOOLS} from './layout.js?v=0.10.2';
 import {ITEMS} from './items.js';
-import {PHYSICS,firstRoomHit} from './tool-physics.js?v=0.14.4';
+import {PHYSICS,firstRoomHit} from './tool-physics.js?v=0.21-next';
 import {REQUIRED_HITS} from './repair-system.js?v=0.14.6';
 
 const zero=()=>Object.fromEntries(TOOLS.map(type=>[type,0]));
@@ -48,9 +49,14 @@ export function supplySnapshot(flow,repairs,physics){
 // Bounded, category-local shuffle bags retain every item without forcing an
 // incompatible category into an already full tray. Category choice is adaptive.
 export class SupplyDirector{
-  constructor(flow,repairs,physics,{random=Math.random,demandWeight=3,onExchange=()=>{}}={}){
+  constructor(flow,repairs,physics,{random=Math.random,demandWeight=3,forecast=false,onExchange=()=>{}}={}){
     this.flow=flow;this.repairs=repairs;this.physics=physics;this.random=random;this.demandWeight=demandWeight;this.onExchange=onExchange;
     this.bags=new Map();this.blockedFor=0;this.exchanges=0;this.priority=false;
+    this.nextQueue=forecast?new NextToolQueue(reserved=>{
+      const s=this.snapshot();
+      for(const type of reserved)s.stock[type]++;
+      return this.chooseFromSnapshot(s,this.random);
+    }):null;
   }
   snapshot(){return supplySnapshot(this.flow,this.repairs,this.physics);}
   nextItem({phase='queue'}={}){
@@ -69,15 +75,36 @@ export class SupplyDirector{
     }
     return bag.pop();
   }
-  requestPriority(){this.priority=true;}
+  get preview(){return this.nextQueue?.preview??null;}
+  primeForecast(){this.nextQueue?.fill();}
+  requestPriority(){
+    this.priority=true;
+    if(this.nextQueue){
+      // Visible, explicit exception: update the head immediately when the
+      // player earns the supply boost, never silently at the spawn frame.
+      const type=this.priorityType(this.snapshot(),this.random);
+      if(type)this.nextQueue.prioritize(type,{insertMissing:true});
+    }
+  }
+  priorityType(s,random){
+    const missing=TOOLS.filter(t=>s.waiting[t]+s.soon[t]>s.stock[t]);
+    return missing.length?weighted(missing,t=>Math.max(0,s.waiting[t]-s.stock[t])*4+Math.max(0,s.waiting[t]+s.soon[t]-s.stock[t]),random):null;
+  }
   chooseType(random=this.random){
+    if(this.nextQueue)return this.nextQueue.peek();
     const s=this.snapshot();
     if(this.priority){
-      // One request, consumed only by the next scheduled spawn. No extra bodies or acceleration.
       this.priority=false;
-      const missing=TOOLS.filter(t=>s.waiting[t]+s.soon[t]>s.stock[t]);
-      if(missing.length)return weighted(missing,t=>Math.max(0,s.waiting[t]-s.stock[t])*4+Math.max(0,s.waiting[t]+s.soon[t]-s.stock[t]),random);
+      const type=this.priorityType(s,random);if(type)return type;
     }
+    return this.chooseFromSnapshot(s,random);
+  }
+  scheduledSpawn(type){
+    if(!this.nextQueue)return;
+    if(!this.nextQueue.commit(type))throw Error('Scheduled tool differs from NEXT reservation');
+    this.priority=false;this.nextQueue.fill();
+  }
+  chooseFromSnapshot(s,random){
     const unavailable=TOOLS.filter(t=>s.waiting[t]>0&&s.stock[t]===0);
     if(unavailable.length)return weighted(unavailable,t=>s.waiting[t],random);
     // Front-of-queue demand has less influence than today's actionable

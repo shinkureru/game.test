@@ -123,3 +123,7 @@ Physical iPhone Safari A/B both 60 FPS with music/effects off, versus 2–3 enab
 - Reshape three repair rooms and real chamfered tray; keep six-tool bounds and direct shots to every room.
 - Align room furniture, exits, label positions, larger number-only combo bounce and independent FEVER/stats.
 - Validate new geometry against prior seeded balance, ray coverage, tray and NPC bounds; align real browser fixture module identity.
+
+## v0.21 NEXT integration
+- Four genuine upcoming ordinary tools; committed only on successful scheduled refill. Explicit supply modifier updates the forecast; emergency exchange remains separate.
+- Vertical read-only panel with shared original tool sprites and cached redraws; added live spawn and full-runtime seeded balance verification.

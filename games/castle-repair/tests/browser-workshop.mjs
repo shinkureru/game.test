@@ -48,7 +48,15 @@ async function scenario(mobile){
  await action(find('#workshopBack'));await find('#stageAction').waitFor({state:'visible'});
  // Observe the real live physics from the browser test only. No debug API in app.
  await frame.evaluate(async()=>{
-  const {ToolPhysics,firstRoomHit}=await import('./tool-physics.js?v=0.21-layout');
+  const {ToolPhysics,firstRoomHit}=await import('./tool-physics.js?v=0.21-next');
+  const originalSpawn=ToolPhysics.prototype.spawn;
+  window.nextSpawnProof=[];
+  ToolPhysics.prototype.spawn=function(type,options){
+   const shown=document.querySelector('#nextPanel .next-slot')?.dataset.type;
+   const result=originalSpawn.call(this,type,options);
+   if(type===undefined&&result)window.nextSpawnProof.push({shown,type:result.type});
+   return result;
+  };
   const original=ToolPhysics.prototype.advance;ToolPhysics.prototype.advance=function(dt){window.workshopPhysics=this;return original.call(this,dt);};
   window.workshopTarget=()=>{
    const p=window.workshopPhysics;if(!p||p.flights.length||p.held)return null;
@@ -62,6 +70,19 @@ async function scenario(mobile){
   };
  });
  await action(find('#stageAction'));await find('#stageModal').waitFor({state:'hidden'});
+ // The normal NEXT queue is present and pointer-transparent on live UI.
+ await find('#nextPanel .next-slot[data-type]').first().waitFor({state:'visible'});
+ assert.equal(await find('#nextPanel .next-slot[data-type]').count(),4);
+ assert.equal(await find('#nextPanel').evaluate(el=>getComputedStyle(el).pointerEvents),'none');
+ const nextBounds=await find('#nextPanel').boundingBox(),comboBounds=await find('#comboPanel').boundingBox();
+ const surfaceBounds=await find('#surface').boundingBox();
+ assert(nextBounds&&comboBounds&&surfaceBounds);
+ assert(nextBounds.x+nextBounds.width<=surfaceBounds.x+surfaceBounds.width+.5);
+ assert(comboBounds.x+comboBounds.width<=nextBounds.x+.5);
+ await page.screenshot({animations:'disabled',path:'/tmp/castle-workshop-gameplay-'+(mobile?'mobile':'desktop')+'.png'});
+ await frame.waitForFunction(()=>window.nextSpawnProof.length>0,{},{timeout:6000});
+ const firstRefill=await frame.evaluate(()=>window.nextSpawnProof[0]);
+ assert.equal(firstRefill.shown,firstRefill.type,'first ordinary refill matches visible NEXT');
  // Actual selected gameplay BGM must decode and advance after a user gesture.
  await frame.waitForFunction(()=>window.castleAudioProbe.elements.some(a=>a.currentSrc.endsWith('/audio/selected/music.mp3')&&!a.paused&&a.currentTime>.1),{},{timeout:10000});
  if(mobile){

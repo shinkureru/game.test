@@ -1,3 +1,4 @@
+import {createNextUI} from './next-ui.js?v=0.21-next';
 import {createRenderBudget} from './render-budget.js?v=0.20.3';
 import {showEventEntrance,clearEventEntrance} from './event-entrance.js?v=0.18.1';
 import {stageEventLabel,stageEventKicker,achievementSummary} from './event-presentation.js?v=0.16.3';
@@ -10,8 +11,8 @@ import {ROOM_LAYOUT,fitScale} from './layout.js?v=0.21-layout';
 import {createExterior} from './exterior.js?v=0.12.6';
 import {makeBackdrop,torch,rect,drawTool} from './art.js?v=0.21-layout';
 import {createLighting,TORCHES,renderAtmosphere} from './lighting.js?v=0.21-layout';
-import {PHYSICS} from './tool-physics.js?v=0.21-layout';
-import {createRepairLoop} from './repair-loop.js?v=0.21-layout';
+import {PHYSICS} from './tool-physics.js?v=0.21-next';
+import {createRepairLoop} from './repair-loop.js?v=0.21-next';
 import {bindSwipe} from './tool-input.js?v=0.12.2';
 import {activeImpacts} from './impact-render.js?v=0.21-layout';
 import {renderTools} from './tool-render.js?v=0.21-layout';
@@ -47,6 +48,7 @@ function setQuality(){surface.dataset.quality=qualityModes[qualityIndex];quality
 qualityButton.addEventListener('click',()=>{qualityIndex=(qualityIndex+1)%3;setQuality();if(loop)render(elapsed);});setQuality();
 document.querySelector('#perfToggle').addEventListener('click',()=>{perf.hidden=!perf.hidden;document.querySelector('#perfToggle').setAttribute('aria-pressed',String(!perf.hidden));});
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+const updateNext=createNextUI(surface);
 const comboUI=createComboUI(surface,combo,()=>reduce.matches);
 const scoreUI=createScoreUI(surface,{onComplete:()=>syncWorkshopActions(),reduced:()=>reduce.matches,onCue:(cue,rank)=>{
   audio.play(cue==='row'?'row':'grade');
@@ -161,7 +163,7 @@ function prepareStage(){
   clearEventEntrance(document.querySelector('#eventEntrance'));input?.dispose();loop?.close();input=null;closeFallback=false;elapsed=0;last=0;aim=null;effects=[];statusUntil=0;repairFx=new RepairEffects();
   const difficulty=stage.difficulty;
   const token=++stageToken;comboUI.clearTransient();
-  loop=createRepairLoop({difficulty,stageOrdinal:token,specialTools:true,roomMultipliers:true,assist:true,blessings:blessings.effects,onFever:event=>{if(event.kind==='start'){audio.play('fever');say('FEVER！ 基礎分數 ×2',1.5);}},onVisitor:event=>{audio.visitor(event);if(event.kind==='abandoned')say('客人等不及了…',1.1);},
+  loop=createRepairLoop({difficulty,stageOrdinal:token,specialTools:true,roomMultipliers:true,assist:true,forecast:true,blessings:blessings.effects,onFever:event=>{if(event.kind==='start'){audio.play('fever');say('FEVER！ 基礎分數 ×2',1.5);}},onVisitor:event=>{audio.visitor(event);if(event.kind==='abandoned')say('客人等不及了…',1.1);},
     onExchange:event=>{effects.push({...event,time:elapsed});if(!aim)say('補給調度 · '+TOOL_NAMES[event.type],1.1);audio.play('pickup');},
     onRepair:event=>{
     if(token!==stageToken||stage.state!==STAGE_STATE.running)return;
@@ -169,8 +171,8 @@ function prepareStage(){
     const comboEvent=combo.record(token,event);comboUI.onEvent(comboEvent,comboTime);audio.repair(event,comboEvent);
     if(event.outcome===OUTCOME.complete){
       if(stage.award(event.visitorId))stageUI.flash(elapsed);
-      say((event.commission?'皇家完工！':event.special?'特殊完工！ +250分':'完工！')+(event.royalSealAwarded?' 王印 +'+ROYAL_SEAL_SCORE+'分':event.effectApplied==='precision'?' 精準修補':event.effectApplied==='supply'?' 補給優先':' · '+(event.commission?.name??event.item.name)),1.8);
-    }else if(event.outcome===OUTCOME.correct)say((event.effectApplied==='precision'?'精準 +2格 · ':event.effectApplied==='supply'?'補給優先 · ':event.effectApplied==='seal'?'王印已加持 · ':'')+event.points+'/'+event.required,1.3);
+      say((event.commission?'皇家完工！':event.special?'特殊完工！ +250分':'完工！')+(event.royalSealAwarded?' 王印 +'+ROYAL_SEAL_SCORE+'分':event.effectApplied==='precision'?' 精準修補':event.effectApplied==='supply'?' 補給優先 · NEXT 更新':' · '+(event.commission?.name??event.item.name)),1.8);
+    }else if(event.outcome===OUTCOME.correct)say((event.effectApplied==='precision'?'精準 +2格 · ':event.effectApplied==='supply'?'補給優先 · NEXT 更新 · ':event.effectApplied==='seal'?'王印已加持 · ':'')+event.points+'/'+event.required,1.3);
     else if(event.outcome===OUTCOME.wrong)say('工具不符 · 需要'+TOOL_NAMES[event.item.tool],1.8);
     else if(event.outcome===OUTCOME.unavailable)say('此房間尚未待修',1.5);
     else say('未命中 · 再試一次',1.5);
@@ -218,7 +220,7 @@ function render(t){
   renderRepairEffects(ctx,repairFx,t,reduce.matches);
   timings.tools=performance.now()-mark;mark=performance.now();
   showBubbles(visitors);
-  comboUI.render(comboTime);
+  comboUI.render(comboTime);updateNext(loop.director.preview);
   const {fever}=loop;if(feverPanel.dataset.active!==String(fever.active))feverPanel.dataset.active=String(fever.active);
   const feverLabel=fever.active?'×2 · '+Math.ceil(fever.remaining)+'s':fever.chain+'/5';
   if(feverText.textContent!==feverLabel)feverText.textContent=feverLabel;
