@@ -258,3 +258,5 @@
 /* Closing rush is explicit, without covering the reward popup or other HUD. */
 [data-closing-rush="true"] #clockCaption{color:#ffd08c;font-weight:800;white-space:nowrap}
 [data-closing-rush="true"]:not([data-urgent="true"]) .clock strong{color:#ffd08c}
+
+#surface[data-quality=fast] .need-icon{filter:none!important} #surface[data-quality=fast] *{animation:none!important}
