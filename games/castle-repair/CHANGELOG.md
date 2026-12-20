@@ -92,3 +92,6 @@
 - Clarify ready-screen swipe instructions and closing rush timing.
 - Avoid redundant HUD attribute writes; quantize visual timebar only.
 - Preserve all gameplay and persistence; update cache/version.
+
+## v0.20.2 mobile performance candidate
+User reports severe lag after starting game 02 on iPhone 13 Pro Safari. Cache darkness mask at 30 Hz active time; retain live screen blend over moving sprites. Guard repeated HUD/bubble writes, quantize patience display to 0.5%, cache timer width independently of CSS serialization. No physics, scoring, storage, audio or game 01 changes. CI pending; physical Safari FPS unmeasured. Next: profile render cadence and adaptive quality only after regression.

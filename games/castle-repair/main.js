@@ -8,7 +8,7 @@ import {SPECIAL_TOOLS,ROYAL_SEAL_SCORE} from './special-tools.js?v=0.14.6';
 import {ROOM_LAYOUT,fitScale} from './layout.js?v=0.10.2';
 import {createExterior} from './exterior.js?v=0.12.6';
 import {makeBackdrop,torch,rect,drawTool} from './art.js?v=0.11.5';
-import {createLighting,TORCHES,renderAtmosphere} from './lighting.js?v=0.11.5';
+import {createLighting,TORCHES,renderAtmosphere} from './lighting.js?v=0.20.2';
 import {PHYSICS} from './tool-physics.js?v=0.14.4';
 import {createRepairLoop} from './repair-loop.js?v=0.18.0';
 import {bindSwipe} from './tool-input.js?v=0.12.2';
@@ -18,10 +18,10 @@ import {TOOL_CUES,demandMatch} from './tool-cues.js?v=0.11.3';
 import {TOOL_NAMES} from './items.js?v=0.11.3';
 import {OUTCOME} from './repair-system.js?v=0.14.6';
 import {ROOM_STATES} from './visitors.js?v=0.14.4';
-import {renderVisitors,createVisitorBubbles} from './visitor-render.js?v=0.14.5';
+import {renderVisitors,createVisitorBubbles} from './visitor-render.js?v=0.20.2';
 import {RepairEffects,renderRepairEffects} from './repair-effects.js?v=0.11.4';
 import {StageSession,STAGE_STATE} from './stage-system.js?v=0.20.0';
-import {createStageUI} from './stage-render.js?v=0.20.1';
+import {createStageUI} from './stage-render.js?v=0.20.2';
 import {ComboTracker} from './combo-system.js?v=0.12.7';
 import {createComboUI} from './combo-render.js?v=0.07.0';
 import {CastleAudio} from './audio-system.js?v=0.20.0-r2';
@@ -198,12 +198,13 @@ function render(t){
   for(const [i,p] of TORCHES.entries()){torch(ctx,p.x,p.y,ambient,i*5);for(let n=0;n<4;n++){const phase=(ambient*.72+n*.24+i*.19)%1;ctx.globalAlpha=(1-phase)*.75;rect(ctx,p.x+Math.sin(phase*5+i+n)*4,p.y-5-phase*15,1,1,'#f7ba71');}ctx.globalAlpha=1;}
   const special=physics.bodies.find(b=>b.effect&&b.state!=='entering'),hint=special?SPECIAL_TOOLS[special.effect].name+' · '+SPECIAL_TOOLS[special.effect].hint:'輕觸即滑 · 500ms 超時取消';
   if(trayHint.textContent!==hint)trayHint.textContent=hint;
-  trayHint.style.color=special?SPECIAL_TOOLS[special.effect].color:'';
+  const hintColor=special?SPECIAL_TOOLS[special.effect].color:'';
+  if(trayHint.dataset.color!==hintColor){trayHint.dataset.color=hintColor;trayHint.style.color=hintColor;}
   renderTools(ctx,physics,aim,effects,t,reduce.matches,(roomId,type)=>repairs.preview(roomId,type));
   renderRepairEffects(ctx,repairFx,t,reduce.matches);
   showBubbles(visitors);
   comboUI.render(comboTime);
-  const {fever}=loop;feverPanel.dataset.active=String(fever.active);
+  const {fever}=loop;if(feverPanel.dataset.active!==String(fever.active))feverPanel.dataset.active=String(fever.active);
   const feverLabel=fever.active?'×2 · '+Math.ceil(fever.remaining)+'s':fever.chain+'/5';
   if(feverText.textContent!==feverLabel)feverText.textContent=feverLabel;
   feverFill.style.transform='scaleX('+(fever.active?fever.remaining/fever.duration:fever.chain/5)+')';
@@ -211,12 +212,12 @@ function render(t){
     const v=visitors.get(r.id),state=v?.state??'empty',el=roomLabels.get(r.id),label=orderLabels.get(r.id);
     if(el.dataset.state!==state){el.dataset.state=state;el.textContent=ROOM_STATES[state];}
     const queue=queueLabels.get(r.id),count=visitors.queueCount(r.id);if(queue.dataset.count!==String(count)){queue.dataset.count=String(count);queue.textContent='候 '+count;queue.setAttribute('aria-label','排隊 '+count+' 人');}
-    const visible=state==='waiting'||state==='collecting';label.hidden=!visible;
+    const visible=state==='waiting'||state==='collecting';if(label.hidden===visible)label.hidden=!visible;
     if(visible){
       const patience=state==='waiting'?Math.max(0,v.patience):visitors.patienceSeconds;
-      label.dataset.special=String(!!v.special);label.dataset.royal=String(!!v.commission);label.dataset.sealed=String(repairs.sealed(r.id));
-      label.dataset.patience=patience<=3?'urgent':patience<=5?'warning':'normal';
-      label.style.setProperty('--patience',String(Math.min(1,patience/visitors.patienceSeconds)));
+      for(const [key,value] of [['special',!!v.special],['royal',!!v.commission],['sealed',repairs.sealed(r.id)]])if(label.dataset[key]!==String(value))label.dataset[key]=String(value);
+      const patienceState=patience<=3?'urgent':patience<=5?'warning':'normal';if(label.dataset.patience!==patienceState)label.dataset.patience=patienceState;
+      const patienceRatio=String(Math.round(Math.min(1,patience/visitors.patienceSeconds)*200)/200);if(label.style.getPropertyValue('--patience')!==patienceRatio)label.style.setProperty('--patience',patienceRatio);
       const points=repairs.progress(r.id),type=v.item.tool,cue=TOOL_CUES[type],match=demandMatch(v,aim?.tool.type);
       if(label.dataset.match!==match)label.dataset.match=match;
       if(label.dataset.tool!==type){
@@ -229,7 +230,7 @@ function render(t){
         label.dataset.points=String(points);
         label.setAttribute('aria-label',(v.commission?.name??v.item.name)+'，需要'+cue.name+'，維修 '+points+'/3');
       }
-      label.dataset.visitor=String(v.id);
+      if(label.dataset.visitor!==String(v.id))label.dataset.visitor=String(v.id);
     }
   }
 }
