@@ -65,3 +65,12 @@
 
 ## v0.18.1 evidence
 - Exact v0.18.0 remote regression 50559170962 and Chromium 50559171017 success; artifact 17338875605 inspected. Persistent rule label and journal details present; both journal pages contained at 320×568. Banner capture was at initial fade; updated browser test captures opacity >= .95 and asserts no overlap with clock/audio, persistent label above timebar. Four event-specific visual accents only, no mechanics. Latest v0.18.1 CI pending.
+
+## v0.19.0 selected audio
+- [x] Extract user RAR and validate all 13 original streams with ffprobe and ffmpeg; no archive or held originals committed.
+- [x] Confirm CC0 source-license evidence for 11 selected assets, record original/source/converted hashes and exact sizes. Verify 11 local asset hashes in Node.
+- [x] Audio unit suite 12/12: selected routing, one-time local fallback, bounded ducking/completion priority, visibility, mute, result delay and stale-transition fences.
+- [x] Full local Node suite 137/137; no new save/score/gameplay paths.
+- [ ] Remote Chromium exact candidate: decode all 11 asset streams, genuine BGM after gesture, mobile parent-tab pause/resume, real swipes produce pickup/throw/impact/completion, actual end cue precedes result music, no selected asset error; existing full browser acceptance preserved. Record exact-head evidence in PR.
+- [ ] Physical iOS Safari / Android Chrome unlock, background/foreground and repeat swipe playback; human check BGM/SFX mix and result delay.
+- [ ] Grade 787907 exact license and end 856038 upstream provenance verified, or fresh user-approved alternatives. No production release until all outstanding gates are accepted.
