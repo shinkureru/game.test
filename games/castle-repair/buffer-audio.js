@@ -18,7 +18,7 @@ export class BufferAudio {
    pause(){generation++;clip.paused=true;engine.active.delete(clip);if(node){node.onended=null;try{node.stop();}catch{}node.disconnect();gain?.disconnect();node=null;gain=null;}},
    play(){
     clip.pause();clip.paused=false;clip.ended=false;const token=generation,requested=clip.src;
-    if(engine.active.size>=engine.maxVoices){clip.paused=true;queueMicrotask(()=>{if(token===generation)emit('error');});return Promise.resolve();}
+    if(engine.active.size>=engine.maxVoices){clip.paused=true;queueMicrotask(()=>{if(token===generation)emit('ended');});return Promise.resolve();}
     engine.active.add(clip);
     return engine.buffer(requested).then(buffer=>{
      if(token!==generation)return;

@@ -7,6 +7,12 @@ async function scenario(mobile){
  // Observe genuine HTMLAudioElement playback without replacing play() or its promises.
  await context.addInitScript(()=>{
   const Native=window.Audio;window.castleAudioProbe={elements:[],events:[]};
+  const decoded=new WeakMap(),sources=new WeakMap();
+  const fetchNative=window.fetch;const bytes=new WeakMap();
+  window.fetch=async function(...args){const response=await fetchNative.apply(this,args);const read=response.arrayBuffer.bind(response);response.arrayBuffer=async()=>{const b=await read();bytes.set(b,response.url);return b;};return response;};
+  const proto=AudioContext.prototype,decode=proto.decodeAudioData,create=proto.createBufferSource;
+  proto.decodeAudioData=function(b,...args){const src=bytes.get(b);const promise=decode.call(this,b,...args);if(src)promise.then(buffer=>decoded.set(buffer,src),()=>{});return promise;};
+  proto.createBufferSource=function(){const node=create.call(this);const start=node.start;node.start=function(...args){const result=start.apply(this,args);const src=decoded.get(node.buffer);if(src){const duration=node.buffer.duration;window.castleAudioProbe.events.push({kind:'playing',src,at:performance.now(),duration});node.addEventListener('ended',()=>window.castleAudioProbe.events.push({kind:'ended',src,at:performance.now(),duration}),{once:true});}return result;};return node;};
   window.Audio=new Proxy(Native,{construct(target,args){
    const el=Reflect.construct(target,args);window.castleAudioProbe.elements.push(el);
    for(const kind of ['play','playing','pause','ended','error'])el.addEventListener(kind,()=>window.castleAudioProbe.events.push({kind,src:el.currentSrc||el.src,at:performance.now(),duration:el.duration}));

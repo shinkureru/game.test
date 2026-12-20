@@ -1,4 +1,4 @@
-import {BufferAudio} from './buffer-audio.js?v=0.20.6';
+import {BufferAudio} from './buffer-audio.js?v=0.20.6-r1';
 // Local prerecorded assets only; manifest and hashes in audio/manifest.json.
 import {AUDIO_PATHS,AUDIO_FALLBACKS,AUDIO_DURATION_MS} from "./audio-catalog.js?v=0.19.0";
 const SFX=Object.freeze({
